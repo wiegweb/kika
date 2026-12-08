@@ -96,6 +96,19 @@ h1 { margin: 0; font: 800 64px/.95 var(--font); letter-spacing: -.02em; color: #
 .ai-status[data-state="ready"] .dot { background: #fff; box-shadow: 0 0 0 3px var(--accent); }
 .ai-status[data-state="noimages"] .dot, .ai-status[data-state="none"] .dot { background: var(--pink); box-shadow: 0 0 0 3px rgba(218, 123, 147, .35); }
 .ai-status[data-state="noimages"], .ai-status[data-state="none"] { color: #fff; }
+.ctx-row { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.ctx-row .ctx { flex: 1 1 auto; min-width: 0; }
+.tok-chip { flex: none; margin-left: auto; background: none; border: 0; color: var(--muted); font: 500 13px/1 var(--font); font-variant-numeric: tabular-nums; padding: 8px 6px; min-height: 32px; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.tok-chip:hover, .tok-chip:focus-visible { color: inherit; }
+.tok-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+.tok-t th, .tok-t td { padding: 7px 6px; text-align: right; border-bottom: 1px solid rgba(255, 255, 255, .08); white-space: nowrap; }
+.tok-t th:first-child, .tok-t td:first-child { text-align: left; white-space: normal; }
+.tok-t thead th { font-size: 12px; font-weight: 600; color: var(--muted); }
+.tok-t tfoot td { font-weight: 700; border-bottom: 0; }
+.tok-bar { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--pink); opacity: .75; }
+.tok-sub td { color: var(--muted); font-size: 13px; }
+.tok-note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+.tok-wrap { overflow-x: auto; }
 .ctx { margin: 0; padding: 8px 4px 2px; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 
 /* immer nur ein Bildschirm; in Tests (data-all) alles zugleich */
@@ -768,7 +781,7 @@ body[data-pass="inhalt"] #statsLine, body[data-pass="inhalt"] #densLine { displa
       <nav class="tabs" aria-label="Schritte"><ol id="stepNav"></ol></nav>
       <button id="aiStatus" class="ai-status" data-state="pending" type="button" aria-haspopup="dialog" aria-label="Einstellungen"><span class="gear" data-ic="zahnrad"></span><span class="txt" role="status">Verbindung wird geprüft …</span><span class="dot" aria-hidden="true"></span></button>
     </div>
-    <p class="ctx" id="ctxLine" hidden></p>
+    <div class="ctx-row"><p class="ctx" id="ctxLine" hidden></p><button class="tok-chip" id="tokBtn" type="button" hidden aria-haspopup="dialog"></button></div>
   </header>
 
   <main>
@@ -2765,6 +2778,7 @@ Object.assign(KT, {
     }
     content.push({ type: 'text', text: String(prompt) });
     const body = { model: c.model, stream: true, messages: [{ role: 'user', content }] };
+    if (!anth && !o.noUsage) body.stream_options = { include_usage: true }; // Verbrauch am Ende mitschicken
     if (anth) body.max_tokens = o.maxTokens || maxTok;
     if (anth && o.effort && !o.noEffort) body.output_config = { effort: o.effort };
     let r;
@@ -2774,10 +2788,14 @@ Object.assign(KT, {
       if (anth && e.code === 'bad_request' && /max_tokens/i.test(e.message || '') && maxTok > 8000) return complete(c, prompt, o, maxTok > 16000 ? 16000 : 8000);
       // Modelle ohne Aufwand-Einstellung: ohne sie erneut versuchen
       if (anth && e.code === 'bad_request' && o.effort && !o.noEffort && /effort|output_config/i.test(e.message || '')) return complete(c, prompt, Object.assign({}, o, { noEffort: true }), maxTok);
+      // Anbieter ohne Verbrauchsangabe im Stream: ohne sie erneut versuchen
+      if (!anth && e.code === 'bad_request' && !o.noUsage && /stream_options|include_usage/i.test(e.message || '')) return complete(c, prompt, Object.assign({}, o, { noUsage: true }), maxTok);
       throw e;
     }
     const reader = r.body.getReader(), dec = new TextDecoder();
     let buf = '', text = '', stop = '';
+    const use = { in: 0, out: 0, cw: 0, cr: 0, got: false };
+    const report = () => { if (use.got && o.onUsage) { try { o.onUsage(use); } catch (e) { /* Zähler ist Nebensache */ } } };
     const take = (line) => {
       if (!line.startsWith('data:')) return;
       const d = line.slice(5).trim();
@@ -2789,11 +2807,14 @@ Object.assign(KT, {
         if (j.type === 'error') throw httpErr(j.error && j.error.type === 'overloaded_error' ? 529 : 400, JSON.stringify(j));
         if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') delta = j.delta.text || '';
         if (j.type === 'message_delta' && j.delta && j.delta.stop_reason) stop = j.delta.stop_reason;
+        if (j.type === 'message_start' && j.message && j.message.usage) { const u = j.message.usage; use.in = u.input_tokens || 0; use.cw = u.cache_creation_input_tokens || 0; use.cr = u.cache_read_input_tokens || 0; use.out = u.output_tokens || 0; use.got = true; }
+        if (j.type === 'message_delta' && j.usage && j.usage.output_tokens !== undefined) { use.out = j.usage.output_tokens; use.got = true; }
       } else {
         if (j.error) throw httpErr(400, JSON.stringify(j));
         const ch = j.choices && j.choices[0];
         if (ch && ch.delta && typeof ch.delta.content === 'string') delta = ch.delta.content;
         if (ch && ch.finish_reason) stop = ch.finish_reason;
+        if (j.usage && (j.usage.prompt_tokens !== undefined)) { const cached = (j.usage.prompt_tokens_details && j.usage.prompt_tokens_details.cached_tokens) || 0; use.in = j.usage.prompt_tokens - cached; use.cr = cached; use.out = j.usage.completion_tokens || 0; use.got = true; }
       }
       if (delta) { text += delta; if (o.onText) { try { o.onText({ text, delta }); } catch (e) { /* Anzeige ist Nebensache */ } } }
     };
@@ -2807,10 +2828,12 @@ Object.assign(KT, {
       }
       if (buf.trim()) take(buf.trim());
     } catch (e) {
+      report();
       if (e && e.name === 'AbortError') throw { code: 'cancelled' };
       if (e && e.code) throw e;
       throw { code: 'network', message: (e && e.message) || '' };
     }
+    report();
     if (stop === 'refusal' || stop === 'content_filter') throw { code: 'refused' };
     if (!text.trim()) throw { code: 'empty_completion' };
     return { text, truncated: stop === 'max_tokens' || stop === 'length' };
@@ -2849,6 +2872,36 @@ Object.assign(KT, {
   }
   function maxImages() { return (AI.lim && AI.lim.images && AI.lim.images.maxCount) || 0; }
 
+  /* ---------- Verbrauch messen ----------
+     Mit eigenem Schlüssel liefert der Anbieter die genauen Zahlen. Im Claude-Artefakt gibt es sie nicht:
+     dort wird geschätzt (Text: etwa 3,5 Zeichen je Token; Bild: Breite × Höhe / 750 nach Verkleinerung auf
+     höchstens 1568 px und etwa 1,15 Megapixel, so rechnet Anthropic Bilder ab). Gespeichert werden nur Zahlen. */
+  const USE_KEY = 'kt-verbrauch-v1';
+  const usage = (() => { try { return JSON.parse(localStorage.getItem(USE_KEY) || '[]') || []; } catch (e) { return []; } })();
+  const useSave = () => { try { localStorage.setItem(USE_KEY, JSON.stringify(usage.slice(-400))); } catch (e) { /* voll oder gesperrt */ } };
+  const useListeners = new Set();
+  function useNote(entry) {
+    usage.push(entry);
+    if (usage.length > 400) usage.splice(0, usage.length - 400);
+    useSave();
+    useListeners.forEach((f) => { try { f(entry); } catch (e) { /* egal */ } });
+  }
+  const estText = (n) => Math.round(n / 3.5);
+  async function estImage(b) {
+    try {
+      let w = b._w, h = b._h;
+      if (!w || !h) { const bm = await createImageBitmap(b); w = bm.width; h = bm.height; if (bm.close) bm.close(); b._w = w; b._h = h; }
+      let f = Math.min(1, 1568 / Math.max(w, h));
+      f = Math.min(f, Math.sqrt(1150000 / (w * h)));
+      return Math.round((w * f) * (h * f) / 750);
+    } catch (e) { return 1600; }
+  }
+  const usageApi = {
+    list: () => usage.slice().sort((a, b) => a.t - b.t),
+    clear: () => { usage.length = 0; useSave(); useListeners.forEach((f) => { try { f(null); } catch (e) { /* egal */ } }); },
+    on: (f) => { useListeners.add(f); return () => useListeners.delete(f); }
+  };
+
   // Zeitlimit je Anfrage: bleibt Claude stumm, endet die Anfrage mit einer klaren Meldung statt ewig zu warten
   const TIMEOUT_MS = 300000;
   async function json(prompt, o = {}) {
@@ -2870,8 +2923,27 @@ Object.assign(KT, {
       if (AI.mode === 'artefakt' && AI.pick.modell !== 'auto') opts.model = AI.pick.modell;
       if (o.images && o.images.length) opts.images = o.images;
       if (o.cache === false) opts.cache = false;
-      if (o.onText) opts.onText = o.onText;
+      let streamed = 0, exact = null;
+      opts.onText = (ev) => { if (ev && typeof ev.text === 'string') streamed = ev.text.length; if (o.onText) o.onText(ev); };
+      opts.onUsage = (u) => { exact = u; };
+      const t0 = Date.now();
+      const imgs = o.images || [];
+      const imgTok = imgs.length ? Promise.all(imgs.map(estImage)).then((a) => a.reduce((x, y) => x + y, 0)) : Promise.resolve(0);
+      const note = (res, ok) => {
+        imgTok.then((it) => {
+          const e = { t: t0, ms: Date.now() - t0, step: o.step || 'Sonstiges', exam: (KT.curExam && KT.curExam()) || 0, img: imgs.length, ok, mode: AI.mode, model: AI.mode === 'schluessel' ? AI.model : (AI.pick && AI.pick.modell) || '' };
+          if (exact) Object.assign(e, { in: exact.in, out: exact.out, cw: exact.cw, cr: exact.cr, est: false });
+          else {
+            if (!ok && !streamed) return; // nichts angekommen: nicht schätzen
+            let outLen = streamed;
+            if (!outLen && res !== undefined) { try { outLen = JSON.stringify(res).length; } catch (er) { outLen = 0; } }
+            Object.assign(e, { in: estText(String(prompt).length) + it, out: estText(outLen), cw: 0, cr: 0, est: true });
+          }
+          useNote(e);
+        });
+      };
       const call = AI.s.json(prompt, opts);
+      call.then((r) => note(r, true), () => note(undefined, false));
       // auch wenn die Gegenseite das Abbruchsignal nicht beachtet, endet das Warten
       const gone = new Promise((_, rej) => ctl.signal.addEventListener('abort', () => rej(timedOut ? { code: 'timeout' } : { code: 'cancelled' }), { once: true }));
       call.catch(() => {});
@@ -3422,7 +3494,7 @@ Gib NUR JSON zurück:
 Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
 
-  KT.AI = { AI, init, json, pickLoad, pickSet, pickClean, effortFor, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfEachPage, pdfToText, pEWH, pAbschrift, pGegenlesen, pSprache, pZweit, pInhalt, pMaterial };
+  KT.AI = { AI, init, json, usage: usageApi, pickLoad, pickSet, pickClean, effortFor, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfEachPage, pdfToText, pEWH, pAbschrift, pGegenlesen, pSprache, pZweit, pInhalt, pMaterial };
 })();
 
 </script>
@@ -5190,7 +5262,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '8.7';
+  KT.VERSION = '8.8';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -5418,6 +5490,79 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   function defaultTitle() { return isSek1(S.stufe) ? 'Klassenarbeit' : 'Klausur'; }
 
   /* ---------- Dialog ---------- */
+  /* ---------- Verbrauch: Tokens je Schritt (Zähler oben rechts) ---------- */
+  KT.curExam = () => S.examNo;
+  const TOK_ORDER = ['Erwartungshorizont lesen', 'Material lesen', 'Abschrift', 'Gegenlesen', 'Wörter im Foto finden', 'Sprache', 'Zweitkorrektur', 'Inhalt', 'Sonstiges'];
+  const ONCE = new Set(['Erwartungshorizont lesen', 'Material lesen']); // einmal je Klassensatz
+  const tsd = (n) => n >= 10000 ? `${Math.round(n / 1000).toLocaleString('de-DE')} Tsd.` : n >= 1000 ? `${(n / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Tsd.` : n.toLocaleString('de-DE');
+  const tokOf = (e) => (e.in || 0) + (e.cw || 0) + (e.cr || 0) + (e.out || 0);
+  // grob preisgewichtet: Ausgabe etwa 5-fach, Lesen aus dem Zwischenspeicher etwa ein Zehntel
+  const costOf = (e) => (e.in || 0) + 1.25 * (e.cw || 0) + 0.1 * (e.cr || 0) + 5 * (e.out || 0);
+  function tokExam(n) { return KT.AI.usage.list().filter((e) => e.exam === n && !ONCE.has(e.step)); }
+  function updTok() {
+    const b = $('#tokBtn');
+    if (!b) return;
+    const L = tokExam(S.examNo);
+    const all = KT.AI.usage.list();
+    if (!all.length) { b.hidden = true; return; }
+    const sum = L.reduce((a, e) => a + tokOf(e), 0), est = L.some((e) => e.est);
+    b.hidden = false;
+    b.textContent = L.length ? `${est ? '≈ ' : ''}${tsd(sum)} Tokens` : 'Verbrauch';
+    b.setAttribute('aria-label', `Verbrauch dieser Arbeit: ${est ? 'etwa ' : ''}${sum.toLocaleString('de-DE')} Tokens. Einzelheiten öffnen`);
+  }
+  function tokTable(list) {
+    const by = new Map();
+    for (const e of list) {
+      const r = by.get(e.step) || { step: e.step, n: 0, img: 0, in: 0, out: 0, cr: 0, cw: 0, cost: 0, est: false, fail: 0 };
+      r.n++; r.img += e.img || 0; r.in += e.in || 0; r.out += e.out || 0; r.cr += e.cr || 0; r.cw += e.cw || 0; r.cost += costOf(e); r.est = r.est || e.est; if (!e.ok) r.fail++;
+      by.set(e.step, r);
+    }
+    const rows = [...by.values()].sort((a, b) => TOK_ORDER.indexOf(a.step) - TOK_ORDER.indexOf(b.step));
+    const tot = rows.reduce((a, r) => ({ n: a.n + r.n, img: a.img + r.img, in: a.in + r.in + r.cw + r.cr, out: a.out + r.out, cost: a.cost + r.cost }), { n: 0, img: 0, in: 0, out: 0, cost: 0 });
+    const t = h('table', { class: 'tok-t' },
+      h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Schritt'), h('th', { scope: 'col' }, 'Aufrufe'), h('th', { scope: 'col' }, 'Bilder'), h('th', { scope: 'col' }, 'Eingabe'), h('th', { scope: 'col' }, 'Ausgabe'), h('th', { scope: 'col' }, 'Kostenanteil'))),
+      h('tbody', null, ...rows.map((r) => {
+        const share = tot.cost ? Math.round((100 * r.cost) / tot.cost) : 0;
+        return h('tr', null,
+          h('td', null, r.step, r.fail ? h('span', { class: 'muted' }, ` (${r.fail} abgebrochen)`) : null),
+          h('td', null, String(r.n)), h('td', null, r.img ? String(r.img) : '–'),
+          h('td', null, tsd(r.in + r.cw + r.cr), r.cr ? h('div', { class: 'muted', style: 'font-size:12px' }, `davon ${tsd(r.cr)} zwischengespeichert`) : null),
+          h('td', null, tsd(r.out)),
+          h('td', null, `${share} %`, h('span', { class: 'tok-bar', style: `width:${Math.max(2, share)}%;margin-left:auto` })));
+      })),
+      h('tfoot', null, h('tr', null, h('td', null, 'Summe'), h('td', null, String(tot.n)), h('td', null, tot.img ? String(tot.img) : '–'), h('td', null, tsd(tot.in)), h('td', null, tsd(tot.out)), h('td', null, ''))));
+    return { t, est: rows.some((r) => r.est), tot };
+  }
+  function openTok() {
+    const all = KT.AI.usage.list();
+    const cur = tokExam(S.examNo), once = all.filter((e) => ONCE.has(e.step));
+    const body = h('div', null);
+    if (cur.length) { const T = tokTable(cur); body.append(h('div', { class: 'tok-wrap' }, T.t)); }
+    else body.append(h('p', null, 'Für diese Arbeit wurde die KI noch nicht gefragt.'));
+    // Durchschnitt über frühere Arbeiten
+    const exams = [...new Set(all.filter((e) => !ONCE.has(e.step) && e.exam).map((e) => e.exam))];
+    const done = exams.filter((n) => n !== S.examNo);
+    if (done.length) {
+      const avg = done.reduce((a, n) => a + tokExam(n).reduce((x, e) => x + tokOf(e), 0), 0) / done.length;
+      body.append(h('p', { class: 'tok-note' }, `Frühere Arbeiten: im Schnitt ${tsd(Math.round(avg))} Tokens je Arbeit (${done.length} ${done.length === 1 ? 'Arbeit' : 'Arbeiten'}).`));
+    }
+    if (once.length) {
+      const s1 = once.reduce((a, e) => a + tokOf(e), 0);
+      body.append(h('p', { class: 'tok-note' }, `Einmalig für den Klassensatz (Erwartungshorizont, Material): ${tsd(s1)} Tokens.`));
+    }
+    const anyEst = all.some((e) => e.est);
+    body.append(h('p', { class: 'tok-note' }, anyEst
+      ? 'Im Claude-Artefakt meldet Claude keine Zahlen. Die Werte sind geschätzt: Text etwa 3,5 Zeichen je Token, Fotos nach Bildgröße. Mit eigenem Schlüssel (Webseite) stehen hier die genauen Zahlen des Anbieters.'
+      : 'Genaue Zahlen des Anbieters.'));
+    body.append(h('p', { class: 'tok-note' }, 'Kostenanteil grob gewichtet: Ausgabe zählt etwa fünffach, Lesen aus dem Zwischenspeicher etwa ein Zehntel. Gespeichert werden nur diese Zahlen, keine Texte.'));
+    openModal(`Verbrauch · Arbeit ${S.examNo}`, body, [
+      { label: 'Zähler leeren', cls: 'ghost', onclick: () => { KT.AI.usage.clear(); updTok(); } },
+      { label: 'Schließen', cls: 'primary' }
+    ], { wide: true });
+  }
+  $('#tokBtn').addEventListener('click', openTok);
+  KT.AI.usage.on(() => updTok());
+
   function openModal(title, bodyEl, buttons, opt) {
     const m = $('#modal');
     const card = $('.modal-card', m);
@@ -5606,6 +5751,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       ctx.textContent = parts.join(' · ');
       ctx.hidden = S.tab === 'setup';
     }
+    updTok();
     updSteps();
     saveSetupSoon();
   }
@@ -6210,7 +6356,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     try {
       const [res] = await runTasks($('#ewhTasks'), [{
         label: 'Erwartungshorizont auslesen',
-        run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pEWH(S, inp.text), { images, signal, tier: 'default', cache: retry ? false : undefined, onText: streamNote(note, 'liest') })
+        run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pEWH(S, inp.text), { step: 'Erwartungshorizont lesen', images, signal, tier: 'default', cache: retry ? false : undefined, onText: streamNote(note, 'liest') })
       }], 'Erwartungshorizont');
       S.ewh = normEwh(res);
       renderEwh();
@@ -6319,7 +6465,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         const maxC = KT.AI.maxImages() || 1, tasks = [];
         for (let i = 0; i < images.length; i += maxC) {
           const imgs = images.slice(i, i + maxC);
-          tasks.push({ label: `Material lesen${images.length > maxC ? ` (Teil ${tasks.length + 1})` : ''}`, run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pMaterial(S, imgs.length), { images: imgs, signal, tier: 'default', cache: retry ? false : undefined, onText: streamNote(note, 'liest') }) });
+          tasks.push({ label: `Material lesen${images.length > maxC ? ` (Teil ${tasks.length + 1})` : ''}`, run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pMaterial(S, imgs.length), { step: 'Material lesen', images: imgs, signal, tier: 'default', cache: retry ? false : undefined, onText: streamNote(note, 'liest') }) });
         }
         const res = await runTasks($('#matTasks'), tasks, 'Material');
         for (const r of res) parts.push([r && r.titel, r && r.text].filter(Boolean).join('\n\n'));
@@ -6744,7 +6890,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           const pc = await pageCanvas(p);
           const imgs = await KT.AI.pageImages(pc, maxC);
           KT.AI.free(pc);
-          const j = await KT.AI.json(KT.AI.pAbschrift(S, i + 1, total, imgs.length), { images: imgs, signal, cache: fresh ? false : undefined, onText: streamNote(note, 'schreibt ab') });
+          const j = await KT.AI.json(KT.AI.pAbschrift(S, i + 1, total, imgs.length), { step: 'Abschrift', images: imgs, signal, cache: fresh ? false : undefined, onText: streamNote(note, 'schreibt ab') });
           let z = Array.isArray(j && j.zeilen) ? j.zeilen.map((x) => String(x ?? '')) : [];
           if (z.length > 2 && z.every((t, k) => t === '' || new RegExp('^' + (k + 1) + '[:.)]\\s').test(t))) z = z.map((t) => t.replace(/^\d+[:.)]\s/, ''));
           while (z.length && !z[z.length - 1].trim()) z.pop();
@@ -6753,7 +6899,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           let hints = [];
           if (check && z.length) {
             try {
-              const g = await KT.AI.json(KT.AI.pGegenlesen(S, z, imgs.length), { images: imgs, signal, cache: fresh ? false : undefined, onText: streamNote(note, 'liest gegen') });
+              const g = await KT.AI.json(KT.AI.pGegenlesen(S, z, imgs.length), { step: 'Gegenlesen', images: imgs, signal, cache: fresh ? false : undefined, onText: streamNote(note, 'liest gegen') });
               hints = (Array.isArray(g && g.abweichungen) ? g.abweichungen : [])
                 .map((a) => ({ zeile: Number(a.zeile), abschrift: String(a.abschrift || ''), original: String(a.original || ''), art: String(a.art || '') }))
                 .filter((a) => a.zeile >= 1 && a.zeile <= z.length && a.abschrift !== a.original && (a.abschrift || a.original));
@@ -6942,14 +7088,14 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       label: `Sprache Z. ${a + 1}–${b}${zweit ? ' mit Zweitkorrektur' : ''}`,
       run: async ({ signal, retry, note }) => {
         const c = retry ? false : undefined;
-        const j = await KT.AI.json(KT.AI.pSprache(S, S.lines, a, b), { signal, cache: c, onText: streamNote(note, 'markiert') });
+        const j = await KT.AI.json(KT.AI.pSprache(S, S.lines, a, b), { step: 'Sprache', signal, cache: c, onText: streamNote(note, 'markiert') });
         const first = (Array.isArray(j && j.fehler) ? j.fehler : []).filter((f) => f && typeof f === 'object').map((f) => Object.assign({}, f, { kind: 'sprache' }));
         const gend = (Array.isArray(j && j.gendern) ? j.gendern : []).filter((f) => f && typeof f === 'object').map((f) => Object.assign({}, f, { kind: 'gender' }));
         let add = [], zw = [], zwFail = false;
         if (zweit) {
           const forPrompt = first.map((f) => ({ z: f.z, quote: f.text, art: KT.normArt(f.art, S.fach), stil: KT.normStil(f.stil), korrektur: f.korrektur }));
           try {
-            const k = await KT.AI.json(KT.AI.pZweit(S, S.lines, a, b, forPrompt), { signal, cache: c, onText: streamNote(note, 'Zweitkorrektur') });
+            const k = await KT.AI.json(KT.AI.pZweit(S, S.lines, a, b, forPrompt), { step: 'Zweitkorrektur', signal, cache: c, onText: streamNote(note, 'Zweitkorrektur') });
             add = (Array.isArray(k && k.ergaenzungen) ? k.ergaenzungen : []).filter((f) => f && typeof f === 'object').map((f) => Object.assign({}, f, { kind: 'sprache' }));
             zw = (Array.isArray(k && k.zweifel) ? k.zweifel : []).map((z) => ({ nr: Number(z.nr), grund: String(z.grund || '') })).filter((z) => z.nr >= 1 && z.nr <= first.length).map((z) => ({ raw: first[z.nr - 1], grund: z.grund }));
           } catch (e) { if (e && e.code === 'cancelled') throw e; add = []; zw = []; zwFail = true; console.warn('Zweitkorrektur ausgefallen', e); }
@@ -6996,7 +7142,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     try {
       [cRes] = await runTasks($('#corrTasks'), [{
         label: 'Inhalt, Punkte und Rückmeldung',
-        run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pInhalt(S, S.lines, S.ewh || {}, statsLine), { signal, cache: retry ? false : undefined, onText: streamNote(note, 'bewertet') })
+        run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pInhalt(S, S.lines, S.ewh || {}, statsLine), { step: 'Inhalt', signal, cache: retry ? false : undefined, onText: streamNote(note, 'bewertet') })
       }], 'Inhalt und Bewertung');
     } catch (e) { if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err'); return; }
     const inh = (Array.isArray(cRes && cRes.inhalt) ? cRes.inhalt : []).filter((f) => f && typeof f === 'object').map((f) => Object.assign({}, f, { kind: 'inhalt' }));
@@ -7276,7 +7422,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           const st = await KT.LAYOUT.wordStrips(p.blob, geo, rowsOf(pi), S.lines, { maxImages: per });
           const askGroup = async (g, again) => {
             for (let attempt = 0; ; attempt++) {
-              try { return await KT.AI.json(KT.AI.pWoerter(S, g.lines, g.images.length, again), { images: g.images, signal, timeout: 150000, effortCap: 'medium', cache: retry || again || attempt ? false : undefined, onText: streamNote(note, again ? 'prüft auffällige Zeilen' : 'ordnet zu') }); }
+              try { return await KT.AI.json(KT.AI.pWoerter(S, g.lines, g.images.length, again), { step: 'Wörter im Foto finden', images: g.images, signal, timeout: 150000, effortCap: 'medium', cache: retry || again || attempt ? false : undefined, onText: streamNote(note, again ? 'prüft auffällige Zeilen' : 'ordnet zu') }); }
               catch (e) {
                 if (e && e.code === 'cancelled') throw e;
                 if (attempt >= 1 || FATAL.includes(e && e.code)) throw e;
