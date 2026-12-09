@@ -607,6 +607,7 @@ input.sel-input, textarea.sel-input { position: absolute; z-index: 4; min-height
 
 /* 1 Kopfbild nur beim Einrichten: in den Arbeitsschritten gehört der Platz der Klausur */
 #secModus { margin: 0 0 14px; }
+#modusHint { white-space: pre-line; line-height: 1.5; }
 body:not([data-all])[data-tab]:not([data-tab="setup"]) #secModus { display: none; }
 body:not([data-all])[data-tab]:not([data-tab="setup"]) .hero { display: none; }
 body:not([data-all])[data-tab]:not([data-tab="setup"]) .top .wm { max-width: 120px; opacity: 1; margin-right: 0; }
@@ -6262,9 +6263,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   function defaultFbLang() { return S.fach === 'Englisch' && S.stufe && !['5', '6', '7'].includes(S.stufe) ? 'en' : 'de'; }
   const MODUS_HINT = {
-    sprache: 'Korrekturzeichen zur Sprache am Rand und Punktvorschläge zur Darstellungsleistung. Die Word-Datei enthält die Seiten mit Korrekturzeichen zum Weiterkorrigieren.',
-    hinweise: 'Dazu je Inhaltskriterium ein begründeter Punktvorschlag mit Stellen, ein Fazit-Vorschlag und eine grobe Noteneinschätzung – nur am Bildschirm.',
-    voll: 'Sprache und Inhalt am Rand, Punkte, Note, Rückmeldung und Word-Export mit Bewertung.'
+    sprache: 'Korrekturzeichen zur Sprache am Rand\n+ Punktvorschläge zur Darstellungsleistung\nExport: Klausurseiten mit Korrekturzeichen zum Weiterkorrigieren',
+    hinweise: 'Wie „nur Sprache & Darstellung“\n+ Punktvorschlag mit Begründung je Inhaltskriterium, Fazit-Vorschlag und grobe Note – nur am Bildschirm\nExport: Klausurseiten mit Korrekturzeichen zum Weiterkorrigieren',
+    voll: 'Korrekturzeichen zu Sprache und Inhalt am Rand\n+ Punkte, Note und Rückmeldung\nExport: Klausurseiten mit Bewertung und Rückmeldung'
   };
   function renderSettings() {
     seg($('#modusSeg'), S.modus, (v) => {
