@@ -1028,7 +1028,7 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <div class="begr-ed" id="begrEd" hidden></div>
       <label class="check"><input type="checkbox" id="optBericht" checked> Berichtigungsauftrag anfügen</label>
       <label class="check"><input type="checkbox" id="optKiNote" checked> Transparenzhinweis zur KI (Fußzeile und letzte Seite)</label>
-      <div class="actions"><button class="btn primary" id="exportBtn" type="button"><span class="bi" data-ic="runter"></span>Word-Datei</button><button class="btn" id="nextBtn" type="button">Nächste Klausur<span class="bi" data-ic="rechts"></span></button><button class="btn" id="newBtn" type="button"><span class="bi" data-ic="hoch"></span>Neue Klausur hochladen</button></div>
+      <div class="actions"><button class="btn primary" id="exportBtn" type="button"><span class="bi" data-ic="runter"></span>Word-Datei</button><button class="btn" id="nextBtn" type="button">Nächste Klausur<span class="bi" data-ic="rechts"></span></button><button class="btn" id="newBtn" type="button"><span class="bi" data-ic="hoch"></span>Neue Klausur hochladen</button><button class="btn" id="backStapelBtn" type="button" hidden><span class="bi" data-ic="zurueck"></span>Zurück zum Stapel</button></div>
       <p class="msg" id="exportMsg" hidden></p>
           </div>
         </aside>
@@ -5860,7 +5860,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.tab = t.id;
     document.body.dataset.tab = t.id;
     $$('main > [data-view]').forEach((el) => el.classList.toggle('on', el.dataset.view === t.id));
-    updateNav();
+    updateNav(); stapelBack();
     if (document.body.dataset.all) { const el = $(`main > [data-view="${t.id}"]:not([hidden])`); if (el) el.scrollIntoView({ behavior: smooth(), block: 'start' }); }
     else { const hh = ($('.hero') || {}).offsetHeight || 0; if (window.scrollY > hh) window.scrollTo(0, hh); } // Kopfbild nicht bei jedem Wechsel wieder einblenden
     if (t.id === 'korrektur' && S.corrected && S.view === 'foto') schedulePhotos(0);
@@ -8931,6 +8931,14 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     setBig(false);
     S.hints = null; S.darstFrei = []; S.korrModus = null; S.stapelId = null; S.exported = false;
   }
+  function stapelBack() { const b = $('#backStapelBtn'); if (b) b.hidden = !S.stapelId; }
+  async function backToStapel() {
+    const cur = S.stapelId && STAPEL.list.find((x) => x.id === S.stapelId);
+    if (cur) { cur.snap = snapshot(); cur.status = 'offen'; try { await stPut(cur); } catch (e) { /* egal */ } }
+    renderStapel();
+    showTab('fotos');
+    const box = $('#stapelBox'); if (box) { box.open = true; box.scrollIntoView({ behavior: smooth(), block: 'start' }); }
+  }
   function nextExam(fresh) {
     const sid0 = S.stapelId;
     const info = fresh === true && sid0 ? ' Die übrigen Arbeiten im Stapel bleiben erhalten.' : '';
@@ -9010,6 +9018,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   const ST_TXT = { wartet: 'wartet', 'läuft': 'läuft', fertig: 'fertig', fehler: 'Fehler', offen: 'geöffnet' };
   function renderStapel() {
+    stapelBack();
     const ul = $('#stapelList');
     if (!ul) return;
     ul.innerHTML = '';
@@ -9193,6 +9202,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   $('#toFotos').addEventListener('click', () => { if (needStufe($('#setupMsg'))) return; say($('#setupMsg'), ''); showTab('fotos'); });
   $('#nextBtn').addEventListener('click', () => nextExam());
   $('#newBtn').addEventListener('click', () => nextExam(true));
+  $('#backStapelBtn').addEventListener('click', backToStapel);
   window.addEventListener('beforeunload', (e) => { if (S.pages.length) { e.preventDefault(); e.returnValue = ''; } });
 
   loadSigns();
