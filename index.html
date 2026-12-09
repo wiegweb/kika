@@ -606,6 +606,8 @@ input.sel-input, textarea.sel-input { position: absolute; z-index: 4; min-height
 .crop-h.se { right: -22px; bottom: -22px; cursor: nwse-resize; } .crop-h.se::after { right: 20px; bottom: 20px; border-left: 0; border-top: 0; }
 
 /* 1 Kopfbild nur beim Einrichten: in den Arbeitsschritten gehört der Platz der Klausur */
+#secModus { margin: 0 0 14px; }
+body:not([data-all])[data-tab]:not([data-tab="setup"]) #secModus { display: none; }
 body:not([data-all])[data-tab]:not([data-tab="setup"]) .hero { display: none; }
 body:not([data-all])[data-tab]:not([data-tab="setup"]) .top .wm { max-width: 120px; opacity: 1; margin-right: 0; }
 
@@ -771,6 +773,16 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
 .hk-sum { margin-top: 14px; font-weight: 600; }
 .ptext.flash { animation: kaFlash 1.6s ease-out; }
 @keyframes kaFlash { 0% { background: rgba(245, 170, 196, .45); } 100% { background: transparent; } }
+/* Stapel */
+.stapel { list-style: none; margin: 12px 0 0; padding: 0; }
+.stapel li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--line); }
+.stapel .sn { flex: none; width: 2.2em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stapel .st-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stapel .st-s { flex: none; font-size: 14px; color: var(--muted); }
+.stapel li[data-st="fertig"] .st-s { color: #8FD9B6; }
+.stapel li[data-st="fehler"] .st-s { color: var(--pink); }
+.stapel li[data-st="läuft"] .st-s { color: #fff; font-weight: 600; }
+.stapel li.cur { box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
 /* Blätterknöpfe mittig links und rechts neben der Seite */
 .pg-side { position: fixed; top: 50%; z-index: 30; height: 0; pointer-events: none; display: flex; justify-content: space-between; }
 .pg-side[hidden] { display: none; }
@@ -798,6 +810,11 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
   <div class="hero">
     <div class="brand"><span class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="lgG" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#376F6F" stop-opacity=".55"/><stop offset=".7" stop-color="#1C3334" stop-opacity=".35"/><stop offset="1" stop-color="#DA7B93" stop-opacity=".45"/></radialGradient></defs><circle cx="50" cy="50" r="49" fill="url(#lgG)"/><g fill="none" stroke="#C4ECE9" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 31v-5a4 4 0 0 1 4-4h5M69 22h5a4 4 0 0 1 4 4v5M78 69v5a4 4 0 0 1-4 4h-5M31 78h-5a4 4 0 0 1-4-4v-5"/><path d="M57 30H40a5 5 0 0 0-5 5v30a5 5 0 0 0 5 5h12M57 30l9 9v10M57 30v6a3 3 0 0 0 3 3h6"/><path d="M42 44h16M42 51h14M42 58h7"/></g><path d="M51 62l7 7 13-15" fill="none" stroke="#F5AAC4" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-bar" aria-hidden="true"></span><div class="brand-txt"><h1>KI-KA</h1><p class="claim">KI-gestützte Korrekturassistenz</p></div></div>
   </div>
+  <section class="card" id="secModus" aria-labelledby="hModus">
+      <h2 id="hModus"><span class="ic" data-ic="korrektur"></span><span class="t">Was soll untersucht werden?</span></h2>
+      <div class="seg wrap" id="modusSeg" role="group" aria-labelledby="hModus"><button data-v="sprache">Sprache &amp; Darstellung</button><button data-v="hinweise">Sprache, Darstellung &amp; Hinweise zum Inhalt</button><button data-v="voll">Vollkorrektur</button></div>
+      <p class="mhint" id="modusHint"></p>
+    </section>
   <header class="top">
     <div class="top-row">
       <span class="wm" aria-hidden="true"><span class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="lgG2" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#376F6F" stop-opacity=".55"/><stop offset=".7" stop-color="#1C3334" stop-opacity=".35"/><stop offset="1" stop-color="#DA7B93" stop-opacity=".45"/></radialGradient></defs><circle cx="50" cy="50" r="49" fill="url(#lgG2)"/><g fill="none" stroke="#C4ECE9" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 31v-5a4 4 0 0 1 4-4h5M69 22h5a4 4 0 0 1 4 4v5M78 69v5a4 4 0 0 1-4 4h-5M31 78h-5a4 4 0 0 1-4-4v-5"/><path d="M57 30H40a5 5 0 0 0-5 5v30a5 5 0 0 0 5 5h12M57 30l9 9v10M57 30v6a3 3 0 0 0 3 3h6"/><path d="M42 44h16M42 51h14M42 58h7"/></g><path d="M51 62l7 7 13-15" fill="none" stroke="#F5AAC4" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>KI-KA</span>
@@ -809,11 +826,6 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
 
   <main>
     <!-- ===== Einrichten (einmal je Klassensatz) ===== -->
-    <section class="card" id="secModus" data-view="setup" aria-labelledby="hModus">
-      <h2 id="hModus"><span class="ic" data-ic="korrektur"></span><span class="t">Was soll KI-KA tun?</span></h2>
-      <div class="seg wrap" id="modusSeg" role="group" aria-labelledby="hModus"><button data-v="sprache">Sprache &amp; Darstellung</button><button data-v="hinweise">Sprache, Darstellung &amp; Hinweise zum Inhalt</button><button data-v="voll">Vollkorrektur</button></div>
-      <p class="mhint" id="modusHint"></p>
-    </section>
     <section class="card" id="sec1" data-step="1" data-view="setup" aria-labelledby="h1sec">
       <h2 id="h1sec"><span class="ic" data-ic="einrichten"></span><span class="t">Fach und Stufe</span></h2>
       <div class="row">
@@ -927,8 +939,21 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <p class="msg" id="pageMsg" hidden></p>
       <div class="thumbs" id="thumbs"></div>
       <label class="check"><input type="checkbox" id="optCheck" checked> Abschrift gegenlesen</label>
-      <div class="actions"><button class="btn primary" id="trRun" type="button"><span class="bi" data-ic="abschrift"></span>Abschrift erstellen</button></div>
+      <p class="mhint">Die KI vergleicht ihre Abschrift noch einmal mit dem Foto und sucht Stellen, an denen sie Schülerfehler stillschweigend verbessert oder sich verlesen hat. Kostet einen Aufruf je Seite.</p>
+      <div class="actions"><button class="btn primary" id="trRun" type="button"><span class="bi" data-ic="abschrift"></span>Text verarbeiten</button></div>
       <div class="tasks-box" id="trTasks" hidden></div>
+      <details class="fold" id="stapelBox">
+        <summary>Stapel: viele Arbeiten über Nacht <span class="fold-meta" id="stapelMeta">je Arbeit eine PDF</span></summary>
+        <p class="mhint">KI-KA schreibt ab und korrigiert eine Arbeit nach der anderen – im gewählten Umfang. Morgens öffnest du jede Arbeit und prüfst sie wie gewohnt. Die Arbeiten liegen bis „Nächste Klausur“ auf diesem Gerät, höchstens 14 Tage.</p>
+        <p class="mhint">Über Nacht: iPad ans Ladekabel, Safari mit KI-KA vorne lassen. KI-KA hält den Bildschirm wach. Wird er doch gesperrt, hält Safari an; Arbeiten, die dabei abbrechen, holst du mit „Fehlerhafte erneut versuchen“ nach.</p>
+        <div class="drop" id="stapelDrop">
+          <input type="file" id="stapelInput" class="vh" multiple accept="application/pdf,.pdf">
+          <label for="stapelInput" class="btn"><span class="bi" data-ic="hoch"></span>PDFs hinzufügen</label>
+        </div>
+        <ul class="stapel" id="stapelList"></ul>
+        <div class="actions"><button class="btn primary" id="stapelRun" type="button"><span class="bi" data-ic="gehirn"></span>Stapel starten</button><button class="btn" id="stapelStop" type="button" hidden>Nach dieser Arbeit anhalten</button><button class="linkbtn" id="stapelClear" type="button">Stapel leeren</button></div>
+        <p class="msg" id="stapelMsg" hidden></p>
+      </details>
     </section>
 
     <section class="card" id="sec4" data-step="4" data-view="abschrift" aria-labelledby="h4sec" hidden>
@@ -5386,7 +5411,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '8.9';
+  KT.VERSION = '9.0';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -5814,7 +5839,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   const SECTIONS = $$('main > section[data-step]');
   const TABS = [
     { id: 'setup', label: 'Einrichten', icon: 'einrichten', steps: ['1', '2'] },
-    { id: 'fotos', label: 'Fotos', icon: 'fotos', steps: ['3'] },
+    { id: 'fotos', label: 'Fotos / Scans', icon: 'fotos', steps: ['3'] },
     { id: 'abschrift', label: 'Abschrift', icon: 'abschrift', steps: ['4'] },
     { id: 'korrektur', label: 'Korrektur', icon: 'korrektur', steps: ['5', '6'] }
   ];
@@ -5828,6 +5853,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     }
   }
   function showTab(id) {
+    if (KT.stapelQuiet) return;
     const t = TABS.find((x) => x.id === id) || TABS[0];
     if (!tabOpen(t)) return;
     S.tab = t.id;
@@ -7123,6 +7149,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         const li = h('li', { class: 'hint-item' },
           h('span', { class: 'hz' }, `Z. ${hnt.zeile}`),
           h('span', null, hnt.abschrift ? `„${hnt.abschrift}“` : '(nichts)', ' → im Foto: ', h('strong', null, hnt.original ? `„${hnt.original}“` : '(nichts)'), hnt.art ? h('span', { class: 'muted' }, ` · ${hnt.art}`) : null));
+        if (hnt.auto) { li.classList.add('done'); li.append(h('span', { class: 'muted' }, ' · im Stapel übernommen')); hl.append(li); continue; }
         const apply = h('button', { class: 'btn small', type: 'button', onclick: () => {
           const ok = setLine(hnt.zeile, (line) => {
             if (hnt.abschrift && line.includes(hnt.abschrift)) return line.replace(hnt.abschrift, hnt.original);
@@ -8886,28 +8913,255 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       updateNav();
     }
   }
+  // Arbeit leeren (Fach, Stufe, Erwartungshorizont bleiben)
+  function clearExam() {
+    for (const p of S.pages) { URL.revokeObjectURL(p.url); if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url); }
+    S.pages = []; S.lines = []; S.pageLines = []; S.marks = []; S.unplaced = []; S.points = {}; S.reasons = {}; S.notAssessed = {}; S.gesamtsatz = ''; S.gsAdj = null; S.sel = null; UNDO.length = 0; S.feedback = null; S.fbAlt = null; S.fbPick = 0; S.corrected = false; S.stale = false; S.assign = null;
+    S.suggested = {}; S.checked = false; S.chkS = false; S.seen = { hinweise: false, hinweiseS: false, feedback: false, inhaltH: false }; S.pass = 'sprache'; S.pg = 0; S.roundUp = null; S.hints = null; S.darstFrei = []; S.korrModus = null; S.gsAlt = null; S.gsPick = 0; S.lrs = false; S.zweitFail = []; S.auffaellig = ''; S.langCache = null; S.abschn = []; S.kritOk = {};
+    $('#optLrs').checked = false;
+    ['#sec4', '#sec5', '#sec6', '#staleBar'].forEach((s) => { $(s).hidden = true; });
+    renderThumbs(); $('#trPages').innerHTML = ''; $('#paper').innerHTML = ''; $('#inhaltHints').innerHTML = '';
+    photoGen++;
+    const ph = $('#photos');
+    (ph._urls || []).forEach((u) => URL.revokeObjectURL(u));
+    ph._urls = [];
+    ph.replaceChildren();
+    say($('#exportMsg'), '');
+    setBig(false);
+    S.hints = null; S.darstFrei = []; S.korrModus = null; S.stapelId = null; S.exported = false;
+  }
   function nextExam() {
     openModal('Nächste Klausur', h('p', null, S.exported ? 'Seiten und Korrektur werden geleert. Fach, Stufe und Erwartungshorizont bleiben.' : 'Die Word-Datei ist noch nicht gespeichert. Trotzdem leeren?'), [
       { label: 'Leeren', cls: 'primary', onclick: () => {
-        for (const p of S.pages) URL.revokeObjectURL(p.url);
-        S.pages = []; S.lines = []; S.pageLines = []; S.marks = []; S.unplaced = []; S.points = {}; S.reasons = {}; S.notAssessed = {}; S.gesamtsatz = ''; S.gsAdj = null; S.sel = null; UNDO.length = 0; S.feedback = null; S.fbAlt = null; S.fbPick = 0; S.corrected = false; S.stale = false; S.assign = null;
-        S.suggested = {}; S.checked = false; S.chkS = false; S.seen = { hinweise: false, hinweiseS: false, feedback: false, inhaltH: false }; S.pass = 'sprache'; S.pg = 0; S.roundUp = null; S.hints = null; S.darstFrei = []; S.korrModus = null; S.gsAlt = null; S.gsPick = 0; S.lrs = false; S.zweitFail = []; S.auffaellig = ''; S.langCache = null; S.abschn = []; S.kritOk = {};
-        $('#optLrs').checked = false;
+        const sid = S.stapelId;
+        clearExam();
+        if (sid) { stapelDone(sid); return; }
         S.examNo += 1; S.exported = false;
-        ['#sec4', '#sec5', '#sec6', '#staleBar'].forEach((s) => { $(s).hidden = true; });
-        renderThumbs(); $('#trPages').innerHTML = ''; $('#paper').innerHTML = ''; $('#inhaltHints').innerHTML = '';
-        photoGen++;
-        const ph = $('#photos');
-        (ph._urls || []).forEach((u) => URL.revokeObjectURL(u));
-        ph._urls = [];
-        ph.replaceChildren();
-        say($('#exportMsg'), '');
-        setBig(false);
         showTab('fotos');
       } },
       { label: 'Abbrechen', cls: 'ghost' }
     ]);
   }
+
+  /* ---------- Stapel: je Arbeit eine PDF, nacheinander abschreiben und korrigieren (z. B. über Nacht).
+     Fertige Arbeiten liegen in IndexedDB auf diesem Gerät, bis sie mit „Nächste Klausur“ verlassen werden; höchstens 14 Tage. ---------- */
+  const ST_DB = 'kika-stapel', ST_OS = 'arbeiten', ST_TAGE = 14;
+  const STAPEL = { list: [], running: false, stop: false, lock: null };
+  function stDb() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open(ST_DB, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(ST_OS, { keyPath: 'id' });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  async function stOp(mode, f) {
+    const db = await stDb();
+    try {
+      return await new Promise((res, rej) => {
+        const tx = db.transaction(ST_OS, mode);
+        let out;
+        const r = f(tx.objectStore(ST_OS));
+        r.onsuccess = () => { out = r.result; };
+        tx.oncomplete = () => res(out);
+        tx.onerror = tx.onabort = () => rej(tx.error || new Error('Speicher nicht verfügbar'));
+      });
+    } finally { db.close(); }
+  }
+  const stPut = (rec) => stOp('readwrite', (os) => os.put(rec));
+  const stDel = (id) => stOp('readwrite', (os) => os.delete(id));
+  const stAll = () => stOp('readonly', (os) => os.getAll());
+  // nur reine Daten speichern (keine Leinwände, Bildobjekte, Funktionen)
+  function plain(v, d = 0) {
+    if (v === null || typeof v !== 'object') return typeof v === 'function' ? undefined : v;
+    if (v instanceof Blob || ArrayBuffer.isView(v) || v instanceof ArrayBuffer) return v;
+    if (d > 40) return undefined;
+    if (Array.isArray(v)) return v.map((x) => plain(x, d + 1));
+    const pr = Object.getPrototypeOf(v);
+    if (pr !== Object.prototype && pr !== null) return undefined;
+    const o = {};
+    for (const [k, x] of Object.entries(v)) { const y = plain(x, d + 1); if (y !== undefined) o[k] = y; }
+    return o;
+  }
+  const EXAM_KEYS = ['lines', 'pageLines', 'marks', 'unplaced', 'points', 'reasons', 'notAssessed', 'suggested', 'checked', 'chkS', 'lrs', 'zweitFail', 'auffaellig', 'langCache', 'gesamtsatz', 'gsAdj', 'feedback', 'fbAlt', 'fbPick', 'gsAlt', 'gsPick', 'seen', 'roundUp', 'corrected', 'stale', 'exported', 'view', 'korrModus', 'hints', 'darstFrei', 'pass', 'pg', 'abschn', 'kritOk', 'examNo'];
+  function snapshot() {
+    const o = { pages: S.pages.map((p) => { const q = Object.assign({}, p); delete q.url; delete q.absNum; delete q.prev; return plain(q); }) };
+    for (const k of EXAM_KEYS) if (S[k] !== undefined) o[k] = plain(S[k]);
+    return o;
+  }
+  function restore(snap) {
+    clearExam();
+    S.pages = (snap.pages || []).map((p) => Object.assign(p, { url: URL.createObjectURL(p.blob) }));
+    for (const k of EXAM_KEYS) if (snap[k] !== undefined) S[k] = snap[k];
+    $('#optLrs').checked = !!S.lrs;
+    renderThumbs();
+    if (S.pages.some((p) => p.tr)) { renderTranscripts(); $('#sec4').hidden = false; }
+    if (S.corrected) {
+      $('#sec5').hidden = false; $('#sec6').hidden = false;
+      $('#staleBar').hidden = !S.stale;
+      setPass(S.korrModus === 'voll' ? (S.pass || 'sprache') : 'sprache');
+      renderFeedback(); renderHints(); setPane('hinweise');
+      showTab('korrektur');
+    } else showTab(S.pages.some((p) => p.tr) ? 'abschrift' : 'fotos');
+    updateNav();
+  }
+  const ST_TXT = { wartet: 'wartet', 'läuft': 'läuft', fertig: 'fertig', fehler: 'Fehler', offen: 'geöffnet' };
+  function renderStapel() {
+    const ul = $('#stapelList');
+    if (!ul) return;
+    ul.innerHTML = '';
+    const L = STAPEL.list;
+    for (const r of L) {
+      const ready = r.status === 'fertig' || r.status === 'offen';
+      ul.append(h('li', { 'data-st': r.status, class: S.stapelId === r.id ? 'cur' : null },
+        h('span', { class: 'sn' }, String(r.examNo)),
+        h('span', { class: 'st-n', title: r.name }, r.name),
+        h('span', { class: 'st-s' }, r.status === 'läuft' && r.step ? r.step : r.status === 'fehler' && r.err ? `Fehler: ${r.err}` : ST_TXT[r.status] || r.status),
+        ready && S.stapelId !== r.id ? h('button', { class: 'btn small', type: 'button', disabled: STAPEL.running, onclick: () => stapelOpen(r) }, 'Öffnen') : null,
+        !STAPEL.running && S.stapelId !== r.id ? h('button', { class: 'btn small ghost', type: 'button', 'aria-label': `${r.name} entfernen`, onclick: () => stapelRemove(r) }, '×') : null));
+    }
+    const n = (st) => L.filter((r) => r.status === st).length;
+    const done = n('fertig') + n('offen');
+    $('#stapelMeta').textContent = L.length ? `${done} von ${L.length} fertig${n('fehler') ? ` · ${n('fehler')} Fehler` : ''}` : 'je Arbeit eine PDF';
+    const todo = n('wartet') + n('fehler');
+    $('#stapelRun').hidden = STAPEL.running;
+    $('#stapelRun').disabled = !todo;
+    $('#stapelRun').lastChild.textContent = n('fehler') && !n('wartet') ? 'Fehlerhafte erneut versuchen' : done ? 'Stapel fortsetzen' : 'Stapel starten';
+    $('#stapelStop').hidden = !STAPEL.running;
+    $('#stapelStop').disabled = STAPEL.stop;
+    $('#stapelClear').hidden = STAPEL.running || !L.length;
+    if (L.length) $('#stapelBox').open = true;
+  }
+  const nextFreeNo = () => Math.max(S.examNo, ...STAPEL.list.map((r) => r.examNo)) + 1;
+  async function stapelAdd(files) {
+    const msg = $('#stapelMsg');
+    say(msg, '');
+    const pdfs = files.filter((f) => /\.pdf$/i.test(f.name || '') || f.type === 'application/pdf');
+    if (pdfs.length < files.length) say(msg, 'Nur PDF-Dateien: je Arbeit eine PDF.', 'warn');
+    let no = STAPEL.list.length ? nextFreeNo() : (S.pages.length || S.corrected ? S.examNo + 1 : S.examNo);
+    for (const f of pdfs) {
+      const r = { id: 'st' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: f.name || 'Arbeit.pdf', order: Date.now() + STAPEL.list.length, t: Date.now(), status: 'wartet', examNo: no++, file: f, snap: null, err: '' };
+      STAPEL.list.push(r);
+      try { await stPut(r); } catch (e) { say(msg, 'Dieses Gerät erlaubt hier keinen Speicher – der Stapel geht beim Neuladen verloren.', 'warn'); }
+    }
+    renderStapel();
+  }
+  async function stapelRemove(r) {
+    STAPEL.list = STAPEL.list.filter((x) => x !== r);
+    try { await stDel(r.id); } catch (e) { /* egal */ }
+    renderStapel();
+  }
+  async function wake(on) {
+    try {
+      if (on && navigator.wakeLock && !STAPEL.lock) { STAPEL.lock = await navigator.wakeLock.request('screen'); STAPEL.lock.addEventListener('release', () => { STAPEL.lock = null; }); }
+      if (!on && STAPEL.lock) { await STAPEL.lock.release(); STAPEL.lock = null; }
+    } catch (e) { STAPEL.lock = null; }
+  }
+  document.addEventListener('visibilitychange', () => { if (STAPEL.running && document.visibilityState === 'visible') wake(true); });
+  const askYes = (title, text, okLabel) => new Promise((res) => openModal(title, h('p', null, text), [{ label: okLabel, cls: 'primary', onclick: () => res(true) }, { label: 'Abbrechen', cls: 'ghost', onclick: () => res(false) }]));
+  // Gegenlesen im Stapel: gefundene stillschweigende Verbesserungen gleich zurücknehmen (die Lehrkraft sieht sie später als „übernommen“)
+  function autoApplyHints() {
+    for (const p of S.pages) {
+      if (!p.tr) continue;
+      const arr = p.text.split('\n');
+      for (const hn of p.tr.hints || []) {
+        if (hn.error || !hn.abschrift) continue;
+        const i = hn.zeile - 1;
+        if (arr[i] !== undefined && arr[i].includes(hn.abschrift)) { arr[i] = arr[i].replace(hn.abschrift, hn.original); hn.auto = true; }
+      }
+      p.text = arr.join('\n');
+    }
+  }
+  async function stapelRun() {
+    if (STAPEL.running) return;
+    const msg = $('#stapelMsg');
+    say(msg, '');
+    if (needStufe(msg)) return;
+    if (KT.AI.AI.state !== 'ready') return say(msg, KT.AI.AI.state === 'noimages' ? KT.AI.errText({ code: 'images_unavailable' }) : KT.AI.errText({ code: 'unavailable' }), 'err');
+    if ((S.pages.length || S.corrected) && !S.exported && !S.stapelId && !(await askYes('Stapel starten', 'Die Arbeit, die gerade offen ist, wird dafür geleert. Trotzdem starten?', 'Starten'))) return;
+    if (S.stapelId) { const cur = STAPEL.list.find((x) => x.id === S.stapelId); if (cur) { cur.snap = snapshot(); cur.status = 'fertig'; try { await stPut(cur); } catch (e) { /* egal */ } } }
+    STAPEL.running = true; STAPEL.stop = false;
+    await wake(true);
+    renderStapel();
+    try {
+      for (const r of STAPEL.list.filter((x) => x.status === 'wartet' || x.status === 'fehler')) {
+        if (STAPEL.stop) break;
+        if (!r.file) { r.status = 'fehler'; r.err = 'PDF fehlt'; continue; }
+        r.status = 'läuft'; r.err = ''; r.step = 'Seiten lesen'; renderStapel();
+        KT.stapelQuiet = true;
+        try {
+          clearExam();
+          S.examNo = r.examNo;
+          await addPageFiles([new File([r.file], r.name, { type: 'application/pdf' })]);
+          if (!S.pages.length) throw new Error($('#pageMsg').textContent || 'keine Seiten in der PDF');
+          r.step = `Abschrift (${S.pages.length} ${S.pages.length === 1 ? 'Seite' : 'Seiten'})`; renderStapel();
+          await RUN.tr();
+          if (!S.pages.every((p) => p.tr)) throw new Error($('#pageMsg').textContent || 'Abschrift fehlgeschlagen');
+          autoApplyHints();
+          r.step = 'Korrektur'; renderStapel();
+          await RUN.corr();
+          if (!S.corrected || S.stale) throw new Error($('#corrMsg').textContent || 'Korrektur fehlgeschlagen');
+          r.snap = snapshot(); r.status = 'fertig'; r.file = null;
+        } catch (e) { r.status = 'fehler'; r.err = String((e && e.message) || e).slice(0, 140); }
+        r.step = '';
+        try { await stPut(r); } catch (e) { if (r.status === 'fertig') { r.status = 'fehler'; r.err = 'Speicher voll'; } }
+        renderStapel();
+      }
+    } finally {
+      KT.stapelQuiet = false;
+      clearExam();
+      S.examNo = nextFreeNo();
+      STAPEL.running = false;
+      await wake(false);
+      renderStapel();
+      updateNav();
+      const n = STAPEL.list.filter((x) => x.status === 'fertig').length;
+      say(msg, n ? `${n} ${n === 1 ? 'Arbeit ist' : 'Arbeiten sind'} vorbereitet. „Öffnen“ zeigt sie zum Prüfen.` : 'Keine Arbeit fertig geworden.', n ? 'ok' : 'warn');
+      showTab('fotos');
+    }
+  }
+  async function stapelOpen(r) {
+    if (STAPEL.running || !r.snap) return;
+    if (S.stapelId) { const cur = STAPEL.list.find((x) => x.id === S.stapelId); if (cur) { cur.snap = snapshot(); cur.status = 'offen'; try { await stPut(cur); } catch (e) { /* egal */ } } }
+    else if ((S.pages.length || S.corrected) && !S.exported && !(await askYes('Arbeit öffnen', 'Die Arbeit, die gerade offen ist, wird geleert. Trotzdem öffnen?', 'Öffnen'))) return;
+    restore(r.snap);
+    S.stapelId = r.id; r.status = 'offen';
+    try { await stPut(r); } catch (e) { /* egal */ }
+    renderStapel();
+  }
+  // nach „Nächste Klausur“: Arbeit aus dem Stapel löschen und die nächste fertige öffnen
+  async function stapelDone(id) {
+    STAPEL.list = STAPEL.list.filter((x) => x.id !== id);
+    try { await stDel(id); } catch (e) { /* egal */ }
+    const nx = STAPEL.list.find((x) => x.status === 'fertig' && x.snap);
+    if (nx) { await stapelOpen(nx); return; }
+    S.examNo = nextFreeNo();
+    renderStapel();
+    showTab('fotos');
+  }
+  async function stapelLoad() {
+    try {
+      const all = await stAll(), old = Date.now() - ST_TAGE * 864e5;
+      for (const r of all) if (r.t < old) await stDel(r.id);
+      STAPEL.list = all.filter((r) => r.t >= old).sort((a, b) => a.order - b.order);
+      for (const r of STAPEL.list) if (r.status === 'läuft') r.status = 'wartet';
+      for (const r of STAPEL.list) if (r.status === 'offen') r.status = 'fertig';
+      if (STAPEL.list.length && !S.pages.length) S.examNo = Math.max(S.examNo, nextFreeNo());
+    } catch (e) { STAPEL.list = []; }
+    renderStapel();
+  }
+  $('#stapelInput').addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; stapelAdd(fs); });
+  $('#stapelRun').addEventListener('click', stapelRun);
+  $('#stapelStop').addEventListener('click', () => { STAPEL.stop = true; renderStapel(); say($('#stapelMsg'), 'Hält nach der laufenden Arbeit an.', 'info'); });
+  $('#stapelClear').addEventListener('click', async () => {
+    if (!(await askYes('Stapel leeren', 'Alle Arbeiten im Stapel werden von diesem Gerät gelöscht, auch fertig vorbereitete.', 'Löschen'))) return;
+    for (const r of STAPEL.list) { try { await stDel(r.id); } catch (e) { /* egal */ } }
+    STAPEL.list = [];
+    if (S.stapelId) S.stapelId = null;
+    renderStapel();
+  });
+  stapelLoad();
+  KT._stapel = { STAPEL, snapshot, restore, stapelRun, stapelOpen, stAll };
 
   /* ---------- Drag & Drop, Eingaben ---------- */
   function dropZone(zone, onFiles) {
@@ -8919,6 +9173,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   dropZone($('#matDrop'), addMaterialFiles);
   $('#matInput').addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; addMaterialFiles(fs); });
   dropZone($('#pageDrop'), (fs) => addPageFiles(fs));
+  dropZone($('#stapelDrop'), (fs) => stapelAdd(fs));
   $('#ewhInput').addEventListener('change', (e) => { addEwhFiles([...e.target.files]); e.target.value = ''; });
   $('#pageInput').addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; addPageFiles(fs); });
 
