@@ -2840,6 +2840,8 @@ Object.assign(KT, {
       const data = await blob64(b), type = b.type || 'image/jpeg';
       content.push(anth ? { type: 'image', source: { type: 'base64', media_type: type, data } } : { type: 'image_url', image_url: { url: `data:${type};base64,${data}` } });
     }
+    // dieselben Seitenbilder gehen bei Abschrift und Gegenlesen hintereinander raus: beim zweiten Mal aus dem Zwischenspeicher (ein Zehntel des Preises)
+    if (anth && o.cacheImages && content.length) content[content.length - 1].cache_control = { type: 'ephemeral' };
     content.push({ type: 'text', text: String(prompt) });
     const body = { model: c.model, stream: true, messages: [{ role: 'user', content }] };
     if (!anth && !o.noUsage) body.stream_options = { include_usage: true }; // Verbrauch am Ende mitschicken
@@ -2987,6 +2989,7 @@ Object.assign(KT, {
       if (AI.mode === 'artefakt' && AI.pick.modell !== 'auto') opts.model = AI.pick.modell;
       if (o.images && o.images.length) opts.images = o.images;
       if (o.cache === false) opts.cache = false;
+      else if (o.cacheImages && AI.mode === 'schluessel') opts.cacheImages = true;
       let streamed = 0, exact = null;
       opts.onText = (ev) => { if (ev && typeof ev.text === 'string') streamed = ev.text.length; if (o.onText) o.onText(ev); };
       opts.onUsage = (u) => { exact = u; };
@@ -5412,7 +5415,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '9.0';
+  KT.VERSION = '9.1';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -7076,7 +7079,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           const pc = await pageCanvas(p);
           const imgs = await KT.AI.pageImages(pc, maxC);
           KT.AI.free(pc);
-          const j = await KT.AI.json(KT.AI.pAbschrift(S, i + 1, total, imgs.length), { step: 'Abschrift', images: imgs, signal, cache: fresh ? false : undefined, onText: streamNote(note, 'schreibt ab') });
+          const j = await KT.AI.json(KT.AI.pAbschrift(S, i + 1, total, imgs.length), { step: 'Abschrift', images: imgs, signal, cache: fresh ? false : undefined, cacheImages: !!check, onText: streamNote(note, 'schreibt ab') });
           let z = Array.isArray(j && j.zeilen) ? j.zeilen.map((x) => String(x ?? '')) : [];
           if (z.length > 2 && z.every((t, k) => t === '' || new RegExp('^' + (k + 1) + '[:.)]\\s').test(t))) z = z.map((t) => t.replace(/^\d+[:.)]\s/, ''));
           while (z.length && !z[z.length - 1].trim()) z.pop();
@@ -7085,7 +7088,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           let hints = [];
           if (check && z.length) {
             try {
-              const g = await KT.AI.json(KT.AI.pGegenlesen(S, z, imgs.length), { step: 'Gegenlesen', images: imgs, signal, cache: fresh ? false : undefined, onText: streamNote(note, 'liest gegen') });
+              const g = await KT.AI.json(KT.AI.pGegenlesen(S, z, imgs.length), { step: 'Gegenlesen', images: imgs, signal, cache: fresh ? false : undefined, cacheImages: true, onText: streamNote(note, 'liest gegen') });
               hints = (Array.isArray(g && g.abweichungen) ? g.abweichungen : [])
                 .map((a) => ({ zeile: Number(a.zeile), abschrift: String(a.abschrift || ''), original: String(a.original || ''), art: String(a.art || '') }))
                 .filter((a) => a.zeile >= 1 && a.zeile <= z.length && a.abschrift !== a.original && (a.abschrift || a.original));
@@ -7293,15 +7296,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const codesOn = KT.enabledCodes(S.fach).length > 0;
     // Fotos ausmessen (lokal), dann Wörter im Foto per KI zuordnen – parallel zur sprachlichen Korrektur
     await measurePages(msg);
-    const mapTasks = wordMapTasks();
     const runLang = codesOn && !cached;
-    const tasks = (runLang ? langTasks : []).concat(mapTasks);
     let langRes = codesOn && cached ? cached : [];
-    if (tasks.length) {
-      const title = runLang ? (mapTasks.length ? 'Sprachliche Korrektur und Wörter im Foto' : 'Sprachliche Korrektur') : 'Wörter im Foto';
+    if (runLang) {
       try {
-        const all = await runTasks($('#corrTasks'), tasks, title, 3);
-        if (runLang) { langRes = all.slice(0, langTasks.length); S.langCache = { key: langKey, res: langRes }; }
+        langRes = await runTasks($('#corrTasks'), langTasks, 'Sprachliche Korrektur', 3);
+        S.langCache = { key: langKey, res: langRes };
       } catch (e) { if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err'); return; }
     }
     S.zweitFail = langRes.filter((r) => r.zwFail).map((r) => r.range);
@@ -7325,19 +7325,26 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       : `${sm || 'keine'} (bei ${st.words} Wörtern; ${densityText(st)}; Wiederholungsfehler „s. o.“ nicht mitgezählt)`
         + (S.lrs ? ' NACHTEILSAUSGLEICH: Rechtschreibfehler (R) sind markiert, werden bei dieser Arbeit aber NICHT gewertet und sind in der Fehlerdichte nicht enthalten. Beurteile die sprachliche Richtigkeit nur nach Zeichensetzung und Grammatik; nenne Rechtschreibung weder als Baustelle noch im Gesamtsatz.' : '');
     if (S.modus !== 'voll') return finishLight(marks, unplaced, statsLine, msg);
-    // Inhalt + Bewertung
+    // Inhalt + Bewertung; parallel dazu Wörter im Foto – nur in Zeilen mit Markierungen, übrige Zeilen behalten die lokale Schätzung
+    const mapTasks = wordMapTasks(linesOfMarks(marks));
     let cRes;
     try {
       [cRes] = await runTasks($('#corrTasks'), [{
         label: 'Inhalt, Punkte und Rückmeldung',
         run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pInhalt(S, S.lines, S.ewh || {}, statsLine), { step: 'Inhalt', signal, cache: retry ? false : undefined, onText: streamNote(note, 'bewertet') })
-      }], 'Inhalt und Bewertung');
+      }].concat(mapTasks), mapTasks.length ? 'Inhalt, Bewertung und Wörter im Foto' : 'Inhalt und Bewertung', 3);
     } catch (e) { if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err'); return; }
     const inh = (Array.isArray(cRes && cRes.inhalt) ? cRes.inhalt : []).filter((f) => f && typeof f === 'object').map((f) => Object.assign({}, f, { kind: 'inhalt' }));
     const P3 = KT.placeMarks(inh, S.lines, S.fach, 'erst');
     marks.push(...P3.placed);
     unplaced.push(...P3.unplaced);
     for (const m of KT.illegibleMarks(S.lines, S.fach)) if (!marks.some((x) => KT.overlaps(x, m))) marks.push(m);
+    // Zeilen, die erst durch den Inhalt Markierungen bekommen haben, noch zuordnen
+    const mapMore = wordMapTasks(linesOfMarks(marks));
+    if (mapMore.length) {
+      try { await runTasks($('#corrTasks'), mapMore, 'Wörter im Foto', 3); }
+      catch (e) { if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err'); return; }
+    }
     S.marks = marks;
     S.sel = null; S.gsAdj = null; UNDO.length = 0;
     S.unplaced = unplaced;
@@ -7383,14 +7390,15 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   // Leichte Modi: nach der Sprache ein einziger Aufruf für Vorschläge (Darstellung; bei „hinweise“ auch Inhalt, Fazit, grobe Note)
   async function finishLight(marks, unplaced, statsLine, msg) {
     const md = S.modus, mitInhalt = md === 'hinweise';
+    for (const m of KT.illegibleMarks(S.lines, S.fach)) if (!marks.some((x) => KT.overlaps(x, m))) marks.push(m);
+    const mapTasks = wordMapTasks(linesOfMarks(marks)); // Wörter im Foto nur in Zeilen mit Markierungen
     let eRes;
     try {
       [eRes] = await runTasks($('#corrTasks'), [{
         label: mitInhalt ? 'Darstellung und Hinweise zum Inhalt' : 'Vorschläge zur Darstellung',
         run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pEinschaetzung(S, S.lines, S.ewh || {}, statsLine, mitInhalt), { step: 'Einschätzung', signal, cache: retry ? false : undefined, onText: streamNote(note, 'schätzt ein') })
-      }], mitInhalt ? 'Einschätzung' : 'Darstellung');
+      }].concat(mapTasks), (mitInhalt ? 'Einschätzung' : 'Darstellung') + (mapTasks.length ? ' und Wörter im Foto' : ''), 3);
     } catch (e) { if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err'); return; }
-    for (const m of KT.illegibleMarks(S.lines, S.fach)) if (!marks.some((x) => KT.overlaps(x, m))) marks.push(m);
     S.marks = marks;
     S.sel = null; S.gsAdj = null; UNDO.length = 0;
     S.unplaced = unplaced;
@@ -7727,17 +7735,34 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   // einmal wiederholt; scheitert sie erneut, bleiben nur ihre Zeilen bei der lokalen Schätzung – der Rest der Seite gilt.
   const FATAL = ['unavailable', 'not_granted', 'sampling_disabled', 'images_unavailable', 'bad_key', 'no_credit', 'forbidden', 'bad_model', 'session_expired'];
   const pause = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(res, ms); if (signal) signal.addEventListener('abort', () => { clearTimeout(t); rej({ code: 'cancelled' }); }, { once: true }); });
-  function wordMapTasks() {
+  // only: Menge der Abschriftzeilen (Index in S.lines), deren Wörter gebraucht werden – nur Zeilen mit Markierungen;
+  // ohne only: alle Zeilen der Seite (Knopf „Erneut zuordnen“). Schon zugeordnete Zeilen werden nicht noch einmal gefragt.
+  const linesOfMarks = (ms) => new Set(ms.flatMap((m) => (m.segs || []).map((sg) => sg.li).concat(m.pos && m.pos.li != null ? [m.pos.li] : [])));
+  function mergeMapStats(a, b) {
+    if (!a) return b;
+    const uq = (x) => [...new Set(x)];
+    return { total: a.total + b.total, assigned: a.assigned + b.assigned, unsure: a.unsure + b.unsure, unsureNr: uq(a.unsureNr.concat(b.unsureNr)).sort((x, y) => x - y),
+      again: uq(a.again.concat(b.again)), lost: uq(a.lost.concat(b.lost)).sort((x, y) => x - y), fail: b.fail || a.fail || '' };
+  }
+  function wordMapTasks(only) {
     if (KT.AI.AI.state !== 'ready') return [];
-    return S.pages.map((p, pi) => ({ p, pi })).filter(({ p }) => geoOk(p) && p.geo.mapKey !== p.geo.key).map(({ p, pi }) => ({
+    const out = [];
+    S.pages.forEach((p, pi) => {
+      if (!geoOk(p)) return;
+      if (p.geo.mapKey !== p.geo.key) { p.geo.mapKey = p.geo.key; p.geo.mapped = []; p.geo.mapStats = null; p.geo.mapErr = ''; }
+      const done = new Set(p.geo.mapped || []);
+      const rows = rowsOf(pi).filter((r) => !done.has(r.li) && (!only || only.has(r.li)));
+      if (rows.length) out.push({ p, pi, rows });
+    });
+    return out.map(({ p, pi, rows }) => ({
       pi,
-      label: `Seite ${pi + 1}: Wörter im Foto zuordnen`,
+      label: `Seite ${pi + 1}: Wörter im Foto zuordnen (${rows.length === 1 ? '1 Zeile' : rows.length + ' Zeilen'})`,
       run: async ({ signal, retry, note }) => {
         const geo = p.geo.geo;
         let fail = null, okGroups = 0;
         try {
           const per = Math.min(3, KT.AI.maxImages() || 3); // kleine Anfragen: kürzere Antworten, seltener Zeitlimit
-          const st = await KT.LAYOUT.wordStrips(p.blob, geo, rowsOf(pi), S.lines, { maxImages: per });
+          const st = await KT.LAYOUT.wordStrips(p.blob, geo, rows, S.lines, { maxImages: per });
           const askGroup = async (g, again) => {
             for (let attempt = 0; ; attempt++) {
               try { return await KT.AI.json(KT.AI.pWoerter(S, g.lines, g.images.length, again), { step: 'Wörter im Foto finden', images: g.images, signal, timeout: 150000, effortCap: 'medium', cache: retry || again || attempt ? false : undefined, onText: streamNote(note, again ? 'prüft auffällige Zeilen' : 'ordnet zu') }); }
@@ -7767,13 +7792,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           // auffällige Zeilen (unplausible Wortbreiten, fehlende Wörter, „anderer Text“) ein zweites Mal fragen – nur diese Zeilen, größer
           if (stats.again.length && !fail) {
             try {
-              const st2 = await KT.LAYOUT.wordStrips(p.blob, geo, rowsOf(pi), S.lines, { maxImages: per, only: new Set(stats.again), perImg: 3 });
+              const st2 = await KT.LAYOUT.wordStrips(p.blob, geo, rows, S.lines, { maxImages: per, only: new Set(stats.again), perImg: 3 });
               if (st2.groups.length) stats = KT.LAYOUT.applyWordMap(geo, st.lines, S.lines, [first, await ask(st2, true)]);
             } catch (e) { if (e && e.code === 'cancelled') throw e; console.warn('Zweite Wortzuordnung fehlgeschlagen', e); }
           }
           stats.fail = fail ? (fail.code || 'fehler') : '';
-          p.geo.mapStats = stats;
-          p.geo.mapKey = fail ? null : p.geo.key; // nach einem Teilausfall darf die Seite noch einmal versucht werden
+          p.geo.mapStats = mergeMapStats(p.geo.mapStats, stats);
+          if (!fail) p.geo.mapped = (p.geo.mapped || []).concat(rows.map((r) => r.li)); // nach einem Teilausfall dürfen diese Zeilen noch einmal versucht werden
           p.geo.mapErr = '';
           return stats;
         } catch (e) {
@@ -7790,7 +7815,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const p = S.pages[pi];
     if (!p || !geoOk(p)) return;
     p.geo.mapKey = null;
-    const t = wordMapTasks().find((x) => x.pi === pi);
+    const t = wordMapTasks(null).find((x) => x.pi === pi);
     if (!t) return;
     btn.disabled = true;
     const lbl = btn.textContent;
