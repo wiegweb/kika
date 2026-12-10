@@ -5163,7 +5163,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
       ctx.fillStyle = '#8A949B';
       const fsN = Math.max(9, 0.36 * p * k);
-      ctx.font = `500 ${fsN}px -apple-system, system-ui, sans-serif`;
+      ctx.font = `500 ${fsN}px "Atkinson Hyperlegible Next", -apple-system, system-ui, sans-serif`;
       // Spalte neben dem Text auf der Seite gegenüber dem Korrekturrand; ist dort kein Platz (Text bis an die
       // Blattkante), am äußeren Rand der Korrekturseite. Zeilen, deren Lage nicht erkannt wurde, werden zwischen
       // den Nachbarzeilen eingepasst – so fehlt keine Fünferzahl.
@@ -5736,7 +5736,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         return h('tr', null,
           h('td', null, r.step, r.fail ? h('span', { class: 'muted' }, ` (${r.fail} abgebrochen)`) : null),
           h('td', null, String(r.n)), h('td', null, r.img ? String(r.img) : '–'),
-          h('td', null, tsd(r.in + r.cw + r.cr), r.cr ? h('div', { class: 'muted', style: 'font-size:12px' }, `davon ${tsd(r.cr)} zwischengespeichert`) : null),
+          h('td', null, tsd(r.in + r.cw + r.cr), r.cr ? h('div', { class: 'muted', style: 'font-size:13px' }, `davon ${tsd(r.cr)} zwischengespeichert`) : null),
           h('td', null, tsd(r.out)),
           h('td', null, `${share} %`, h('span', { class: 'tok-bar', style: `width:${Math.max(2, share)}%;margin-left:auto` })));
       })),
