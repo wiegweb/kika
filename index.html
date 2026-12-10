@@ -655,7 +655,7 @@ input.sel-input, textarea.sel-input { position: absolute; z-index: 4; min-height
 .crop-h.se { right: -22px; bottom: -22px; cursor: nwse-resize; } .crop-h.se::after { right: 20px; bottom: 20px; border-left: 0; border-top: 0; }
 
 /* 1 Kopfbild nur beim Einrichten: in den Arbeitsschritten gehört der Platz der Klausur */
-#secModus { margin: 0 0 14px; }
+#secModus { margin: 14px 0; }
 #modusHint { white-space: pre-line; line-height: 1.5; }
 body:not([data-all])[data-tab]:not([data-tab="setup"]) #secModus { display: none; }
 body:not([data-all])[data-tab]:not([data-tab="setup"]) .hero { display: none; }
@@ -875,11 +875,6 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
   <div class="hero">
     <div class="brand"><span class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="lgG" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#376F6F" stop-opacity=".55"/><stop offset=".7" stop-color="#1C3334" stop-opacity=".35"/><stop offset="1" stop-color="#DA7B93" stop-opacity=".45"/></radialGradient></defs><circle cx="50" cy="50" r="49" fill="url(#lgG)"/><g fill="none" stroke="#C4ECE9" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 31v-5a4 4 0 0 1 4-4h5M69 22h5a4 4 0 0 1 4 4v5M78 69v5a4 4 0 0 1-4 4h-5M31 78h-5a4 4 0 0 1-4-4v-5"/><path d="M57 30H40a5 5 0 0 0-5 5v30a5 5 0 0 0 5 5h12M57 30l9 9v10M57 30v6a3 3 0 0 0 3 3h6"/><path d="M42 44h16M42 51h14M42 58h7"/></g><path d="M51 62l7 7 13-15" fill="none" stroke="#F5AAC4" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-bar" aria-hidden="true"></span><div class="brand-txt"><h1 aria-label="KI-KA">KI<span class="dash" aria-hidden="true">-</span>KA</h1><p class="claim">KI-gestützte Korrekturassistenz</p></div></div>
   </div>
-  <section class="card" id="secModus" aria-labelledby="hModus">
-      <h2 id="hModus"><span class="ic" data-ic="korrektur"></span><span class="t">Was soll untersucht werden?</span></h2>
-      <div class="seg wrap" id="modusSeg" role="group" aria-labelledby="hModus"><button data-v="sprache">nur Sprache &amp; Darstellung</button><button data-v="hinweise">Sprache, Darstellung &amp; Hinweise zum Inhalt</button><button data-v="voll">Vollkorrektur</button></div>
-      <p class="mhint" id="modusHint"></p>
-    </section>
   <header class="top">
     <div class="top-row">
       <span class="wm" aria-hidden="true"><span class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="lgG2" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#376F6F" stop-opacity=".55"/><stop offset=".7" stop-color="#1C3334" stop-opacity=".35"/><stop offset="1" stop-color="#DA7B93" stop-opacity=".45"/></radialGradient></defs><circle cx="50" cy="50" r="49" fill="url(#lgG2)"/><g fill="none" stroke="#C4ECE9" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 31v-5a4 4 0 0 1 4-4h5M69 22h5a4 4 0 0 1 4 4v5M78 69v5a4 4 0 0 1-4 4h-5M31 78h-5a4 4 0 0 1-4-4v-5"/><path d="M57 30H40a5 5 0 0 0-5 5v30a5 5 0 0 0 5 5h12M57 30l9 9v10M57 30v6a3 3 0 0 0 3 3h6"/><path d="M42 44h16M42 51h14M42 58h7"/></g><path d="M51 62l7 7 13-15" fill="none" stroke="#F5AAC4" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>KI-KA</span>
@@ -888,6 +883,12 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
     </div>
     <div class="ctx-row"><p class="ctx" id="ctxLine" hidden></p><button class="tok-chip" id="tokBtn" type="button" hidden aria-haspopup="dialog"></button></div>
   </header>
+
+  <section class="card" id="secModus" aria-labelledby="hModus">
+      <h2 id="hModus"><span class="ic" data-ic="korrektur"></span><span class="t">Was soll untersucht werden?</span></h2>
+      <div class="seg wrap" id="modusSeg" role="group" aria-labelledby="hModus"><button data-v="sprache">nur Sprache &amp; Darstellung</button><button data-v="hinweise">Sprache, Darstellung &amp; Hinweise zum Inhalt</button><button data-v="voll">Vollkorrektur</button></div>
+      <p class="mhint" id="modusHint"></p>
+    </section>
 
   <main>
     <!-- ===== Einrichten (einmal je Klassensatz) ===== -->
