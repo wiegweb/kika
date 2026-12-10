@@ -157,6 +157,36 @@ select.need { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(218, 123, 14
 .fold > summary::-webkit-details-marker, .rb-group summary::-webkit-details-marker { display: none; }
 .fold > summary::before, .rb-group summary::before { content: ''; width: 8px; height: 8px; margin: 0 2px 0 3px; flex: none; border-right: 1.8px solid #fff; border-bottom: 1.8px solid #fff; border-radius: 1px; transform: rotate(-45deg); transition: transform .15s ease-out; }
 .fold[open] > summary::before, .rb-group[open] summary::before { transform: rotate(45deg) translate(-2px, -2px); }
+/* Strenge der Darstellungsbewertung */
+.str-row { padding: 10px 0 6px; }
+.str-row + .str-row { border-top: 1px solid var(--line); }
+.str-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.str-h .n { font-weight: 600; }
+.str-h .n small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.str-h .v { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.str-sub { margin: 2px 0 2px 8px; padding-left: 14px; border-left: 2px solid var(--line); }
+.str-sub .str-row { padding: 6px 0 2px; border-top: 0; }
+.str-sub .str-h .n { font-weight: 500; font-size: 15px; }
+.str-wrap { position: relative; margin: 4px 0 0; }
+.str-ticks { position: absolute; left: 12px; right: 12px; top: 50%; height: 12px; margin-top: -6px; pointer-events: none; }
+.str-ticks i { position: absolute; top: 0; width: 2px; height: 12px; margin-left: -1px; background: rgba(255,255,255,.55); border-radius: 1px; }
+input.str { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; margin: 0; background: transparent; touch-action: pan-y; cursor: pointer; }
+input.str::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #3FA36B 0%, #8DB34E 25%, #E09A3A 50%, #E0703A 72%, #D2453E 100%); }
+input.str::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #3FA36B 0%, #8DB34E 25%, #E09A3A 50%, #E0703A 72%, #D2453E 100%); }
+input.str::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; background: #fff; border: 3px solid var(--card); box-shadow: 0 2px 6px rgba(0,0,0,.45); position: relative; z-index: 1; }
+input.str::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--card); box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+.str-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.str-niv { background: var(--raise); border-radius: 14px; padding: 10px 14px; margin: 6px 0 10px; font-size: 14px; }
+.str-niv .lv { display: flex; margin: 8px 0 2px; }
+.str-niv .lv span { flex: 1; text-align: center; font-size: 12.5px; padding: 5px 0; color: var(--muted); border-right: 1px solid var(--line); }
+.str-niv .lv span:last-child { border-right: 0; }
+.str-niv .lv span.half { background: rgba(55,111,111,.28); color: #fff; }
+.str-niv .lv span.full { background: rgba(55,111,111,.6); color: #fff; font-weight: 600; }
+.str-bef { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.str-chg { color: var(--pink); font-weight: 600; }
+.str-ctl { margin-top: 8px; }
+.str-ctl > summary { font-size: 13px; color: var(--muted); cursor: pointer; list-style: none; padding: 6px 0; }
+.str-ctl > summary::-webkit-details-marker { display: none; }
 .fold-meta { font-weight: 400; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .fold[open] { padding-bottom: 16px; }
 
@@ -872,6 +902,11 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <p class="msg" id="ewhMsg" hidden></p>
       <div class="tasks-box" id="ewhTasks" hidden></div>
       <div id="ewhResult" class="ewh-result" hidden></div>
+      <details class="fold" id="strBox">
+        <summary>Strenge der Darstellungsbewertung <span class="fold-meta" id="strMeta">mittel</span></summary>
+        <p class="mhint">Verschiebt die Punktvorschläge zur Darstellungsleistung. Gilt für diese Klausur und alle weiteren Arbeiten dazu; nach der Korrektur im Schritt „Darstellung“ nachjustierbar.</p>
+        <div id="strBody"></div>
+      </details>
       <details class="fold" id="matBox">
         <summary>Ausgangstext / Material <span class="fold-meta" id="matMeta">optional</span></summary>
         <p class="mhint">Der Text zur Aufgabe, z. B. ein Artikel. Daran werden Textverständnis und Belege geprüft.</p>
@@ -3432,6 +3467,15 @@ ${list}`;
     if (rem.length) r.push('  Bei Randkürzeln kann "kommentar" die betroffene Kategorie nennen (z. B. Aufgabenbezug, Belegtechnik, Eigenständigkeit).');
     return r;
   }
+  // Darstellungskriterien: feinerer Befund für die Strenge-Regler
+  function darZusatz(S, ewh) {
+    const dar = (ewh.kriterien || []).filter((k) => k.bereich === 'Darstellung');
+    if (!dar.length) return '';
+    const ob = S.fach === 'Englisch' && ['EF', 'Q1', 'Q2'].includes(S.stufe);
+    const lk = ob && S.stufe !== 'EF' && S.strenge && S.strenge.kurs === 'LK';
+    return `\nDARSTELLUNGSKRITERIEN – ZUSÄTZLICH: Gib bei jedem Darstellungskriterium (${dar.map((k) => k.id).join(', ')}) neben "punkte" auch "grad" an: Erfüllungsgrad 0–100 nach demselben Maßstab, feiner als die Punkte (z. B. bei 4 von 6 Punkten 62 oder 72; 100 nur bei souveräner Leistung).`
+      + (ob ? ` Außerdem "niveau": dein Urteil zum sprachlichen Können in diesem Kriterium nach dem Gemeinsamen europäischen Referenzrahmen – genau einer der Werte A2, A2+, B1, B1+, B2, B2+, C1, C1+, C2 (+ = sicher und mit Anteilen der nächsten Stufe). Zielniveau ${lk ? 'Leistungskurs: volle Punktzahl bei sicherem B2 mit Anteilen von C1 (B2+), etwa die Hälfte bei B1+' : (S.stufe === 'EF' ? 'Einführungsphase' : 'Grundkurs') + ': volle Punktzahl bei sicherem B2, etwa die Hälfte bei B1'}. Richte die Punkte danach aus.` : '') + '\n';
+  }
   function scoringRules(S) {
     const so = KT.isOn(S.fach, 'so');
     if (S.fach === 'Deutsch') return (so ? 'Mit „s. o.“ gekennzeichnete Wiederholungsfehler werden nicht gewertet. ' : '') + 'Ein verbindlicher Fehlerquotient wird nicht angewendet; die Fehlerdichte dient nur als Orientierung für den Richtwert im Korrekturprofil.';
@@ -3467,7 +3511,7 @@ KRITERIEN DES ERWARTUNGSHORIZONTS (id | Bereich | Punkte | Kriterium)
 ${krit}
 ${ewh.hinweise ? '\nHINWEISE ZUR BEWERTUNG: ' + ewh.hinweise + '\n' : ''}
 SPRACHLICHE FEHLER (bereits markiert): ${statsLine}
-${scoringRules(S)}
+${scoringRules(S)}${darZusatz(S, ewh)}
 ${extraBlock(S)}${erfahrungBlock(S)}
 ${materialBlock(S)}
 ABSCHRIFT (Zeilennummer: Text)
@@ -3521,7 +3565,7 @@ KRITERIEN ZUR DARSTELLUNGSLEISTUNG (id | Punkte | Kriterium)
 ${dar.length ? kl(dar) : '(keine im Erwartungshorizont)'}
 ${mitInhalt ? `\nKRITERIEN ZUM INHALT (id | Punkte | Kriterium)\n${inh.length ? kl(inh) : '(keine)'}\n` : ''}${ewh.hinweise ? '\nHINWEISE ZUR BEWERTUNG: ' + ewh.hinweise + '\n' : ''}${mitInhalt && ns ? `\nNOTENSCHLÜSSEL: ${ns}\n` : ''}
 SPRACHLICHE FEHLER (bereits markiert): ${statsLine}
-${scoringRules(S)}
+${scoringRules(S)}${darZusatz(S, ewh)}
 ${extraBlock(S)}${mitInhalt ? materialBlock(S) : ''}
 ABSCHRIFT (Zeilennummer: Text)
 ${lineBlock(lines, 0, lines.length)}
@@ -5415,7 +5459,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '9.1';
+  KT.VERSION = '9.2';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -5522,7 +5566,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   const SETUP_KEY = 'kt-einrichtung-v1';
   let setupTimer = null;
   function saveSetup() {
-    try { localStorage.setItem(SETUP_KEY, JSON.stringify({ modus: S.modus, fach: S.fach, stufe: S.stufe, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra })); } catch (e) { /* egal */ }
+    try { localStorage.setItem(SETUP_KEY, JSON.stringify({ strenge: S.strenge, modus: S.modus, fach: S.fach, stufe: S.stufe, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra })); } catch (e) { /* egal */ }
   }
   function saveSetupSoon() { clearTimeout(setupTimer); setupTimer = setTimeout(saveSetup, 400); }
   function applySetup(j) {
@@ -5536,6 +5580,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (j.ewh && Array.isArray(j.ewh.kriterien) && j.ewh.kriterien.length) S.ewh = normEwh(j.ewh);
     S.material = String(j.material || '');
     S.extra = String(j.extra || '');
+    if (j.strenge && typeof j.strenge === 'object' && j.strenge.k && typeof j.strenge.k === 'object') S.strenge = { kurs: j.strenge.kurs === 'LK' ? 'LK' : 'GK', k: j.strenge.k };
   }
   function loadSetup() {
     try { applySetup(JSON.parse(localStorage.getItem(SETUP_KEY) || 'null')); } catch (e) { /* ohne Speicher beginnt die Einrichtung leer */ }
@@ -5983,6 +6028,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     });
   }
   const dirty = () => { S.exported = false; updateNav(); };
+  S.strenge = { kurs: 'GK', k: {} }; S.darBasis = {}; S.darStr = '';
   const RUN = {}; // gesperrte Starter (siehe unten)
   // Rückgängig für Änderungen direkt im Foto (verschieben, entfernen, Text ändern)
   const UNDO = [];
@@ -6286,6 +6332,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     renderLegend();
     renderFix();
     renderSample();
+    renderStrenge();
     updateNav();
   }
   $('#stufeSel').addEventListener('change', (e) => {
@@ -6548,6 +6595,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pEWH(S, inp.text), { step: 'Erwartungshorizont lesen', images, signal, tier: 'default', cache: retry ? false : undefined, onText: streamNote(note, 'liest') })
       }], 'Erwartungshorizont');
       S.ewh = normEwh(res);
+      S.strenge = { kurs: S.strenge.kurs, k: {} };
       renderEwh();
       renderLog();
       if (S.corrected) markStale('Der Erwartungshorizont wurde neu eingelesen.');
@@ -6609,13 +6657,14 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     det.append(h('div', { class: 'scroll-x' }, kt), h('button', { class: 'btn ghost small', type: 'button', onclick: () => { E.notenschluessel.push({ note: '', ab: NaN, einheit: E.notenschluessel[0] ? E.notenschluessel[0].einheit : 'punkte' }); renderEwh(); } }, '+ Notenstufe'));
     box.append(line, det);
     updInfo();
+    renderStrenge();
   }
 
   $('#ewhExtra').addEventListener('input', (e) => { S.extra = e.target.value; if (S.corrected) markStale('Die Ergänzungen wurden geändert.'); });
   function resetSetup() {
     openModal('Neue Klassenarbeit einrichten', h('p', null, 'Erwartungshorizont, Material und Ergänzungen werden geleert. Fach, Stufe, Korrekturzeichen und Profil bleiben.'), [
       { label: 'Leeren', cls: 'primary', onclick: () => {
-        S.ewh = null; S.ewhFiles = []; S.material = ''; S.extra = ''; S.ewhOpen = false;
+        S.ewh = null; S.ewhFiles = []; S.material = ''; S.extra = ''; S.ewhOpen = false; S.strenge = { kurs: S.strenge.kurs, k: {} };
         $('#ewhExtra').value = ''; $('#matText').value = '';
         renderEwhFiles(); renderEwh(); updMatMeta(); renderLog(); saveSetup();
         if (S.corrected) markStale('Die Einrichtung wurde geleert.');
@@ -7348,7 +7397,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.marks = marks;
     S.sel = null; S.gsAdj = null; UNDO.length = 0;
     S.unplaced = unplaced;
-    S.points = {}; S.reasons = {}; S.notAssessed = {};
+    S.points = {}; S.reasons = {}; S.notAssessed = {}; S.darBasis = {};
     const krit = (S.ewh && S.ewh.kriterien) || [];
     for (const p of Array.isArray(cRes && cRes.punkte) ? cRes.punkte : []) {
       const k = krit.find((x) => String(x.id) === String(p.id).trim());
@@ -7357,7 +7406,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (isFinite(v)) { v = Math.ceil(Math.max(0, v) - 1e-9); if (isFinite(k.max)) v = Math.min(k.max, v); S.points[k.id] = v; } // ganze Punkte, im Zweifel aufgerundet
       else if (!k.zusatz) S.notAssessed[k.id] = true; // „nicht beurteilbar“: Lehrkraft trägt selbst ein
       S.reasons[k.id] = String(p.begruendung || '');
+      if (k.bereich === 'Darstellung' && isFinite(v)) S.darBasis[k.id] = darBase(v, p);
     }
+    applyStrenge(false);
     applyRoundUp(cRes && cRes.aufrunden);
     S.suggested = Object.assign({}, S.points);
     S.checked = false; S.chkS = false;
@@ -7402,7 +7453,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.marks = marks;
     S.sel = null; S.gsAdj = null; UNDO.length = 0;
     S.unplaced = unplaced;
-    S.points = {}; S.reasons = {}; S.notAssessed = {};
+    S.points = {}; S.reasons = {}; S.notAssessed = {}; S.darBasis = {};
     const krit = (S.ewh && S.ewh.kriterien) || [];
     const hasDar = krit.some((k) => k.bereich === 'Darstellung');
     S.darstFrei = [];
@@ -7411,10 +7462,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const k = hasDar ? krit.find((x) => x.bereich === 'Darstellung' && String(x.id) === String(p.id).trim()) : null;
       if (!k) { if (!hasDar && String(p.id || '').trim()) S.darstFrei.push({ name: String(p.id).trim(), stufe: String(p.stufe || '').trim(), begr: String(p.begruendung || '').trim() }); continue; }
       let v = KT.num(p.punkte);
-      if (isFinite(v)) { v = Math.ceil(Math.max(0, v) - 1e-9); if (isFinite(k.max)) v = Math.min(k.max, v); S.points[k.id] = v; }
+      if (isFinite(v)) { v = Math.ceil(Math.max(0, v) - 1e-9); if (isFinite(k.max)) v = Math.min(k.max, v); S.points[k.id] = v; S.darBasis[k.id] = darBase(v, p); }
       else if (!k.zusatz) S.notAssessed[k.id] = true;
       S.reasons[k.id] = String(p.begruendung || '');
     }
+    applyStrenge(false);
     S.suggested = Object.assign({}, S.points);
     S.hints = mitInhalt ? normHints(eRes, krit) : null;
     S.checked = false; S.chkS = false;
@@ -8773,6 +8825,32 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
             inh ? h('button', { class: 'kbeg', type: 'button', onclick: () => openKrit(k.id) }, ok ? '✓ bestätigt · Begründung' : 'Begründung und Punktevorschlag') : null),
           h('td', { class: 'num' }, k.zusatz ? `(${KT.fmtNum(KT.num(k.max))})` : KT.fmtNum(KT.num(k.max))),
           h('td', null, inp)));
+        if (isS && !inh && !k.zusatz && (S.darBasis || {})[k.id]) {
+          const bef = h('div', { class: 'str-bef' }), chg = h('div', { class: 'str-bef' });
+          const paintBef = () => {
+            const r = calcDar(k);
+            if (!r) return;
+            let t;
+            if (r.info) {
+              const { E, tot, w } = r.info, grp = STR_GRP[S.fach] || STR_GRP.Deutsch;
+              const d = E.words ? (tot / E.words) * 100 : 0, dw = E.words ? (w / E.words) * 100 : 0;
+              t = `Befund: ${KT.fmtNum(Math.round(d * 10) / 10)} Fehler je 100 Wörter (${grp.map(([g]) => `${S.fach === 'Englisch' && g === 'O' ? 'R/Z' : g} ${E.n[g]}`).join(' · ')}; „s. o.“ nicht gezählt)` + (Math.abs(dw - d) > 0.05 ? ` · gewichtet ${KT.fmtNum(Math.round(dw * 10) / 10)}` : '');
+            } else t = '';
+            const extra = r.useNiv ? `Sprachniveau (KI): ${lvName(r.niv)}` : (S.darBasis[k.id].grad != null ? `KI-Einschätzung: ${Math.round(S.darBasis[k.id].grad)} % erfüllt` : '');
+            bef.textContent = [t, extra].filter(Boolean).join(' · ');
+            chg.innerHTML = '';
+            if (r.P !== r.p0) chg.append(h('span', { class: 'str-chg' }, `${KT.fmtNum(r.p0)} → ${KT.fmtNum(r.P)}`), ' durch die Strenge-Einstellung (Vorschlag der KI bei „mittel“: ' + KT.fmtNum(r.p0) + ')');
+          };
+          const ctl = strControls(k, (fin) => {
+            const r = calcDar(k);
+            if (r) { S.points[k.id] = r.P; S.suggested[k.id] = r.P; inp.value = KT.fmtNum(r.P); if (S.roundUp && S.roundUp.id === k.id) S.roundUp = null; }
+            S.darStr = JSON.stringify(S.strenge);
+            paintBef(); updTotal();
+            if (fin) { saveSetup(); dirty(); renderStrenge(); }
+          }, true);
+          paintBef();
+          tb.append(h('tr', { class: 'str-tr' }, h('td', { colspan: '3' }, bef, ctl, chg)));
+        }
       }
     }
     if (!isS) {
@@ -8943,7 +9021,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   function clearExam() {
     for (const p of S.pages) { URL.revokeObjectURL(p.url); if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url); }
     S.pages = []; S.lines = []; S.pageLines = []; S.marks = []; S.unplaced = []; S.points = {}; S.reasons = {}; S.notAssessed = {}; S.gesamtsatz = ''; S.gsAdj = null; S.sel = null; UNDO.length = 0; S.feedback = null; S.fbAlt = null; S.fbPick = 0; S.corrected = false; S.stale = false; S.assign = null;
-    S.suggested = {}; S.checked = false; S.chkS = false; S.seen = { hinweise: false, hinweiseS: false, feedback: false, inhaltH: false }; S.pass = 'sprache'; S.pg = 0; S.roundUp = null; S.hints = null; S.darstFrei = []; S.korrModus = null; S.gsAlt = null; S.gsPick = 0; S.lrs = false; S.zweitFail = []; S.auffaellig = ''; S.langCache = null; S.abschn = []; S.kritOk = {};
+    S.suggested = {}; S.darBasis = {}; S.darStr = ''; S.checked = false; S.chkS = false; S.seen = { hinweise: false, hinweiseS: false, feedback: false, inhaltH: false }; S.pass = 'sprache'; S.pg = 0; S.roundUp = null; S.hints = null; S.darstFrei = []; S.korrModus = null; S.gsAlt = null; S.gsPick = 0; S.lrs = false; S.zweitFail = []; S.auffaellig = ''; S.langCache = null; S.abschn = []; S.kritOk = {};
     $('#optLrs').checked = false;
     ['#sec4', '#sec5', '#sec6', '#staleBar'].forEach((s) => { $(s).hidden = true; });
     renderThumbs(); $('#trPages').innerHTML = ''; $('#paper').innerHTML = ''; $('#inhaltHints').innerHTML = '';
@@ -8963,6 +9041,158 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     renderStapel();
     showTab('fotos');
     const box = $('#stapelBox'); if (box) { box.open = true; box.scrollIntoView({ behavior: smooth(), block: 'start' }); }
+  }
+  /* ---------- Strenge der Darstellungsbewertung ----------
+     Die KI bewertet nach dem mittleren Maßstab („punkte“) und liefert dazu einen feineren Befund: Erfüllungsgrad in %
+     (Englisch Oberstufe: Sprachniveau nach GER). Die Regler verschieben die Punkte von dort aus – lokal, ohne neuen KI-Aufruf.
+     Sprachliche Richtigkeit: Unterregler gewichten die gezählten Fehler je Bereich (sehr wohlwollend ½, sehr streng doppelt). */
+  const STR_GRP = {
+    Deutsch: [['R', 'Rechtschreibung', ['R']], ['Z', 'Zeichensetzung', ['Z']], ['G', 'Grammatik und Satzbau', ['G', 'T', 'M', 'N', 'Sb', 'St', 'Bz']]],
+    Englisch: [['W', 'Wortschatz', ['W', 'Präp', 'Konj', 'A', 'FS', 'Wdh']], ['G', 'Grammatik', ['G', 'T', 'Kongr', 'Pron', 'Bz', 'Sb', 'St']], ['O', 'Orthografie und Zeichensetzung', ['R', 'Z']]]
+  };
+  const strLbl = (v) => (v < 17 ? 'sehr wohlwollend' : v < 34 ? 'wohlwollend' : v < 48 ? 'eher wohlwollend' : v <= 52 ? 'mittel' : v <= 66 ? 'eher streng' : v <= 83 ? 'streng' : 'sehr streng');
+  const strCol = (v) => `hsl(${Math.round(v <= 50 ? 140 - (v / 50) * 105 : 35 - ((v - 50) / 50) * 32)}, 62%, 58%)`;
+  const isRichtig = (k) => /richtig|korrekt|rechtschreib|zeichensetz|grammat|orthogra|accuracy|correctness/i.test(String(k.text || ''));
+  const darKrit = () => ((S.ewh && S.ewh.kriterien) || []).filter((k) => k.bereich === 'Darstellung' && !k.zusatz);
+  const strOf = (id) => (S.strenge.k[id] = S.strenge.k[id] || { v: 50, sub: {} });
+  const subV = (st, g) => (st.sub[g] != null ? st.sub[g] : st.v);
+  const LV = { A1: -1, A2: 0, B1: 1, B2: 2, C1: 3, C2: 4 };
+  const lvNum = (x) => { const m = /^\s*(A1|A2|B1|B2|C1|C2)\s*(\+)?/i.exec(String(x || '')); return m ? LV[m[1].toUpperCase()] + (m[2] ? 0.5 : 0) : null; };
+  const lvName = (L) => { const r = Math.round(L * 2) / 2, b = Math.floor(r); const n = Object.keys(LV).find((k) => LV[k] === b); return n ? n + (r > b ? '+' : '') : (r < 0 ? 'A2' : 'C2'); };
+  const engNiv = () => S.fach === 'Englisch' && ['EF', 'Q1', 'Q2'].includes(S.stufe);
+  const kursLK = () => engNiv() && S.stufe !== 'EF' && S.strenge.kurs === 'LK';
+  const lvFull = (s) => (kursLK() ? 2.5 : 2) + 0.5 * s; // volle Punktzahl ab: LK sicheres B2 mit Anteilen von C1, GK B2
+  function fNiv(L, s) {
+    const full = lvFull(s), half = full - 1, zero = half - 1;
+    if (L >= full) return 1;
+    if (L >= half) return 0.5 + 0.5 * (L - half) / (full - half);
+    if (L >= zero) return 0.5 * (L - zero) / (half - zero);
+    return 0;
+  }
+  function errCounts() {
+    const st = KT.errorStats(S.marks || [], S.lines || [], S.fach);
+    const grp = STR_GRP[S.fach] || STR_GRP.Deutsch;
+    const n = {};
+    for (const [g, , ids] of grp) n[g] = ids.reduce((a, id) => a + (S.lrs && id === 'R' ? 0 : ((st.by[id] && st.by[id].n) || 0)), 0);
+    return { n, words: st.words || 0 };
+  }
+  function calcDar(k) {
+    const b = (S.darBasis || {})[k.id], m = KT.num(k.max);
+    if (!b || !isFinite(b.p0) || !isFinite(m) || m <= 0) return null;
+    const st = strOf(k.id), sv = (st.v - 50) / 50;
+    const useNiv = engNiv() && b.niv != null;
+    const g = b.grad != null ? Math.min(1, Math.max(0, b.grad / 100)) : b.p0 / m;
+    const f0 = useNiv ? fNiv(b.niv, 0) : g;
+    let f1, q = 1, info = null;
+    if (isRichtig(k)) {
+      const E = errCounts(), grp = STR_GRP[S.fach] || STR_GRP.Deutsch;
+      let tot = 0, w = 0;
+      for (const [gk] of grp) { tot += E.n[gk]; w += E.n[gk] * Math.pow(2, (subV(st, gk) - 50) / 50); }
+      info = { E, tot, w };
+      if (tot > 0) { q = w / tot; f1 = 1 - (1 - f0) * q; }
+      else { const avg = grp.reduce((a, [gk]) => a + subV(st, gk), 0) / grp.length; f1 = useNiv ? fNiv(b.niv, (avg - 50) / 50) : Math.pow(g, Math.pow(2, (avg - 50) / 50)); }
+    } else f1 = useNiv ? fNiv(b.niv, sv) : Math.pow(g, Math.pow(2, sv));
+    const P = Math.min(m, Math.max(0, Math.round(b.p0 + (f1 - f0) * m + 1e-9)));
+    return { P, p0: b.p0, g, useNiv, niv: b.niv, info, q };
+  }
+  function darBase(v, p) {
+    const gr = KT.num(p && p.grad);
+    return { p0: v, grad: isFinite(gr) ? Math.min(100, Math.max(0, gr)) : null, niv: lvNum(p && p.niveau) };
+  }
+  function applyStrenge(render) {
+    for (const k of darKrit()) {
+      const r = calcDar(k);
+      if (!r) continue;
+      S.points[k.id] = r.P; S.suggested[k.id] = r.P;
+      if (S.roundUp && S.roundUp.id === k.id) S.roundUp = null;
+    }
+    S.darStr = JSON.stringify(S.strenge);
+    if (render && S.corrected) { renderGrading(); dirty(); }
+  }
+  function strSlider(v, onInput, onDone, label) {
+    const inp = h('input', { type: 'range', class: 'str', min: '0', max: '100', step: '1', value: String(v), 'aria-label': label });
+    inp.addEventListener('input', () => { let x = Number(inp.value); if (Math.abs(x - 50) <= 2) x = 50; onInput(x); });
+    inp.addEventListener('change', () => onDone && onDone());
+    return h('div', { class: 'str-wrap' }, h('div', { class: 'str-ticks', 'aria-hidden': 'true' }, ...[0, 20, 40, 60, 80, 100].map((t) => h('i', { style: `left:${t}%` }))), inp);
+  }
+  // ein Kriterium: Hauptregler (+ Unterregler bei sprachlicher Richtigkeit). onChange(fertig) nach jeder Bewegung.
+  function strControls(k, onChange, compact) {
+    const st = strOf(k.id), rich = isRichtig(k), grp = STR_GRP[S.fach] || STR_GRP.Deutsch;
+    const vEl = h('span', { class: 'v' });
+    const subEls = [];
+    const paint = () => {
+      vEl.textContent = strLbl(st.v) + (engNiv() && !rich && st.v !== 50 ? ` · volle Punktzahl ab ${lvName(lvFull((st.v - 50) / 50))}` : '');
+      vEl.style.color = strCol(st.v);
+      for (const se of subEls) se.paint();
+    };
+    const main = strSlider(st.v, (x) => {
+      st.v = x;
+      if (rich) { st.sub = {}; for (const se of subEls) se.set(x); }
+      paint(); onChange(false);
+    }, () => onChange(true), `Strenge ${k.text}`);
+    const head = h('div', { class: 'str-h' }, h('span', { class: 'n' }, compact ? 'Strenge' : k.text, compact ? null : h('small', null, `max. ${KT.fmtNum(KT.num(k.max))}`)), vEl);
+    const row = h('div', { class: 'str-row' }, head, main);
+    if (!compact) row.append(h('div', { class: 'str-ends' }, h('span', null, 'wohlwollend'), h('span', null, 'streng')));
+    if (rich) {
+      const box = h('div', { class: 'str-sub' });
+      for (const [gk, name] of grp) {
+        const sv = h('span', { class: 'v' });
+        const sl = strSlider(subV(st, gk), (x) => {
+          for (const [g2] of grp) if (st.sub[g2] == null) st.sub[g2] = st.v; // übrige Bereiche bleiben, wo sie sind
+          st.sub[gk] = x;
+          const vals = grp.map(([g2]) => subV(st, g2));
+          st.v = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+          main.querySelector('input').value = String(st.v);
+          paint(); onChange(false);
+        }, () => onChange(true), `Strenge ${name}`);
+        const se = { paint: () => { const x = subV(st, gk); sv.textContent = strLbl(x) + (x < 50 ? ` · zählt ${KT.fmtNum(Math.round(Math.pow(2, (x - 50) / 50) * 100) / 100)}-fach` : x > 50 ? ` · zählt ${KT.fmtNum(Math.round(Math.pow(2, (x - 50) / 50) * 100) / 100)}-fach` : ''); sv.style.color = strCol(x); },
+          set: (x) => { sl.querySelector('input').value = String(x); } };
+        subEls.push(se);
+        box.append(h('div', { class: 'str-row' }, h('div', { class: 'str-h' }, h('span', { class: 'n' }, name), sv), sl));
+      }
+      row.append(compact ? h('details', { class: 'str-ctl' }, h('summary', null, 'Einzeln einstellen ▾'), box) : box);
+    }
+    paint();
+    return row;
+  }
+  function strMetaText() {
+    const ks = darKrit();
+    const vs = ks.map((k) => strOf(k.id).v);
+    if (!vs.length) return '';
+    const changed = ks.some((k) => { const st = strOf(k.id); return st.v !== 50 || Object.values(st.sub).some((x) => x !== 50); });
+    return changed ? 'angepasst' : 'mittel';
+  }
+  function renderStrenge() {
+    const body = $('#strBody'), box = $('#strBox');
+    if (!body) return;
+    body.innerHTML = '';
+    const ks = darKrit();
+    $('#strMeta').textContent = ks.length ? strMetaText() : '';
+    if (!ks.length) { body.append(h('p', { class: 'mhint' }, 'Erscheint, sobald der Erwartungshorizont Kriterien zur Darstellungsleistung enthält.')); return; }
+    const done = (fin) => {
+      $('#strMeta').textContent = strMetaText();
+      if (S.corrected) applyStrenge(false);
+      if (fin) { saveSetup(); if (S.corrected) { renderGrading(); dirty(); } }
+    };
+    if (engNiv()) {
+      const nv = h('div', { class: 'str-niv' });
+      const paintNiv = () => {
+        nv.innerHTML = '';
+        if (S.stufe !== 'EF') {
+          const sg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Kursart', style: 'margin-bottom:8px' },
+            ...['GK', 'LK'].map((x) => h('button', { type: 'button', 'aria-pressed': String((S.strenge.kurs || 'GK') === x), onclick: () => { S.strenge.kurs = x; paintNiv(); done(true); } }, x)));
+          nv.append(sg);
+        }
+        const full = lvFull(0), half = full - 1;
+        nv.append(h('div', null, h('span', { class: 'lbl' }, 'Volle Punktzahl ab (bei „mittel“): '), h('b', null, kursLK() ? 'sicheres B2 mit Anteilen von C1' : 'sicheres B2')),
+          h('div', { class: 'lv' }, ...['B1', 'B1+', 'B2', 'B2+', 'C1', 'C2'].map((n) => { const L = lvNum(n); return h('span', { class: L >= full ? 'full' : L >= half ? 'half' : null }, n); })),
+          h('div', { class: 'mhint', style: 'margin:4px 0 0' }, `Etwa die Hälfte der Punkte bei ${lvName(half)}. Der Regler verschiebt diese Schwellen.`));
+      };
+      paintNiv();
+      body.append(nv);
+    }
+    for (const k of ks) body.append(strControls(k, done, false));
+    body.append(h('div', { class: 'actions' }, h('button', { class: 'btn small ghost', type: 'button', onclick: () => { S.strenge.k = {}; renderStrenge(); done(true); } }, 'Alle auf „mittel“')));
   }
   function nextExam(fresh) {
     const sid0 = S.stapelId;
@@ -9019,7 +9249,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     for (const [k, x] of Object.entries(v)) { const y = plain(x, d + 1); if (y !== undefined) o[k] = y; }
     return o;
   }
-  const EXAM_KEYS = ['lines', 'pageLines', 'marks', 'unplaced', 'points', 'reasons', 'notAssessed', 'suggested', 'checked', 'chkS', 'lrs', 'zweitFail', 'auffaellig', 'langCache', 'gesamtsatz', 'gsAdj', 'feedback', 'fbAlt', 'fbPick', 'gsAlt', 'gsPick', 'seen', 'roundUp', 'corrected', 'stale', 'exported', 'view', 'korrModus', 'hints', 'darstFrei', 'pass', 'pg', 'abschn', 'kritOk', 'examNo'];
+  const EXAM_KEYS = ['darBasis', 'darStr', 'lines', 'pageLines', 'marks', 'unplaced', 'points', 'reasons', 'notAssessed', 'suggested', 'checked', 'chkS', 'lrs', 'zweitFail', 'auffaellig', 'langCache', 'gesamtsatz', 'gsAdj', 'feedback', 'fbAlt', 'fbPick', 'gsAlt', 'gsPick', 'seen', 'roundUp', 'corrected', 'stale', 'exported', 'view', 'korrModus', 'hints', 'darstFrei', 'pass', 'pg', 'abschn', 'kritOk', 'examNo'];
   function snapshot() {
     const o = { pages: S.pages.map((p) => { const q = Object.assign({}, p); delete q.url; delete q.absNum; delete q.prev; return plain(q); }) };
     for (const k of EXAM_KEYS) if (S[k] !== undefined) o[k] = plain(S[k]);
@@ -9030,6 +9260,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.pages = (snap.pages || []).map((p) => Object.assign(p, { url: URL.createObjectURL(p.blob) }));
     for (const k of EXAM_KEYS) if (snap[k] !== undefined) S[k] = snap[k];
     $('#optLrs').checked = !!S.lrs;
+    // über Nacht korrigiert, inzwischen Regler verschoben: noch nicht geprüfte Darstellung nachziehen
+    if (S.corrected && !S.chkS && S.darBasis && Object.keys(S.darBasis).length && S.darStr !== JSON.stringify(S.strenge)) applyStrenge(false);
     renderThumbs();
     if (S.pages.some((p) => p.tr)) { renderTranscripts(); $('#sec4').hidden = false; }
     if (S.corrected) {
