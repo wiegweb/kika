@@ -127,7 +127,7 @@ main > .next-bar.on, body[data-all] main > .next-bar { display: flex; }
 .card h2 .t { min-width: 0; }
 .card h2 .ic { width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: var(--accent); flex: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }
 .card h2 .count { flex: none; font: 400 16px/1 var(--font); color: var(--muted); font-variant-numeric: tabular-nums; }
-.card h3 { font: 600 18px/1.3 var(--font); margin: 26px 0 10px; }
+.card h3 { font: 600 18px/1.3 var(--font); letter-spacing: -.005em; margin: 26px 0 10px; }
 .hint { color: var(--muted); margin: 0 0 14px; max-width: 75ch; }
 .mhint { font-size: 14px; color: var(--muted); margin: 6px 0 10px; max-width: 80ch; }
 .row { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; margin: 6px 0 4px; }
@@ -527,7 +527,7 @@ input.sel-input, textarea.sel-input { position: absolute; z-index: 4; min-height
 .modal { position: fixed; inset: 0; background: rgba(8, 14, 18, .64); display: grid; place-items: center; padding: 16px; z-index: 50; }
 .modal[hidden] { display: none; }
 .modal-card { background: var(--card); color: #fff; border-radius: var(--rc); padding: 22px 24px; width: min(540px, 100%); max-height: calc(100% - 32px); overflow: auto; box-shadow: 0 0 0 1px rgba(255, 255, 255, .09), 0 30px 80px -20px rgba(0, 0, 0, .8); }
-.modal-card h3 { margin: 0 0 12px; font: 600 18px/1.3 var(--font); }
+.modal-card h3 { margin: 0 0 12px; font: 600 18px/1.3 var(--font); letter-spacing: -.005em; }
 .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 18px; }
 .ed-quote { margin: 0 0 8px; }
 .ed-flag { margin: 4px 0; font-size: 14px; padding: 8px 12px; border-radius: 12px; background: var(--raise); }
@@ -660,7 +660,22 @@ body:not([data-all])[data-tab]:not([data-tab="setup"]) .top .wm { max-width: 120
 .modal.from, .modal.out { opacity: 0; }
 .modal.from .modal-card { transform: scale(.9); opacity: 0; }
 .modal.out { pointer-events: none; transition-duration: .16s; }
-.modal.out .modal-card { transform: scale(.95); opacity: 0; transition-duration: .16s; }
+.modal.out .modal-card { transform: scale(.9); opacity: 0; transition-duration: .16s; }
+/* Auf dem Handy: Dialog als Blatt von unten, am Griff oder Titel nach unten wegziehen */
+.sheet-grip { display: none; position: relative; height: 22px; margin: -6px 0 6px; touch-action: none; cursor: grab; }
+.sheet-grip::before { content: ''; position: absolute; left: 50%; top: 6px; width: 40px; height: 5px; translate: -50% 0; border-radius: 3px; background: rgba(255, 255, 255, .42); }
+@media (max-width: 560px) {
+  .modal { place-items: end stretch; padding: 0; }
+  .modal-card, .modal-card.wide { width: 100%; max-height: calc(100% - 24px); border-radius: 24px 24px 0 0; padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); }
+  .modal-card #modalTitle { touch-action: none; }
+  .sheet-grip { display: block; }
+  .modal.from .modal-card, .modal.out .modal-card { transform: translateY(100%); opacity: 1; }
+}
+/* Antippen ohne Wartezeit auf einen Doppeltipp */
+:where(button, summary, label, a, select, [role="button"]) { touch-action: manipulation; }
+/* Kopfleiste: weicher Übergang zum Inhalt darunter statt harter Kante, nur wenn Inhalt darunter liegt */
+.top::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 16px; pointer-events: none; background: linear-gradient(rgba(47, 68, 84, .95), rgba(47, 68, 84, 0)); opacity: 0; transition: opacity .2s ease-out; }
+.top.show-wm::after { opacity: 1; }
 
 /* 3 Großansicht: Bühne mit eigener Gestensteuerung */
 .viewer { transition: background-color .2s ease-out; }
@@ -5778,7 +5793,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const card = $('.modal-card', m);
     card.innerHTML = '';
     card.classList.toggle('wide', !!(opt && opt.wide));
-    card.append(h('h3', { id: 'modalTitle' }, title), bodyEl);
+    card.style.transform = ''; card.style.transition = ''; m.style.backgroundColor = '';
+    card.append(h('div', { class: 'sheet-grip', 'aria-hidden': 'true' }), h('h3', { id: 'modalTitle' }, title), bodyEl);
     const bar = h('div', { class: 'modal-actions' });
     for (const b of buttons) bar.append(h('button', { class: 'btn ' + (b.cls || ''), type: 'button', onclick: async () => { const r = b.onclick ? await b.onclick() : undefined; if (r !== false) closeModal(); } }, b.label));
     card.append(bar);
@@ -5814,12 +5830,74 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   function closeModal() {
     const m = $('#modal');
     if (m.hidden || m.classList.contains('out')) return;
+    if (sheetD) { sheetD = null; $('.modal-card', m).style.transition = ''; $('.modal-card', m).style.transform = ''; m.style.backgroundColor = ''; }
     clearTimeout(modalT);
     if (REDUCED()) m.hidden = true;
     else { m.classList.add('out'); modalT = setTimeout(() => { m.hidden = true; m.classList.remove('out'); }, 170); }
     if (modalBack && document.contains(modalBack) && modalBack.focus) modalBack.focus();
     modalBack = null;
   }
+  // Blatt (Handy): folgt dem Finger 1:1, oben weicher Widerstand; beim Loslassen entscheidet die
+  // vorausberechnete Endlage (Schwung wie beim Scrollen), ob es schließt oder zurückfedert.
+  let sheetD = null;
+  (() => {
+    const m = $('#modal'), card = $('.modal-card', m);
+    const SHEET = () => !!(window.matchMedia && matchMedia('(max-width: 560px)').matches);
+    const band = (o, dim) => (o * dim * 0.55) / (dim + 0.55 * Math.abs(o));
+    const curY = () => { const t = getComputedStyle(card).transform; return t && t !== 'none' ? new DOMMatrix(t).m42 : 0; };
+    let raf = 0;
+    const setY = (y) => {
+      card.style.transform = `translateY(${y}px)`;
+      const H = card.offsetHeight || 1;
+      m.style.backgroundColor = `rgba(8, 14, 18, ${(0.64 * (1 - Math.min(1, Math.max(0, y / H)))).toFixed(3)})`;
+    };
+    // kritisch gedämpfte Feder, startet an der aktuellen Lage mit der Geschwindigkeit des Fingers
+    const spring = (from, to, v0, done) => {
+      cancelAnimationFrame(raf);
+      const w = (2 * Math.PI) / 0.3, t0 = performance.now(), d = from - to;
+      const step = (now) => {
+        const t = (now - t0) / 1000, y = to + (d + (v0 + w * d) * t) * Math.exp(-w * t);
+        if (Math.abs(y - to) < 0.5 || t > 1.5) { setY(to); done(); return; }
+        setY(y); raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    const reset = () => { card.style.transform = ''; card.style.transition = ''; m.style.backgroundColor = ''; };
+    card.addEventListener('pointerdown', (e) => {
+      if (!SHEET() || m.classList.contains('out') || !e.target.closest('.sheet-grip, #modalTitle')) return;
+      cancelAnimationFrame(raf);
+      const y = curY(); // laufende Bewegung dort abgreifen, wo sie gerade ist
+      card.style.transition = 'none'; setY(y);
+      card.setPointerCapture(e.pointerId);
+      sheetD = { id: e.pointerId, off: e.clientY - y, hist: [{ y: e.clientY, t: e.timeStamp }] };
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (!sheetD || e.pointerId !== sheetD.id) return;
+      const y = e.clientY - sheetD.off;
+      setY(y < 0 ? -band(-y, card.offsetHeight) : y);
+      sheetD.hist.push({ y: e.clientY, t: e.timeStamp });
+      if (sheetD.hist.length > 6) sheetD.hist.shift();
+    });
+    const end = (e) => {
+      if (!sheetD || e.pointerId !== sheetD.id) return;
+      const hs = sheetD.hist, a = hs[0], b = hs[hs.length - 1], dt = (b.t - a.t) / 1000;
+      const v = dt > 0 && e.timeStamp - b.t < 90 ? (b.y - a.y) / dt : 0;
+      sheetD = null;
+      const y = curY(), H = card.offsetHeight;
+      const proj = y + ((v / 1000) * 0.998) / (1 - 0.998);
+      if (proj > H * 0.5 && y > 4) {
+        const fin = () => {
+          m.hidden = true; reset();
+          if (modalBack && document.contains(modalBack) && modalBack.focus) modalBack.focus();
+          modalBack = null;
+        };
+        if (REDUCED()) fin(); else spring(y, H + 20, Math.max(v, 0), fin);
+      } else if (REDUCED() || Math.abs(y) < 0.5) reset();
+      else spring(y, 0, v, reset);
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+  })();
   // Tab bleibt im geöffneten Dialog
   document.addEventListener('keydown', (e) => {
     const m = $('#modal');
