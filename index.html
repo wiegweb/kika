@@ -163,24 +163,31 @@ select.need { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(218, 123, 14
 .fold > summary::-webkit-details-marker, .rb-group summary::-webkit-details-marker { display: none; }
 .fold > summary::before, .rb-group summary::before { content: ''; width: 8px; height: 8px; margin: 0 2px 0 3px; flex: none; border-right: 1.8px solid #fff; border-bottom: 1.8px solid #fff; border-radius: 1px; transform: rotate(-45deg); transition: transform .15s ease-out; }
 .fold[open] > summary::before, .rb-group[open] summary::before { transform: rotate(45deg) translate(-2px, -2px); }
-/* Strenge der Darstellungsbewertung */
+/* Strenge der Bewertung der Darstellungsleistung */
 .str-row { padding: 10px 0 6px; }
 .str-row + .str-row { border-top: 1px solid var(--line); }
 .str-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .str-h .n { font-weight: 600; }
 .str-h .n small { font-weight: 400; color: var(--muted); margin-left: 6px; }
-.str-h .v { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.str-v { font-size: 14px; font-weight: 600; line-height: 1.4; min-height: 1.4em; margin: 2px 0 0; }
+.str-v.long { min-height: 2.8em; }
+@media (max-width: 560px) { .str-sub .str-v { min-height: 2.8em; } }
 .str-sub { margin: 2px 0 2px 8px; padding-left: 14px; border-left: 2px solid var(--line); }
 .str-sub .str-row { padding: 6px 0 2px; border-top: 0; }
 .str-sub .str-h .n { font-weight: 500; font-size: 14px; }
 .str-wrap { position: relative; margin: 4px 0 0; }
-.str-ticks { position: absolute; left: 12px; right: 12px; top: 50%; height: 12px; margin-top: -6px; pointer-events: none; }
+.str-ticks { position: absolute; left: 16px; right: 16px; top: 50%; height: 12px; margin-top: -6px; pointer-events: none; }
 .str-ticks i { position: absolute; top: 0; width: 2px; height: 12px; margin-left: -1px; background: rgba(255,255,255,.55); border-radius: 1px; }
-input.str { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; margin: 0; background: transparent; touch-action: pan-y; cursor: pointer; }
+input.str { -webkit-appearance: none; appearance: none; width: 100%; height: 52px; margin: 0; background: transparent; touch-action: pan-y; cursor: grab; -webkit-tap-highlight-color: transparent; }
+input.str:active { cursor: grabbing; }
 input.str::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #3FA36B 0%, #8DB34E 25%, #E09A3A 50%, #E0703A 72%, #D2453E 100%); }
 input.str::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #3FA36B 0%, #8DB34E 25%, #E09A3A 50%, #E0703A 72%, #D2453E 100%); }
-input.str::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; background: #fff; border: 3px solid var(--card); box-shadow: 0 2px 6px rgba(0,0,0,.45); position: relative; z-index: 1; }
-input.str::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--card); box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+input.str::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -13px; border-radius: 50%; background: #fff; border: 3px solid var(--card); box-shadow: 0 2px 6px rgba(0,0,0,.45); position: relative; z-index: 1; transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out); }
+input.str::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--card); box-shadow: 0 2px 6px rgba(0,0,0,.45); transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out); }
+/* Beim Antippen wächst der Punkt: leichter zu greifen und zu sehen, auch unter dem Finger */
+input.str:active::-webkit-slider-thumb { transform: scale(1.3); box-shadow: 0 4px 12px rgba(0,0,0,.5), 0 0 0 6px rgba(255,255,255,.16); }
+input.str:active::-moz-range-thumb { transform: scale(1.3); box-shadow: 0 4px 12px rgba(0,0,0,.5), 0 0 0 6px rgba(255,255,255,.16); }
+@media (prefers-reduced-motion: reduce) { input.str::-webkit-slider-thumb, input.str::-moz-range-thumb { transition: none; } }
 .str-ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
 .str-niv { background: var(--raise); border-radius: 14px; padding: 10px 14px; margin: 6px 0 10px; font-size: 14px; }
 .str-niv .lv { display: flex; margin: 8px 0 2px; }
@@ -938,7 +945,7 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <div class="tasks-box" id="ewhTasks" hidden></div>
       <div id="ewhResult" class="ewh-result" hidden></div>
       <details class="fold" id="strBox">
-        <summary>Strenge der Darstellungsbewertung <span class="fold-meta" id="strMeta">mittel</span></summary>
+        <summary>Strenge der Bewertung der Darstellungsleistung <span class="fold-meta" id="strMeta">mittel</span></summary>
         <p class="mhint">Verschiebt die Punktvorschläge zur Darstellungsleistung. Gilt für diese Klausur und alle weiteren Arbeiten dazu; nach der Korrektur im Schritt „Darstellung“ nachjustierbar.</p>
         <div id="strBody"></div>
       </details>
@@ -9163,7 +9170,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     showTab('fotos');
     const box = $('#stapelBox'); if (box) { box.open = true; box.scrollIntoView({ behavior: smooth(), block: 'start' }); }
   }
-  /* ---------- Strenge der Darstellungsbewertung ----------
+  /* ---------- Strenge der Bewertung der Darstellungsleistung ----------
      Die KI bewertet nach dem mittleren Maßstab („punkte“) und liefert dazu einen feineren Befund: Erfüllungsgrad in %
      (Englisch Oberstufe: Sprachniveau nach GER). Die Regler verschieben die Punkte von dort aus – lokal, ohne neuen KI-Aufruf.
      Sprachliche Richtigkeit: Unterregler gewichten die gezählten Fehler je Bereich (sehr wohlwollend ½, sehr streng doppelt). */
@@ -9239,7 +9246,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   // ein Kriterium: Hauptregler (+ Unterregler bei sprachlicher Richtigkeit). onChange(fertig) nach jeder Bewegung.
   function strControls(k, onChange, compact) {
     const st = strOf(k.id), rich = isRichtig(k), grp = STR_GRP[S.fach] || STR_GRP.Deutsch;
-    const vEl = h('span', { class: 'v' });
+    const vEl = h('div', { class: 'v str-v' + (engNiv() && !rich ? ' long' : '') });
     const subEls = [];
     const paint = () => {
       vEl.textContent = strLbl(st.v) + (engNiv() && !rich && st.v !== 50 ? ` · volle Punktzahl ab ${lvName(lvFull((st.v - 50) / 50))}` : '');
@@ -9251,13 +9258,14 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (rich) { st.sub = {}; for (const se of subEls) se.set(x); }
       paint(); onChange(false);
     }, () => onChange(true), `Strenge ${k.text}`);
-    const head = h('div', { class: 'str-h' }, h('span', { class: 'n' }, compact ? 'Strenge' : k.text, compact ? null : h('small', null, `max. ${KT.fmtNum(KT.num(k.max))}`)), vEl);
+    const head = h('div', { class: 'str-h' }, h('span', { class: 'n' }, compact ? 'Strenge' : k.text, compact ? null : h('small', null, `max. ${KT.fmtNum(KT.num(k.max))}`)));
     const row = h('div', { class: 'str-row' }, head, main);
     if (!compact) row.append(h('div', { class: 'str-ends' }, h('span', null, 'wohlwollend'), h('span', null, 'streng')));
+    row.append(vEl); // Wert unter dem Regler: wechselt der Text, bleibt alles darüber an seinem Platz
     if (rich) {
       const box = h('div', { class: 'str-sub' });
       for (const [gk, name] of grp) {
-        const sv = h('span', { class: 'v' });
+        const sv = h('div', { class: 'v str-v' });
         const sl = strSlider(subV(st, gk), (x) => {
           for (const [g2] of grp) if (st.sub[g2] == null) st.sub[g2] = st.v; // übrige Bereiche bleiben, wo sie sind
           st.sub[gk] = x;
@@ -9269,7 +9277,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         const se = { paint: () => { const x = subV(st, gk); sv.textContent = strLbl(x) + (x < 50 ? ` · zählt ${KT.fmtNum(Math.round(Math.pow(2, (x - 50) / 50) * 100) / 100)}-fach` : x > 50 ? ` · zählt ${KT.fmtNum(Math.round(Math.pow(2, (x - 50) / 50) * 100) / 100)}-fach` : ''); sv.style.color = strCol(x); },
           set: (x) => { sl.querySelector('input').value = String(x); } };
         subEls.push(se);
-        box.append(h('div', { class: 'str-row' }, h('div', { class: 'str-h' }, h('span', { class: 'n' }, name), sv), sl));
+        box.append(h('div', { class: 'str-row' }, h('div', { class: 'str-h' }, h('span', { class: 'n' }, name)), sl, sv));
       }
       row.append(compact ? h('details', { class: 'str-ctl' }, h('summary', null, 'Einzeln einstellen ▾'), box) : box);
     }
