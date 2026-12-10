@@ -6730,7 +6730,6 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       line.append(`${E.kriterien.length} Kriterien · ${KT.fmtNum(s2)} Punkte`);
       if (!sumOk) line.append(h('span', { class: 'bad' }, ` (laut EWH ${KT.fmtNum(E.gesamt_max)} – bitte prüfen)`));
       line.append(' · ', E.notenschluessel.length ? `Notenschlüssel mit ${E.notenschluessel.length} Stufen` : h('span', { class: 'bad' }, 'kein Notenschlüssel – bitte eintragen'));
-      if ((!sumOk || !E.notenschluessel.length) && !det.open) det.open = true;
       if (S.corrected) renderGrading();
       updateNav();
     };
@@ -9605,7 +9604,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   renderThumbs();
   setPane('hinweise');
   if (window.KT_ALL) document.body.dataset.all = '1'; // Tests: alle Bereiche gleichzeitig sichtbar
-  showTab(S.stufe && S.ewh ? 'fotos' : 'setup');
+  showTab('setup'); // immer auf Einrichten starten
   initAI();
   Object.assign(KT, { showTab, TABS, logStats, logExam, erfahrungText, saveSetup, lineEl, gradingModel, buildDocx, refresh, renderPhotos, setView, measurePages, geoOk, renderEwh, normEwh, chunkRanges, buildLines, editMark, updateNav, stepStates, renderLegend });
 })();
