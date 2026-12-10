@@ -35,6 +35,7 @@
   --font: "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-hand: "Korrektur Hand", "Bradley Hand", "Segoe Print", cursive;
   --font-paper: Arial, Helvetica, sans-serif;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
   --r: 14px;
   --rc: 24px;
   --top: 110px;
@@ -194,6 +195,17 @@ input.str::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; bac
 .str-ctl > summary::-webkit-details-marker { display: none; }
 .fold-meta { font-weight: 400; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .fold[open] { padding-bottom: 16px; }
+/* Aufklappen mit Höhe statt schlagartig (Browser ohne ::details-content klappen weiter sofort auf) */
+:root { interpolate-size: allow-keywords; }
+.fold { transition: padding-bottom 250ms var(--ease-out); }
+.fold::details-content { block-size: 0; opacity: 0; overflow: clip; transition: block-size 250ms var(--ease-out), opacity 200ms var(--ease-out), content-visibility 250ms allow-discrete; }
+.fold[open]::details-content { block-size: auto; opacity: 1; }
+/* Meldungen und Hinweisleiste blenden ein, statt plötzlich da zu sein */
+.msg, .stale { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
+@starting-style { .msg, .stale { opacity: 0; transform: translateY(-4px); } }
+/* Fortschrittsbox blendet nach dem Ende aus */
+.tasks-box { transition: opacity 200ms var(--ease-out); }
+.tasks-box.leaving { opacity: 0; }
 
 /* Korrekturzeichen mit Auswahlboxen: das Zeichen steht wie auf Papier, rot auf weiß */
 .signs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 36px; max-width: 960px; }
@@ -267,6 +279,7 @@ input.str::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; bac
   .task.run .ti { animation: none; border-right-color: var(--pink); }
   * { scroll-behavior: auto !important; transition: none !important; }
   .btn:active:not(:disabled), .icon-btn:active:not(:disabled) { scale: 1; }
+  .msg, .stale { transform: none !important; }
 }
 
 .ewh-result { margin-top: 16px; }
@@ -344,7 +357,8 @@ input.str::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; bac
 }
 /* Prüfen und abschließen: eigene Karte, als Schrittfolge */
 .rv-side.card { box-shadow: 0 0 0 2px var(--accent), 0 1px 2px rgba(0, 0, 0, .2), 0 14px 34px -20px rgba(0, 0, 0, .6); }
-.rv-side > [data-pane] { display: none; }
+.rv-side > [data-pane] { display: none; transition: opacity 120ms var(--ease-out); }
+@starting-style { .rv-side > [data-pane] { opacity: 0; } }
 .rv-side[data-pane="hinweise"] > [data-pane="hinweise"], .rv-side[data-pane="punkte"] > [data-pane="punkte"], .rv-side[data-pane="inhaltH"] > [data-pane="inhaltH"], .rv-side[data-pane="feedback"] > [data-pane="feedback"], .rv-side[data-pane="export"] > [data-pane="export"], body[data-all] .rv-side > [data-pane] { display: block; }
 .stepper { list-style: none; margin: 0 0 20px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .stepper li { position: relative; }
@@ -5915,7 +5929,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   /* ---------- Aufgabenliste (Fortschritt der KI) ---------- */
   function runTasks(box, tasks, title, conc = 2) {
     return new Promise((resolve, reject) => {
-      box.hidden = false;
+      box.classList.remove('leaving'); box.hidden = false;
       box.innerHTML = '';
       const runId = (box._run = (box._run || 0) + 1); // spätere Läufe nicht vom Ausblenden dieses Laufs treffen
       const st = tasks.map((t) => ({ t, s: 'wait', res: undefined, err: null, ctl: null, t0: 0, note: '', retry: false }));
@@ -5947,7 +5961,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         for (const x of st) { if (running >= conc) break; if (x.s === 'wait') { start(x); running++; } }
         if (st.every((x) => x.s === 'ok')) {
           done = true; clearInterval(tm); draw();
-          setTimeout(() => { if (box._run === runId) box.hidden = true; }, 700);
+          setTimeout(() => {
+            if (box._run !== runId) return;
+            if (REDUCED()) { box.hidden = true; return; }
+            box.classList.add('leaving');
+            setTimeout(() => { if (box._run === runId) box.hidden = true; box.classList.remove('leaving'); }, 200);
+          }, 700);
           resolve(st.map((x) => x.res));
         }
       }
@@ -6945,6 +6964,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   function renderThumbs() {
     const box = $('#thumbs');
+    // Lage jeder Karte vor dem Neuaufbau merken: danach gleiten verschobene Karten von dort an ihren neuen Platz
+    const before = new Map();
+    for (const f of box.children) if (f._p) before.set(f._p, f.getBoundingClientRect());
     box.innerHTML = '';
     S.pages.forEach((p, i) => {
       const rot = async (deg) => { await rotatePage(p, deg); renderThumbs(); };
@@ -6957,8 +6979,23 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           h('button', { class: 'icon-btn', type: 'button', title: 'nach rechts drehen', 'aria-label': 'nach rechts drehen', onclick: () => rot(90) }, ic('drehR')),
           h('button', { class: 'icon-btn', type: 'button', title: 'nach vorne', 'aria-label': 'nach vorne', disabled: i === 0, onclick: () => { [S.pages[i - 1], S.pages[i]] = [S.pages[i], S.pages[i - 1]]; if (S.corrected) markStale('Die Seitenreihenfolge wurde geändert.'); renderThumbs(); } }, ic('links')),
           h('button', { class: 'icon-btn', type: 'button', title: 'nach hinten', 'aria-label': 'nach hinten', disabled: i === S.pages.length - 1, onclick: () => { [S.pages[i + 1], S.pages[i]] = [S.pages[i], S.pages[i + 1]]; if (S.corrected) markStale('Die Seitenreihenfolge wurde geändert.'); renderThumbs(); } }, ic('rechts')),
-          h('button', { class: 'icon-btn', type: 'button', title: 'entfernen', 'aria-label': 'Seite entfernen', onclick: () => { URL.revokeObjectURL(p.url); S.pages.splice(i, 1); if (S.corrected) markStale('Eine Seite wurde entfernt.'); renderThumbs(); } }, ic('close')))));
+          h('button', { class: 'icon-btn', type: 'button', title: 'entfernen', 'aria-label': 'Seite entfernen', onclick: (e) => {
+            const fig = e.currentTarget.closest('.thumb'), go = () => { URL.revokeObjectURL(p.url); const k = S.pages.indexOf(p); if (k >= 0) S.pages.splice(k, 1); if (S.corrected) markStale('Eine Seite wurde entfernt.'); renderThumbs(); };
+            if (fig._gone) return;
+            fig._gone = true;
+            if (REDUCED() || !fig.animate) return go();
+            fig.style.pointerEvents = 'none';
+            fig.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 150, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'forwards' }).finished.then(go, go);
+          } }, ic('close')))));
+      box.lastElementChild._p = p;
     });
+    if (before.size && !REDUCED()) for (const f of box.children) {
+      if (!f.animate) break;
+      const r0 = before.get(f._p);
+      if (!r0) { f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.23, 1, .32, 1)' }); continue; }
+      const r = f.getBoundingClientRect(), dx = r0.left - r.left, dy = r0.top - r.top;
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) f.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 250, easing: 'cubic-bezier(.23, 1, .32, 1)' });
+    }
     $('#pageCount').textContent = S.pages.length ? `${S.pages.length} Seite${S.pages.length > 1 ? 'n' : ''}` : '';
     updateNav();
   }
