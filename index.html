@@ -83,7 +83,7 @@ h1 { margin: 0; font: 800 76px/.92 var(--font); letter-spacing: -.035em; color: 
 /* Wortmarke: der Bindestrich ist ein Rotstift-Strich in Rosa, wie der Haken im Zeichen */
 h1 .dash { display: inline-block; width: .34em; height: .11em; margin: 0 .07em 0 .05em; vertical-align: .27em; border-radius: .06em; background: var(--pink); transform: rotate(-8deg); color: transparent; overflow: hidden; }
 .claim { margin: 10px 0 0; font-size: 21px; font-weight: 400; letter-spacing: 0; color: #C4ECE9; }
-.wm { display: flex; align-items: center; gap: 8px; font: 800 16px/1 var(--font); letter-spacing: .01em; color: #fff; }
+.wm { display: flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; font: 800 16px/1 var(--font); letter-spacing: .01em; color: #fff; }
 .wm .logo { width: 34px; height: 34px; flex: none; }
 .tabs ol { list-style: none; display: flex; gap: 2px; margin: 0; padding: 5px; background: var(--bar); border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), 0 6px 18px -10px rgba(0, 0, 0, .6); }
 .nav-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px 0 13px; border: 0; border-radius: 999px; background: none; color: rgba(255, 255, 255, .82); cursor: pointer; font-size: 14px; font-weight: 500; transition: background-color .15s ease-out, color .15s ease-out; }
@@ -1052,6 +1052,11 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <ul class="stapel" id="stapelList"></ul>
       <div class="actions"><button class="btn primary" id="stapelRun" type="button"><span class="bi" data-ic="gehirn"></span>Stapel starten</button><button class="btn" id="stapelStop" type="button" hidden>Nach dieser Arbeit anhalten</button><button class="linkbtn" id="stapelClear" type="button">Stapel leeren</button></div>
       <p class="msg" id="stapelMsg" hidden></p>
+      <h3>Stapel mitnehmen</h3>
+      <p class="mhint">Alle Arbeiten im Stapel samt Einrichtung als eine Datei – zum Beispiel am iPad fotografieren und am Mac korrigieren. Am anderen Gerät mit „Stapel laden“ öffnen; die Arbeiten kommen zu dem Stapel dort dazu.</p>
+      <div class="actions"><button class="btn" id="stapelSend" type="button"><span class="bi" data-ic="runter"></span>Stapel mitnehmen</button><input type="file" id="stapelImport" class="vh" accept=".json,application/json"><label for="stapelImport" class="btn" role="button" tabindex="0"><span class="bi" data-ic="hoch"></span>Stapel laden</label></div>
+      <p class="mhint">Die Datei enthält Schülerarbeiten. Nur per AirDrop auf dein eigenes Gerät schicken, nicht per Mail oder in die Cloud. Der API-Schlüssel ist nie enthalten.</p>
+      <p class="msg" id="stapelMoveMsg" hidden></p>
     </section>
 
     <section class="card" id="sec4" data-step="4" data-view="abschrift" aria-labelledby="h4sec" hidden>
@@ -9662,6 +9667,62 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (S.stapelId) S.stapelId = null;
     renderStapel();
   });
+  // Stapel mitnehmen: erst verpacken, dann senden (das Teilen-Menü braucht einen frischen Fingertipp)
+  let stReady = null;
+  const stSendBtn = $('#stapelSend'), stMoveMsg = $('#stapelMoveMsg');
+  const stSendLabel = (t, icon) => { stSendBtn.replaceChildren(ic(icon, 'bi'), t); };
+  stSendBtn.addEventListener('click', async () => {
+    if (STAPEL.running) return say(stMoveMsg, 'Bitte warten, bis der Stapel fertig ist oder angehalten wurde.', 'warn');
+    if (!STAPEL.list.length) return say(stMoveMsg, 'Der Stapel ist leer.', 'warn');
+    const name = `KI-KA_Stapel_${new Date().toISOString().slice(0, 10)}.json`;
+    if (!stReady) {
+      stSendBtn.disabled = true;
+      say(stMoveMsg, 'Stapel wird verpackt …', 'info');
+      try {
+        const cur = S.stapelId && STAPEL.list.find((x) => x.id === S.stapelId);
+        if (cur) cur.snap = snapshot(); // geöffnete Arbeit mit ihrem jetzigen Stand
+        const arbeiten = [];
+        for (const r of STAPEL.list) arbeiten.push(await packBlobs(plain(Object.assign({}, r, { status: r.status === 'offen' ? 'fertig' : r.status === 'läuft' ? 'wartet' : r.status }))));
+        stReady = new Blob([JSON.stringify({ app: 'KI-KA', format: 1, art: 'stapel', version: KT.VERSION, datum: new Date().toISOString().slice(0, 10), einstellungen: backupData(), arbeiten })], { type: 'application/json' });
+      } catch (e) { stSendBtn.disabled = false; return say(stMoveMsg, 'Das Verpacken ist fehlgeschlagen.', 'err'); }
+      stSendBtn.disabled = false;
+      stSendLabel('Jetzt senden', 'hoch');
+      say(stMoveMsg, `Fertig: ${STAPEL.list.length} Arbeit${STAPEL.list.length === 1 ? '' : 'en'}, ${(stReady.size / 1048576).toFixed(1).replace('.', ',')} MB. „Jetzt senden“ öffnet das Teilen-Menü: dort AirDrop wählen.`, 'ok');
+      return;
+    }
+    const r = await shareOrSave(name, stReady);
+    if (r === 'abgebrochen') say(stMoveMsg, 'Abgebrochen.', 'warn');
+    else say(stMoveMsg, r === 'geteilt' ? `Gesendet: ${name}` : `Gesichert: ${name} (im Ordner „Downloads“ oder „Dateien“)`, 'ok');
+    stReady = null; stSendLabel('Stapel mitnehmen', 'runter');
+  });
+  $('#stapelImport').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    if (STAPEL.running) return say(stMoveMsg, 'Bitte warten, bis der Stapel fertig ist oder angehalten wurde.', 'warn');
+    say(stMoveMsg, 'Stapel wird geladen …', 'info');
+    try {
+      const j = JSON.parse(await f.text());
+      if (!j || j.app !== 'KI-KA' || j.art !== 'stapel' || !Array.isArray(j.arbeiten)) throw new Error('Das ist keine KI-KA-Stapeldatei.');
+      if (j.einstellungen) applyBackup(j.einstellungen);
+      let n = 0, full = false;
+      for (const a of j.arbeiten) {
+        const r = await unpackBlobs(a);
+        if (!r || !r.id) continue;
+        if (r.status === 'offen') r.status = 'fertig';
+        if (r.status === 'läuft') r.status = 'wartet';
+        r.t = Date.now(); // die 14 Tage zählen ab dem Laden auf diesem Gerät
+        try { await stPut(r); } catch (err) { full = true; }
+        STAPEL.list = STAPEL.list.filter((x) => x.id !== r.id).concat(r);
+        n++;
+      }
+      STAPEL.list.sort((a, b) => a.order - b.order);
+      if (!S.pages.length) S.examNo = Math.max(S.examNo, nextFreeNo());
+      renderStapel();
+      say(stMoveMsg, `${n} Arbeit${n === 1 ? '' : 'en'} geladen.` + (full ? ' Dieses Gerät erlaubt hier keinen Speicher – der Stapel geht beim Neuladen verloren.' : ''), full ? 'warn' : 'ok');
+    } catch (err) { say(stMoveMsg, err instanceof SyntaxError ? 'Die Datei ließ sich nicht lesen.' : (err.message || 'Die Datei ließ sich nicht laden.'), 'err'); }
+  });
+  $('label[for="stapelImport"]').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#stapelImport').click(); } });
   stapelLoad();
   KT._stapel = { STAPEL, snapshot, restore, stapelRun, stapelOpen, stAll };
 
