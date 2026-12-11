@@ -1071,9 +1071,9 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
         <p class="msg" id="examMoveMsg" hidden></p>
       </details>
       <details class="fold" id="setupMove">
-        <summary>Erwartungshorizont und Einstellungen an anderes Gerät senden</summary>
-        <p class="mhint">Eine Datei mit Erwartungshorizont, Fach und Stufe, Korrekturzeichen, Positivkorrektur, Korrekturprofil, Word-Vorgaben, Abgleich sowie Modell und Aufwand. So liest du den Erwartungshorizont am Mac aus und fotografierst am iPad – oder gibst deine Einrichtung an Kolleginnen und Kollegen weiter.</p>
-        <div class="actions"><button class="btn" id="setupSend" type="button"><span class="bi" data-ic="runter"></span>Einstellungen senden</button><input type="file" id="setupImport" class="vh" accept=".json,application/json"><label for="setupImport" class="btn" role="button" tabindex="0"><span class="bi" data-ic="hoch"></span>Einstellungen laden</label></div>
+        <summary>Korrekturvorlage an anderes Gerät senden</summary>
+        <p class="mhint">Die Korrekturvorlage ist eine Datei mit Erwartungshorizont, Fach und Stufe, Korrekturzeichen, Positivkorrektur, Korrekturprofil, Word-Vorgaben, Abgleich sowie Modell und Aufwand. So liest du den Erwartungshorizont am Mac aus und fotografierst am iPad – oder gibst deine Einrichtung an Kolleginnen und Kollegen weiter.</p>
+        <div class="actions"><button class="btn" id="setupSend" type="button"><span class="bi" data-ic="runter"></span>Korrekturvorlage senden</button><input type="file" id="setupImport" class="vh" accept=".json,application/json"><label for="setupImport" class="btn" role="button" tabindex="0"><span class="bi" data-ic="hoch"></span>Korrekturvorlage laden</label></div>
         <p class="mhint">Schülerarbeiten und der API-Schlüssel sind nie enthalten.</p>
         <p class="msg" id="setupMoveMsg" hidden></p>
       </details>
@@ -6476,7 +6476,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     };
     const reset = fold('Zurücksetzen', 'auf die Vorlage', false,
       h('div', { class: 'btns' }, rs('zeichen', 'Korrekturzeichen'), rs('positiv', 'Positivkorrektur'), rs('profil', 'Korrekturprofil'), rs('abgleich', 'Abgleich')),
-      note('Gilt für Deutsch und Englisch. Wer die jetzige Einrichtung behalten will, sichert sie vorher im Korrekturstapel unter „Erwartungshorizont und Einstellungen an anderes Gerät senden“.'));
+      note('Gilt für Deutsch und Englisch. Wer die jetzige Einrichtung behalten will, sichert sie vorher im Korrekturstapel unter „Korrekturvorlage an anderes Gerät senden“.'));
 
     openModal('Einstellungen', h('div', { class: 'set' }, help, ki, pickFold, word, reset), [{ label: 'Fertig', cls: 'primary' }], { wide: true });
   }
@@ -9716,10 +9716,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     try { await loadExamFile(JSON.parse(await f.text())); say(exMsg, 'Arbeit geladen.', 'ok'); }
     catch (err) { say(exMsg, err instanceof SyntaxError ? 'Die Datei ließ sich nicht lesen.' : (err.message || 'Die Datei ließ sich nicht laden.'), 'err'); }
   });
-  // Erwartungshorizont und Einstellungen senden (klein: das Teilen-Menü öffnet sich direkt)
+  // Korrekturvorlage senden (klein: das Teilen-Menü öffnet sich direkt)
   const suMsg = $('#setupMoveMsg');
   $('#setupSend').addEventListener('click', async () => {
-    const name = `KI-KA_Einstellungen_${new Date().toISOString().slice(0, 10)}.json`;
+    const name = `KI-KA_Korrekturvorlage_${new Date().toISOString().slice(0, 10)}.json`;
     try {
       const r = await shareOrSave(name, new Blob([JSON.stringify(backupData(), null, 1)], { type: 'application/json' }));
       if (r === 'abgebrochen') say(suMsg, 'Abgebrochen.', 'warn');
@@ -9734,7 +9734,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const j = JSON.parse(await f.text());
       if (j && j.art === 'klausur') throw new Error('Das ist eine einzelne Arbeit – bitte mit „Arbeit laden“ öffnen.');
       if (j && j.art === 'stapel') throw new Error('Das ist eine Stapeldatei – bitte mit „Stapel laden“ öffnen.');
-      applyBackup(j); say(suMsg, 'Einstellungen geladen.', 'ok');
+      applyBackup(j); say(suMsg, 'Korrekturvorlage geladen.', 'ok');
     } catch (err) { say(suMsg, err instanceof SyntaxError ? 'Die Datei ließ sich nicht lesen.' : (err.message || 'Die Datei ließ sich nicht laden.'), 'err'); }
   });
   $('label[for="setupImport"]').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#setupImport').click(); } });
