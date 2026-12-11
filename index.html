@@ -606,7 +606,6 @@ input.sel-input, textarea.sel-input { position: absolute; z-index: 4; min-height
   .tabs li:not(.current) .nav-btn { position: relative; padding: 0 12px; gap: 0; }
   .tabs li:not(.current) .nav-btn .b { position: absolute; top: 7px; right: 3px; width: 11px; height: 11px; }
   .tabs li[data-state="warn"]:not(.current) .nav-btn .b { width: 8px; height: 8px; }
-  .tabs li.extra { margin-left: 1px; padding-left: 1px; }
   .tabs li[data-state="count"]:not(.current) .nav-btn .b { width: auto; height: 16px; min-width: 16px; top: 3px; right: 0; padding: 0 4px; font-size: 11px; }
   .tabs ol { min-width: 0; }
   .tabs li.current { min-width: 0; }
@@ -624,6 +623,13 @@ input.sel-input, textarea.sel-input { position: absolute; z-index: 4; min-height
   h1 { font-size: 46px; }
   .claim { font-size: 14px; margin-top: 6px; }
   .srow.sub { padding-left: 14px; }
+  .tabs li.extra { margin-left: 1px; padding-left: 1px; }
+  /* iPhone: alle Schritte als Zeichen, das Wort des aktuellen Schritts darunter */
+  .tabs li.current { flex: 0 1 auto; }
+  .tabs li .nav-btn, .tabs li.current .nav-btn { min-height: 56px; }
+  .tabs li.current .nav-btn { width: auto; flex-direction: column; justify-content: center; gap: 3px; padding: 5px 10px 4px; border-radius: 22px; }
+  .tabs li.current .nt { font-size: 11px; line-height: 1.1; overflow: visible; }
+  .tabs ol { border-radius: 28px; }
 }
 .top .wm { max-width: 0; overflow: hidden; opacity: 0; margin-right: -22px; transition: max-width .25s ease-out, opacity .2s ease-out, margin .25s ease-out; }
 .top.show-wm .wm { max-width: 120px; opacity: 1; margin-right: 0; }
@@ -1102,8 +1108,8 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <div class="row">
         <label class="field" for="handSel"><span class="lbl">Korrekturschrift</span>
           <select id="handSel">
+            <option value="bradley" selected>Bradley Hand (Pages, Mac, iPad)</option>
             <option value="embed">Handschrift (Word, eingebettet)</option>
-            <option value="bradley">Bradley Hand (Pages, Mac, iPad)</option>
             <option value="segoe">Segoe Print (Windows)</option>
           </select>
         </label>
@@ -6191,12 +6197,14 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
 
   /* ---------- Vorgaben für die Word-Datei (bleiben im Browser gespeichert) ---------- */
   const WORD_KEY = 'kt-word-v1';
-  const wordState = () => ({ fotoArt: S.fotoArt, hand: $('#handSel').value, abschrift: $('#optAbschrift').checked, bericht: $('#optBericht').checked, kiNote: $('#optKiNote').checked, scan: $('#optScan').checked });
+  const wordState = () => ({ fotoArt: S.fotoArt, hand: $('#handSel').value, hand2: true, abschrift: $('#optAbschrift').checked, bericht: $('#optBericht').checked, kiNote: $('#optKiNote').checked, scan: $('#optScan').checked });
   function saveWord() { try { localStorage.setItem(WORD_KEY, JSON.stringify(wordState())); } catch (e) { /* egal */ } }
   function applyWord(j) {
     if (!j || typeof j !== 'object') return;
     if (j.fotoArt === 'bild' || j.fotoArt === 'objekte') S.fotoArt = j.fotoArt;
-    if ([...$('#handSel').options].some((o) => o.value === j.hand)) $('#handSel').value = j.hand;
+    // Standard ist jetzt Bradley Hand (Pages): ältere gespeicherte Wahl „eingebettet“ einmalig umstellen
+    const hd = j.hand === 'embed' && !j.hand2 ? 'bradley' : j.hand;
+    if ([...$('#handSel').options].some((o) => o.value === hd)) $('#handSel').value = hd;
     for (const [k, id] of [['abschrift', '#optAbschrift'], ['bericht', '#optBericht'], ['kiNote', '#optKiNote'], ['scan', '#optScan']]) if (typeof j[k] === 'boolean') $(id).checked = j[k];
   }
   function loadWord() { try { applyWord(JSON.parse(localStorage.getItem(WORD_KEY) || 'null')); } catch (e) { /* Vorgabe */ } }
