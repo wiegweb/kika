@@ -94,6 +94,9 @@ h1 .dash { display: inline-block; width: .34em; height: .11em; margin: 0 .07em 0
 .nav-btn .b { display: none; width: 14px; height: 14px; flex: none; }
 .tabs li[data-state="done"] .b { display: block; }
 .tabs li[data-state="warn"] .b { display: block; width: 9px; height: 9px; border-radius: 50%; background: var(--pink); }
+/* Stapel: eigener Bereich neben den Schritten, Zahl = Arbeiten im Stapel */
+.tabs li.extra { margin-left: 4px; padding-left: 5px; box-shadow: inset 1px 0 0 rgba(255, 255, 255, .16); }
+.tabs li[data-state="count"] .b { display: grid; place-items: center; width: auto; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: rgba(255, 255, 255, .2); color: #fff; font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .nav-btn .b svg { display: block; width: 100%; height: 100%; stroke-width: 2.6; }
 .ai-status { position: relative; margin-left: auto; display: flex; align-items: center; gap: 9px; min-height: 46px; font: inherit; font-size: 14px; color: var(--muted); padding: 8px 16px 8px 12px; border: 0; border-radius: 999px; background: var(--raise); cursor: pointer; transition: background-color .15s ease-out, color .15s ease-out; }
 .ai-status:hover { color: #fff; background: rgba(255, 255, 255, .14); }
@@ -603,6 +606,8 @@ input.sel-input, textarea.sel-input { position: absolute; z-index: 4; min-height
   .tabs li:not(.current) .nav-btn { position: relative; padding: 0 12px; gap: 0; }
   .tabs li:not(.current) .nav-btn .b { position: absolute; top: 7px; right: 3px; width: 11px; height: 11px; }
   .tabs li[data-state="warn"]:not(.current) .nav-btn .b { width: 8px; height: 8px; }
+  .tabs li.extra { margin-left: 1px; padding-left: 1px; }
+  .tabs li[data-state="count"]:not(.current) .nav-btn .b { width: auto; height: 16px; min-width: 16px; top: 3px; right: 0; padding: 0 4px; font-size: 11px; }
   .tabs ol { min-width: 0; }
   .tabs li.current { min-width: 0; }
   .tabs li.current .nav-btn { min-width: 0; padding: 0 12px 0 10px; }
@@ -1027,18 +1032,20 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <p class="mhint">Die KI vergleicht ihre Abschrift noch einmal mit dem Foto und sucht Stellen, an denen sie Schülerfehler stillschweigend verbessert oder sich verlesen hat. Kostet einen Aufruf je Seite.</p>
       <div class="actions"><button class="btn primary" id="trRun" type="button"><span class="bi" data-ic="abschrift"></span>Text verarbeiten</button></div>
       <div class="tasks-box" id="trTasks" hidden></div>
-      <details class="fold" id="stapelBox">
-        <summary>Stapel: viele Arbeiten über Nacht <span class="fold-meta" id="stapelMeta">je Arbeit eine PDF</span></summary>
-        <p class="mhint">KI-KA verarbeitet die Texte und korrigiert eine Arbeit nach der anderen – im gewählten Umfang. Morgens öffnest du jede Arbeit, prüfst die Vorschläge und korrigierst weiter wie gewohnt. Die Arbeiten verbleiben bis du auf „Nächste Klausur“ drückst auf diesem Gerät (max. 14 Tage).</p>
-        <p class="mhint">Über Nacht: iPad ans Ladekabel, Safari mit KI-KA offen lassen. KI-KA hält den Bildschirm wach. Wird er doch gesperrt, hält Safari an; Arbeiten, die dabei abbrechen, holst du mit „Fehlerhafte erneut versuchen“ nach.</p>
-        <div class="drop" id="stapelDrop">
-          <input type="file" id="stapelInput" class="vh" multiple accept="application/pdf,.pdf">
-          <label for="stapelInput" class="btn"><span class="bi" data-ic="hoch"></span>PDFs hinzufügen</label>
-        </div>
-        <ul class="stapel" id="stapelList"></ul>
-        <div class="actions"><button class="btn primary" id="stapelRun" type="button"><span class="bi" data-ic="gehirn"></span>Stapel starten</button><button class="btn" id="stapelStop" type="button" hidden>Nach dieser Arbeit anhalten</button><button class="linkbtn" id="stapelClear" type="button">Stapel leeren</button></div>
-        <p class="msg" id="stapelMsg" hidden></p>
-      </details>
+    </section>
+
+    <section class="card" id="secStapel" data-view="stapel" aria-labelledby="hStapel">
+      <span id="stapelBox" hidden></span>
+      <h2 id="hStapel"><span class="ic" data-ic="stapel"></span><span class="t">Stapel: viele Arbeiten über Nacht</span> <span class="count" id="stapelMeta">je Arbeit eine PDF</span></h2>
+      <p class="mhint">KI-KA verarbeitet die Texte und korrigiert eine Arbeit nach der anderen – im gewählten Umfang. Morgens öffnest du jede Arbeit, prüfst die Vorschläge und korrigierst weiter wie gewohnt. Die Arbeiten verbleiben bis du auf „Nächste Klausur“ drückst auf diesem Gerät (max. 14 Tage).</p>
+      <p class="mhint">Über Nacht: iPad ans Ladekabel, Safari mit KI-KA offen lassen. KI-KA hält den Bildschirm wach. Wird er doch gesperrt, hält Safari an; Arbeiten, die dabei abbrechen, holst du mit „Fehlerhafte erneut versuchen“ nach.</p>
+      <div class="drop" id="stapelDrop">
+        <input type="file" id="stapelInput" class="vh" multiple accept="application/pdf,.pdf">
+        <label for="stapelInput" class="btn"><span class="bi" data-ic="hoch"></span>PDFs hinzufügen</label>
+      </div>
+      <ul class="stapel" id="stapelList"></ul>
+      <div class="actions"><button class="btn primary" id="stapelRun" type="button"><span class="bi" data-ic="gehirn"></span>Stapel starten</button><button class="btn" id="stapelStop" type="button" hidden>Nach dieser Arbeit anhalten</button><button class="linkbtn" id="stapelClear" type="button">Stapel leeren</button></div>
+      <p class="msg" id="stapelMsg" hidden></p>
     </section>
 
     <section class="card" id="sec4" data-step="4" data-view="abschrift" aria-labelledby="h4sec" hidden>
@@ -1112,7 +1119,7 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <div class="begr-ed" id="begrEd" hidden></div>
       <label class="check"><input type="checkbox" id="optBericht" checked> Berichtigungsauftrag anfügen</label>
       <label class="check"><input type="checkbox" id="optKiNote" checked> Transparenzhinweis zur KI (Fußzeile und letzte Seite)</label>
-      <div class="actions"><button class="btn primary" id="exportBtn" type="button"><span class="bi" data-ic="runter"></span>Word-Datei</button><button class="btn" id="nextBtn" type="button">Nächste Klausur<span class="bi" data-ic="rechts"></span></button><button class="btn" id="newBtn" type="button"><span class="bi" data-ic="hoch"></span>Neue Klausur hochladen</button><button class="btn" id="backStapelBtn" type="button" hidden><span class="bi" data-ic="zurueck"></span>Zurück zum Stapel</button></div>
+      <div class="actions"><button class="btn primary" id="exportBtn" type="button"><span class="bi" data-ic="runter"></span>Word-Datei</button><button class="btn" id="shareDocx" type="button" hidden><span class="bi" data-ic="hoch"></span>Per AirDrop senden</button><button class="btn" id="nextBtn" type="button">Nächste Klausur<span class="bi" data-ic="rechts"></span></button><button class="btn" id="newBtn" type="button"><span class="bi" data-ic="hoch"></span>Neue Klausur hochladen</button><button class="btn" id="backStapelBtn" type="button" hidden><span class="bi" data-ic="zurueck"></span>Zurück zum Stapel</button></div>
       <p class="msg" id="exportMsg" hidden></p>
           </div>
         </aside>
@@ -5554,6 +5561,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     stift: svg('<path d="M4.6 19.4l.9-4.1L16.3 4.5a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.7 18.5z"/><path d="m14.5 6.3 3.2 3.2"/>'),
     zurueck: svg('<path d="M8.6 5.2 4.6 9.2l4 4"/><path d="M5 9.2h9.3a4.9 4.9 0 0 1 0 9.8H9.6"/>'),
     gehirn: svg('<path d="M12 5.6a2.8 2.8 0 0 0-5.3-1.2 3 3 0 0 0-2.5 4.3 3.3 3.3 0 0 0-.5 5.2 3.1 3.1 0 0 0 2.6 4.3 2.9 2.9 0 0 0 5.7.4z"/><path d="M12 5.6a2.8 2.8 0 0 1 5.3-1.2 3 3 0 0 1 2.5 4.3 3.3 3.3 0 0 1 .5 5.2 3.1 3.1 0 0 1-2.6 4.3 2.9 2.9 0 0 1-5.7.4"/><path d="M8.3 9.9a2.6 2.6 0 0 0 3.7 1.5M15.7 14.3a2.6 2.6 0 0 0-3.7-1.5"/>'),
+    stapel: svg('<rect x="7.25" y="3.25" width="12.5" height="14.5" rx="2.4"/><path d="M4.25 7.25v11.1a2.4 2.4 0 0 0 2.4 2.4h9.1"/><path d="M10.4 8.4h6.2M10.4 12h6.2"/>'),
     zahnrad: svg('<path d="M10.48 5.68 L10.84 3.38 L13.16 3.38 L13.52 5.68 L15.40 6.46 L17.28 5.08 L18.92 6.72 L17.54 8.60 L18.32 10.48 L20.62 10.84 L20.62 13.16 L18.32 13.52 L17.54 15.40 L18.92 17.28 L17.28 18.92 L15.40 17.54 L13.52 18.32 L13.16 20.62 L10.84 20.62 L10.48 18.32 L8.60 17.54 L6.72 18.92 L5.08 17.28 L6.46 15.40 L5.68 13.52 L3.38 13.16 L3.38 10.84 L5.68 10.48 L6.46 8.60 L5.08 6.72 L6.72 5.08 L8.60 6.46z"/><circle cx="12" cy="12" r="2.7"/>')
   };
   function ic(name, cls) {
@@ -6007,14 +6015,15 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     { id: 'setup', label: 'Einrichten', icon: 'einrichten', steps: ['1', '2'] },
     { id: 'fotos', label: 'Fotos / Scans', icon: 'fotos', steps: ['3'] },
     { id: 'abschrift', label: 'Abschrift', icon: 'abschrift', steps: ['4'] },
-    { id: 'korrektur', label: 'Korrektur', icon: 'korrektur', steps: ['5', '6'] }
+    { id: 'korrektur', label: 'Korrektur', icon: 'korrektur', steps: ['5', '6'] },
+    { id: 'stapel', label: 'Stapel', icon: 'stapel', steps: ['Stapel'], extra: true }
   ];
   const tabOpen = (t) => t.steps.some((n) => !$(`#sec${n}`).hidden);
   function buildNav() {
     const ol = $('#stepNav');
     ol.innerHTML = '';
     for (const t of TABS) {
-      ol.append(h('li', { 'data-tab': t.id }, h('button', { type: 'button', class: 'nav-btn', onclick: () => showTab(t.id) },
+      ol.append(h('li', { 'data-tab': t.id, class: t.extra ? 'extra' : null }, h('button', { type: 'button', class: 'nav-btn', onclick: () => showTab(t.id) },
         ic(t.icon, 'ni'), h('span', { class: 'nt' }, t.label), h('span', { class: 'b', 'aria-hidden': 'true' }))));
     }
   }
@@ -6058,16 +6067,18 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const li = $(`#stepNav li[data-tab="${t.id}"]`);
       if (!li) continue;
       const states = t.steps.map((n) => st[n]);
-      const state = states.every((x) => x === 'done') ? 'done' : states.includes('warn') ? 'warn' : 'open';
+      const nSt = t.id === 'stapel' ? STAPEL.list.length : 0;
+      const state = t.id === 'stapel' ? (nSt ? 'count' : 'open') : states.every((x) => x === 'done') ? 'done' : states.includes('warn') ? 'warn' : 'open';
       const open = tabOpen(t);
       li.dataset.state = state;
       li.classList.toggle('current', S.tab === t.id);
       li.classList.toggle('off', !open);
-      $('.b', li).innerHTML = state === 'done' ? ICON.check : ''; // „warn“ zeigt einen rosa Punkt (CSS)
+      if (state === 'count') $('.b', li).textContent = String(nSt);
+      else $('.b', li).innerHTML = state === 'done' ? ICON.check : ''; // „warn“ zeigt einen rosa Punkt (CSS)
       const btn = $('button', li);
       btn.disabled = !open;
       if (S.tab === t.id) btn.setAttribute('aria-current', 'step'); else btn.removeAttribute('aria-current');
-      btn.setAttribute('aria-label', `${t.label}${state === 'done' ? ' – erledigt' : state === 'warn' ? ' – Notenschlüssel fehlt' : ''}`);
+      btn.setAttribute('aria-label', `${t.label}${state === 'done' ? ' – erledigt' : state === 'warn' ? ' – Notenschlüssel fehlt' : state === 'count' ? ` – ${nSt} Arbeit${nSt === 1 ? '' : 'en'}` : ''}`);
     }
     // Kopfzeile: woran gerade gearbeitet wird
     const ctx = $('#ctxLine'), E = S.ewh;
@@ -6161,7 +6172,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const txt = st === 'ready' ? (A.mode === 'artefakt' ? 'Claude verbunden' : 'KI verbunden')
       : st === 'noimages' ? 'KI verbunden, Fotos hier nicht freigegeben'
         : A.host ? 'KI hier nicht verfügbar' : 'KI einrichten';
-    $('.txt', el).textContent = txt;
+    $('.txt', el).textContent = 'Einstellungen'; // Zustand der KI zeigt der Punkt; vorgelesen wird er mit
     el.setAttribute('aria-label', 'Einstellungen – ' + txt);
     el.title = 'Einstellungen';
   }
@@ -9193,6 +9204,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     out.forcedTranscript = transcript && photos.length > 0 && !$('#optAbschrift').checked;
     return out;
   }
+  const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   async function doExport() {
     const msg = $('#exportMsg');
     if (!S.corrected) return say(msg, 'Bitte zuerst korrigieren.', 'warn');
@@ -9220,6 +9232,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
       say(msg, `Erstellt: ${filename} – ` + (KT.AI.AI.host ? 'falls kein Download startet, das Tool auf claude.ai im Browser öffnen.' : 'die Datei liegt bei den Downloads.') + chkNote, chkOk ? 'ok' : 'warn');
+      // fertige Word-Datei direkt weitergeben (iPad/Mac: Teilen-Menü mit AirDrop)
+      KT.lastDocxName = filename;
+      const sh = $('#shareDocx'), f = new File([out.blob], filename, { type: DOCX_MIME });
+      sh.hidden = !(navigator.canShare && navigator.canShare({ files: [f] }));
       S.exported = true;
       logExam();
       updateNav();
@@ -9231,6 +9247,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.pages = []; S.lines = []; S.pageLines = []; S.marks = []; S.unplaced = []; S.points = {}; S.reasons = {}; S.notAssessed = {}; S.gesamtsatz = ''; S.gsAdj = null; S.sel = null; UNDO.length = 0; S.feedback = null; S.fbAlt = null; S.fbPick = 0; S.corrected = false; S.stale = false; S.assign = null;
     S.suggested = {}; S.darBasis = {}; S.darStr = ''; S.checked = false; S.chkS = false; S.seen = { hinweise: false, hinweiseS: false, feedback: false, inhaltH: false }; S.pass = 'sprache'; S.pg = 0; S.roundUp = null; S.hints = null; S.darstFrei = []; S.korrModus = null; S.gsAlt = null; S.gsPick = 0; S.lrs = false; S.zweitFail = []; S.auffaellig = ''; S.langCache = null; S.abschn = []; S.kritOk = {};
     $('#optLrs').checked = false;
+    $('#shareDocx').hidden = true; KT.lastDocx = null;
     ['#sec4', '#sec5', '#sec6', '#staleBar'].forEach((s) => { $(s).hidden = true; });
     renderThumbs(); $('#trPages').innerHTML = ''; $('#paper').innerHTML = ''; $('#inhaltHints').innerHTML = '';
     photoGen++;
@@ -9247,8 +9264,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const cur = S.stapelId && STAPEL.list.find((x) => x.id === S.stapelId);
     if (cur) { cur.snap = snapshot(); cur.status = 'offen'; try { await stPut(cur); } catch (e) { /* egal */ } }
     renderStapel();
-    showTab('fotos');
-    const box = $('#stapelBox'); if (box) { box.open = true; box.scrollIntoView({ behavior: smooth(), block: 'start' }); }
+    showTab('stapel');
   }
   /* ---------- Strenge der Bewertung der Darstellungsleistung ----------
      Die KI bewertet nach dem mittleren Maßstab („punkte“) und liefert dazu einen feineren Befund: Erfüllungsgrad in %
@@ -9508,7 +9524,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     $('#stapelStop').hidden = !STAPEL.running;
     $('#stapelStop').disabled = STAPEL.stop;
     $('#stapelClear').hidden = STAPEL.running || !L.length;
-    if (L.length) $('#stapelBox').open = true;
+    updateNav();
   }
   const nextFreeNo = () => Math.max(S.examNo, ...STAPEL.list.map((r) => r.examNo)) + 1;
   async function stapelAdd(files) {
@@ -9664,6 +9680,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   $('#recorrect').addEventListener('click', () => RUN.corr());
   $('#optBegr').addEventListener('change', renderBegrEd);
   $('#exportBtn').addEventListener('click', exclusive('export', '#exportBtn', doExport));
+  $('#shareDocx').addEventListener('click', async () => {
+    if (!KT.lastDocx) return;
+    const name = KT.lastDocxName || 'Korrektur.docx';
+    try { await navigator.share({ files: [new File([KT.lastDocx], name, { type: DOCX_MIME })], title: name }); say($('#exportMsg'), `Gesendet: ${name}`, 'ok'); }
+    catch (e) { if (!e || e.name !== 'AbortError') say($('#exportMsg'), 'Teilen ist hier nicht möglich. Die Datei liegt bei den Downloads.', 'warn'); }
+  });
   $('#optLrs').addEventListener('change', () => { if (S.corrected) markStale('Der Nachteilsausgleich wurde geändert.'); });
   $('#toFotos').addEventListener('click', () => { if (needStufe($('#setupMsg'))) return; say($('#setupMsg'), ''); showTab('fotos'); });
   $('#nextBtn').addEventListener('click', () => nextExam());
