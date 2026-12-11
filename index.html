@@ -642,6 +642,13 @@ input.sel-input, textarea.sel-input { position: absolute; z-index: 4; min-height
 .set .state[data-ok="1"] .dot { background: #fff; box-shadow: 0 0 0 3px var(--accent); }
 .set ol, .set ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; max-width: 62ch; }
 .set .sub { border-left: 2px solid var(--line); padding-left: 14px; }
+.set .sub.howto { border-left: 0; padding: 0; border-radius: 16px; background: var(--raise); box-shadow: inset 0 0 0 1.5px var(--pink); }
+.set .sub.howto > summary { padding: 0 16px; gap: 12px; text-decoration: none; list-style: none; }
+.set .sub.howto > summary::-webkit-details-marker { display: none; }
+.set .sub.howto > summary::before { content: ''; width: 8px; height: 8px; flex: none; border-right: 1.8px solid #fff; border-bottom: 1.8px solid #fff; border-radius: 1px; transform: rotate(-45deg); transition: transform .15s ease-out; }
+.set .sub.howto[open] > summary::before { transform: rotate(45deg) translate(-2px, -2px); }
+.set .sub.howto > summary .hint { margin-left: auto; font-weight: 400; font-size: 14px; color: var(--muted); }
+.set .sub.howto > div { padding: 0 16px 14px; }
 .set .sub > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; text-decoration: underline; text-decoration-color: var(--pink); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .set .sub > div { display: grid; gap: 10px; padding-bottom: 6px; }
 .set fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; min-width: 0; }
@@ -6228,11 +6235,59 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (S.corrected && what !== 'abgleich') { refresh(); markStale('Einstellungen wurden zurückgesetzt.'); }
   }
 
+  /* ---------- Geräte-Transfer: Teilen-Menü (AirDrop), sonst Download ---------- */
+  async function shareOrSave(name, blob) {
+    try {
+      const f = new File([blob], name, { type: blob.type || 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return 'geteilt'; }
+    } catch (e) { if (e && e.name === 'AbortError') return 'abgebrochen'; /* sonst Download */ }
+    await saveFile(name, blob);
+    return 'gespeichert';
+  }
+  const blobData = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+  async function packBlobs(v) {
+    if (v instanceof Blob) return { __blob: await blobData(v) };
+    if (Array.isArray(v)) { const o = []; for (const x of v) o.push(await packBlobs(x)); return o; }
+    if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = await packBlobs(x); return o; }
+    return v;
+  }
+  async function unpackBlobs(v) {
+    if (Array.isArray(v)) { const o = []; for (const x of v) o.push(await unpackBlobs(x)); return o; }
+    if (v && typeof v === 'object') {
+      if (typeof v.__blob === 'string') return (await fetch(v.__blob)).blob();
+      const o = {}; for (const [k, x] of Object.entries(v)) o[k] = await unpackBlobs(x); return o;
+    }
+    return v;
+  }
+  // eine Klausur samt Einrichtung als Datei: Fotos, Abschrift, Korrektur – ohne API-Schlüssel
+  async function examFile() {
+    const klausur = await packBlobs(snapshot());
+    return new Blob([JSON.stringify({ app: 'KI-KA', format: 1, art: 'klausur', version: KT.VERSION, datum: new Date().toISOString().slice(0, 10), einstellungen: backupData(), klausur })], { type: 'application/json' });
+  }
+  async function loadExamFile(j) {
+    if (!j || j.app !== 'KI-KA' || j.art !== 'klausur' || !j.klausur) throw new Error('Das ist keine KI-KA-Klausurdatei.');
+    const snap = await unpackBlobs(j.klausur);
+    applyBackup(j.einstellungen);
+    restore(snap);
+  }
+
   /* ---------- Einstellungen (Zahnrad) ---------- */
   function openSettings(openKi) {
     const A = KT.AI.AI;
     const fold = (title, meta, open, ...kids) => h('details', { class: 'fold', open: !!open }, h('summary', null, title, meta ? h('span', { class: 'meta' }, meta) : null), h('div', { class: 'in' }, ...kids.flat(2)));
     const note = (t) => h('p', { class: 'note' }, t);
+
+    /* Kurzanleitung */
+    const help = fold('Kurzanleitung KI-KA', '', false,
+      h('ol', null,
+        h('li', null, 'KI verbinden: oben unter „KI-Verbindung“ den Anbieter wählen, den API-Schlüssel einfügen und „Speichern und testen“ antippen. Das ist einmal je Gerät nötig.'),
+        h('li', null, 'Einrichten: Fach, Stufe und Anrede wählen, Erwartungshorizont hochladen und auslesen lassen. Das gilt für den ganzen Klassensatz.'),
+        h('li', null, 'Fotos: die Seiten einer Klausur als Fotos oder PDF laden – ohne Namen.'),
+        h('li', null, 'Abschrift: prüfen und verbessern. Darauf baut die Korrektur auf.'),
+        h('li', null, 'Korrektur: jede Markierung prüfen. Antippen wählt aus, Ziehen verschiebt, × entfernt, Doppeltipp ändert den Text.'),
+        h('li', null, 'Abschließen in vier Schritten: Hinweise, Bewertung, Rückmeldung, Export. Jeden Schritt abhaken – Bewertung und Note verantwortest du.')),
+      h('p', { class: 'ver', id: 'setVersion' }, `KI-KA ${KT.VERSION} · läuft als ${A.host ? 'Claude-Artefakt' : 'eigenständige Webseite'}`));
+
 
     /* KI-Verbindung */
     const c = A.memConn || KT.AI.connGet() || { art: 'anthropic', key: '', base: '', model: '', keep: true };
@@ -6289,7 +6344,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       h('label', { class: 'check' }, keep, ' Schlüssel auf diesem Gerät merken (sonst nur, bis der Tab geschlossen wird)'),
       h('div', { class: 'btns' }, h('button', { class: 'btn primary', type: 'button', id: 'setSaveTest', onclick: saveTest }, 'Speichern und testen'), h('button', { class: 'linkbtn', type: 'button', id: 'setClearKey', onclick: clearKey }, 'Schlüssel löschen')),
       kiMsg);
-    const howto = h('details', { class: 'sub' }, h('summary', null, 'So richtest du das einmalig ein'), h('div', null,
+    const howto = h('details', { class: 'sub howto' }, h('summary', null, 'So richtest du das einmalig ein', h('span', { class: 'hint' }, 'antippen zum Aufklappen')), h('div', null,
       h('ol', null,
         h('li', null, 'Beim Anbieter ein Entwicklerkonto anlegen – für Claude unter console.anthropic.com. Es ist vom normalen Claude-Abo getrennt und wird nach Verbrauch abgerechnet.'),
         h('li', null, 'Dort Guthaben aufladen, ein Ausgabenlimit setzen und unter „API Keys“ einen Schlüssel erzeugen. Er wird nur einmal angezeigt.'),
@@ -6303,7 +6358,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const ki = fold('KI-Verbindung', A.mode === 'artefakt' ? 'über Claude' : A.mode === 'schluessel' ? 'eigener Schlüssel' : 'nicht verbunden', openKi || A.host || A.state === 'none',
       state,
       A.host ? note('Hier im Claude-Artefakt läuft die KI über deinen Claude-Zugang. Liegt KI-KA später als eigene Webseite vor (z. B. bei GitHub), braucht es einen eigenen API-Schlüssel. Die Felder dafür sind schon da und werden dort freigeschaltet – ein Artefakt darf keine fremden Server ansprechen.') : null,
-      A.host ? h('details', { class: 'sub' }, h('summary', null, 'Eigener Schlüssel (nur als Webseite)'), h('div', null, fields, howto, kiNotes)) : [fields, howto, kiNotes]);
+      A.host ? h('details', { class: 'sub' }, h('summary', null, 'Eigener Schlüssel (nur als Webseite)'), h('div', null, howto, fields, kiNotes)) : [howto, fields, kiNotes]);
     paintState(); paintArt();
 
     /* Modell und Aufwand */
@@ -6360,13 +6415,49 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     } });
     const doBackup = async () => {
       const name = `KI-KA_Einstellungen_${new Date().toISOString().slice(0, 10)}.json`;
-      try { await saveFile(name, JSON.stringify(backupData(), null, 1)); say(bkMsg, `Gesichert: ${name}`, 'ok'); }
+      try {
+        const r = await shareOrSave(name, new Blob([JSON.stringify(backupData(), null, 1)], { type: 'application/json' }));
+        if (r === 'abgebrochen') say(bkMsg, 'Abgebrochen.', 'warn');
+        else say(bkMsg, r === 'geteilt' ? `Gesendet: ${name}` : `Gesichert: ${name} (im Ordner „Downloads“ oder „Dateien“)`, 'ok');
+      }
       catch (e) { say(bkMsg, e && e.code === 'declined' ? 'Sichern abgebrochen.' : 'Sichern ist in dieser Ansicht nicht möglich.', e && e.code === 'declined' ? 'warn' : 'err'); }
     };
-    const backup = fold('Sichern und übertragen', '', false,
-      h('p', null, 'Eine Datei mit Korrekturzeichen, Positivkorrektur, Korrekturprofil, Erwartungshorizont, Word-Vorgaben, Abgleich sowie Modell und Aufwand. So ziehst du vom iPad auf den Mac um, vom Artefakt auf die Webseite – oder gibst deine Einrichtung weiter.'),
+    /* Klausur mitnehmen: erst vorbereiten, dann senden (das Teilen-Menü braucht einen frischen Fingertipp) */
+    const exMsg = h('p', { class: 'msg', id: 'setExMsg', hidden: true, role: 'status' });
+    const exFile = h('input', { type: 'file', id: 'setExImport', accept: '.json,application/json', hidden: true, onchange: async (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      say(exMsg, 'Klausur wird geladen …', 'info');
+      try { await loadExamFile(JSON.parse(await f.text())); closeModal(); }
+      catch (err) { say(exMsg, err instanceof SyntaxError ? 'Die Datei ließ sich nicht lesen.' : (err.message || 'Die Datei ließ sich nicht laden.'), 'err'); }
+    } });
+    let exReady = null;
+    const exBtn = h('button', { class: 'btn', type: 'button', id: 'setExSave', onclick: async () => {
+      if (!S.pages.length) return say(exMsg, 'Es ist noch keine Klausur geladen. Zuerst Fotos hinzufügen.', 'warn');
+      const name = `KI-KA_Klausur_${new Date().toISOString().slice(0, 10)}.json`;
+      if (!exReady) {
+        exBtn.disabled = true;
+        say(exMsg, 'Klausur wird verpackt …', 'info');
+        try { exReady = await examFile(); } catch (err) { exBtn.disabled = false; return say(exMsg, 'Das Verpacken ist fehlgeschlagen.', 'err'); }
+        exBtn.disabled = false;
+        exBtn.replaceChildren(ic('hoch', 'bi'), 'Jetzt senden');
+        say(exMsg, `Fertig (${(exReady.size / 1048576).toFixed(1).replace('.', ',')} MB). „Jetzt senden“ öffnet das Teilen-Menü: dort AirDrop wählen.`, 'ok');
+        return;
+      }
+      const r = await shareOrSave(name, exReady);
+      if (r === 'abgebrochen') say(exMsg, 'Abgebrochen.', 'warn');
+      else say(exMsg, r === 'geteilt' ? `Gesendet: ${name}` : `Gesichert: ${name} (im Ordner „Downloads“ oder „Dateien“)`, 'ok');
+      exReady = null; exBtn.replaceChildren(ic('runter', 'bi'), 'Klausur sichern');
+    } }, ic('runter', 'bi'), 'Klausur sichern');
+    const backup = fold('Geräte-Transfer (via AirDrop)', '', false,
+      h('p', null, 'Eine Datei mit Korrekturzeichen, Positivkorrektur, Korrekturprofil, Erwartungshorizont, Word-Vorgaben, Abgleich sowie Modell und Aufwand. So ziehst du vom iPad auf den Mac um – oder gibst deine Einrichtung weiter.'),
       h('div', { class: 'btns' }, h('button', { class: 'btn', type: 'button', id: 'setBackup', onclick: doBackup }, ic('runter', 'bi'), 'Einstellungen sichern'), h('label', { class: 'btn', for: 'setImport', role: 'button', tabindex: '0', onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } } }, ic('hoch', 'bi'), 'Einstellungen laden'), file),
-      note('Schülerarbeiten und der API-Schlüssel sind nie enthalten.'), bkMsg);
+      note('Schülerarbeiten und der API-Schlüssel sind nie enthalten.'), bkMsg,
+      h('details', { class: 'sub' }, h('summary', null, 'Klausur mitnehmen (mit Fotos und Korrektur)'), h('div', null,
+        h('p', null, 'Die aktuelle Klausur mit Einrichtung, Fotos, Abschrift und Korrektur. So fotografierst und liest du am iPad aus und machst am Mac weiter.'),
+        h('div', { class: 'btns' }, exBtn, h('label', { class: 'btn', for: 'setExImport', role: 'button', tabindex: '0', onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); exFile.click(); } } }, ic('hoch', 'bi'), 'Klausur laden'), exFile),
+        note('Diese Datei enthält die Schülerarbeit. Nur per AirDrop auf dein eigenes Gerät schicken, nicht per Mail oder in die Cloud. Der API-Schlüssel fehlt auch hier.'), exMsg)));
 
     /* Word-Vorgaben */
     const fa = h('div', { class: 'seg', role: 'group', 'aria-label': 'Korrektur im Foto' }, h('button', { 'data-v': 'objekte' }, 'verschiebbar'), h('button', { 'data-v': 'bild' }, 'fest im Bild'));
@@ -6397,17 +6488,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       h('div', { class: 'btns' }, rs('zeichen', 'Korrekturzeichen'), rs('positiv', 'Positivkorrektur'), rs('profil', 'Korrekturprofil'), rs('abgleich', 'Abgleich')),
       note('Gilt für Deutsch und Englisch. Vorher sichern, wenn du die jetzige Einrichtung behalten willst.'));
 
-    /* Kurzanleitung */
-    const help = fold('Kurzanleitung', '', false,
-      h('ol', null,
-        h('li', null, 'Einrichten: Fach, Stufe und Anrede wählen, Erwartungshorizont hochladen und auslesen lassen. Das gilt für den ganzen Klassensatz.'),
-        h('li', null, 'Fotos: die Seiten einer Klausur als Fotos oder PDF laden – ohne Namen.'),
-        h('li', null, 'Abschrift: prüfen und verbessern. Darauf baut die Korrektur auf.'),
-        h('li', null, 'Korrektur: jede Markierung prüfen. Antippen wählt aus, Ziehen verschiebt, × entfernt, Doppeltipp ändert den Text.'),
-        h('li', null, 'Abschließen in vier Schritten: Hinweise, Bewertung, Rückmeldung, Export. Jeden Schritt abhaken – Bewertung und Note verantwortest du.')),
-      h('p', { class: 'ver', id: 'setVersion' }, `KI-KA ${KT.VERSION} · läuft als ${A.host ? 'Claude-Artefakt' : 'eigenständige Webseite'}`));
-
-    openModal('Einstellungen', h('div', { class: 'set' }, ki, pickFold, backup, word, reset, help), [{ label: 'Fertig', cls: 'primary' }], { wide: true });
+    openModal('Einstellungen', h('div', { class: 'set' }, help, ki, pickFold, backup, word, reset), [{ label: 'Fertig', cls: 'primary' }], { wide: true });
   }
   $('#aiStatus').addEventListener('click', () => openSettings());
   KT._t = { paperRect, setPass: (v) => setPass(v), showPage: (i, d) => showPage(i, d), goPage: (d) => goPage(d), applyRoundUp: (h2) => applyRoundUp(h2), nextGrade: () => nextGrade(), renderGrading: () => renderGrading(), renderFeedback: () => renderFeedback(), wordMapTasks: () => wordMapTasks(), hlSegs: (o) => hlSegs(o), composeOpt: (pi, w) => composeOpt(pi, w), stepTo: (x) => stepTo(x), openKrit: (k) => openKrit(k) };
