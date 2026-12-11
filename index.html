@@ -259,6 +259,17 @@ input.str:active::-moz-range-thumb { transform: scale(1.3); box-shadow: 0 4px 12
 .drop { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-radius: var(--r); }
 .drop.over { outline: 2px dashed var(--pink); outline-offset: 8px; }
 .drop-txt { color: var(--muted); font-size: 14px; }
+/* Ablegen per Maus/Trackpad sichtbar machen (Mac/PC); auf Touch-Geräten bleibt nur der Knopf */
+.drop-desk { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .drop.big { padding: 18px; border: 2px dashed rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .03); transition: border-color .15s, background-color .15s; }
+  .drop.big .drop-desk { display: inline; }
+  body.dragging .drop.big { border-color: rgba(218, 123, 147, .7); background: rgba(218, 123, 147, .08); }
+  body .drop.big.over { outline: 0; border-style: solid; border-color: var(--pink); background: rgba(218, 123, 147, .26); }
+  .drop.big.over .drop-desk { color: #fff; }
+  body.dragging .drop:not(.big) { outline: 2px dashed rgba(218, 123, 147, .5); outline-offset: 8px; }
+  body .drop:not(.big).over { outline-color: var(--pink); }
+}
 .files { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .files li { display: flex; gap: 4px; align-items: center; background: var(--raise); border-radius: 999px; padding: 0 0 0 16px; font-size: 16px; }
 .files .icon-btn { background: transparent; }
@@ -1034,9 +1045,10 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
     <section class="card" id="sec3" data-step="3" data-view="fotos" aria-labelledby="h3sec">
       <h2 id="h3sec"><span class="ic" data-ic="fotos"></span><span class="t">Klausurseiten</span> <span class="count" id="pageCount"></span></h2>
       <p class="hint">Fotos oder besser PDF-Scan, ohne Namen!</p>
-      <div class="drop" id="pageDrop">
+      <div class="drop big" id="pageDrop">
         <input type="file" id="pageInput" class="vh" multiple accept="image/*,application/pdf,.pdf">
         <label for="pageInput" class="btn"><span class="bi" data-ic="fotos"></span>Seiten hinzufügen</label>
+        <span class="drop-txt drop-desk">oder Fotos/PDFs hierher ziehen</span>
       </div>
       <p class="msg" id="pageMsg" hidden></p>
       <div class="thumbs" id="thumbs"></div>
@@ -1057,9 +1069,10 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
         <summary>Mehrere Arbeiten (Stapel) über Nacht korrigieren lassen</summary>
         <p class="mhint">KI-KA verarbeitet die Texte und korrigiert eine Arbeit nach der anderen – im gewählten Umfang. Morgens öffnest du jede Arbeit, prüfst die Vorschläge und korrigierst weiter wie gewohnt. Die Arbeiten bleiben 14 Tage auf diesem Gerät; korrigierte stehen mit Häkchen unten in der Liste.</p>
         <p class="mhint">Über Nacht: iPad ans Ladekabel, Safari mit KI-KA offen lassen. KI-KA hält den Bildschirm wach. Wird er doch gesperrt, hält Safari an; Arbeiten, die dabei abbrechen, holst du mit „Fehlerhafte erneut versuchen“ nach.</p>
-        <div class="drop" id="stapelDrop">
+        <div class="drop big" id="stapelDrop">
           <input type="file" id="stapelInput" class="vh" multiple accept="application/pdf,.pdf">
           <label for="stapelInput" class="btn"><span class="bi" data-ic="hoch"></span>PDFs hinzufügen</label>
+          <span class="drop-txt drop-desk">oder PDFs hierher ziehen</span>
         </div>
         <div class="actions"><button class="btn primary" id="stapelRun" type="button"><span class="bi" data-ic="gehirn"></span>Stapel starten</button><button class="btn" id="stapelStop" type="button" hidden>Nach dieser Arbeit anhalten</button></div>
       </details>
@@ -9745,10 +9758,21 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   KT._stapel = { STAPEL, snapshot, restore, stapelRun, stapelOpen, stAll };
 
   /* ---------- Drag & Drop, Eingaben ---------- */
+  const hasFiles = (e) => !!(e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files'));
   function dropZone(zone, onFiles) {
     zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
-    zone.addEventListener('dragleave', () => zone.classList.remove('over'));
-    zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); if (e.dataTransfer && e.dataTransfer.files.length) onFiles([...e.dataTransfer.files]); });
+    // dragleave feuert auch beim Wechsel auf Kindelemente – nur wirklich verlassen zählt
+    zone.addEventListener('dragleave', (e) => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('over'); });
+    zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); document.body.classList.remove('dragging'); if (e.dataTransfer && e.dataTransfer.files.length) onFiles([...e.dataTransfer.files]); });
+  }
+  // Sobald Dateien ins Fenster gezogen werden, alle Ablageflächen hervorheben
+  {
+    let depth = 0;
+    const off = () => { depth = 0; document.body.classList.remove('dragging'); document.querySelectorAll('.drop.over').forEach((z) => z.classList.remove('over')); };
+    window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; depth++; document.body.classList.add('dragging'); });
+    window.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--depth <= 0) off(); });
+    window.addEventListener('dragover', (e) => { if (hasFiles(e) && !e.target.closest?.('.drop')) e.preventDefault(); });
+    window.addEventListener('drop', (e) => { if (!e.target.closest?.('.drop')) e.preventDefault(); off(); });
   }
   dropZone($('#ewhDrop'), addEwhFiles);
   dropZone($('#matDrop'), addMaterialFiles);
