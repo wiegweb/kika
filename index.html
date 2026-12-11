@@ -118,6 +118,11 @@ h1 .dash { display: inline-block; width: .34em; height: .11em; margin: 0 .07em 0
 .tok-sub td { color: var(--muted); font-size: 13px; }
 .tok-note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 .tok-wrap { overflow-x: auto; }
+.tok-eur td { white-space: normal; }
+.tok-eur td:last-child { white-space: nowrap; }
+.tok-sum td { font-weight: 700; border-bottom: 0; }
+.tok-more { margin-top: 12px; }
+.tok-more > summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 6px 0; }
 .ctx { margin: 0; padding: 8px 4px 2px; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 
 /* immer nur ein Bildschirm; in Tests (data-all) alles zugleich */
@@ -146,6 +151,11 @@ input[type="text"], input[type="password"], input[type="number"], input:not([typ
 textarea { resize: vertical; line-height: 1.45; }
 select option { background: var(--card); color: #fff; }
 .check { display: flex; gap: 12px; align-items: center; min-height: 44px; max-width: 70ch; margin-top: 4px; cursor: pointer; }
+.hand-prev { margin: 10px 0 4px; padding: 10px 14px; border-radius: 12px; background: #fff; max-width: 70ch; }
+.hand-sample { display: block; color: #C8102E; font-size: 22px; line-height: 1.35; }
+.hand-miss { display: block; color: #5B6670; font-size: 13px; line-height: 1.35; }
+.hand-miss:empty { display: none; }
+.check-sub { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; margin-top: 2px; }
 /* Auswahlkästchen: Petrol mit weißem Haken */
 input[type="checkbox"] { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; flex: none; margin: 0; border: 1.5px solid rgba(255, 255, 255, .62); border-radius: 8px; background: var(--well) center / 16px 16px no-repeat; cursor: pointer; transition: background-color .12s ease-out, border-color .12s ease-out; }
 input[type="checkbox"]:checked { background-color: var(--accent); border-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.4 8.4 3 2.9 6.2-6.6'/%3E%3C/svg%3E"); }
@@ -281,6 +291,16 @@ input.str:active::-moz-range-thumb { transform: scale(1.3); box-shadow: 0 4px 12
 .thumb figcaption { display: flex; justify-content: space-between; align-items: center; font-size: 16px; padding: 0 4px; }
 .thumb .tag { font-size: 13px; padding: 2px 10px; border-radius: 999px; background: var(--accent); }
 .thumb-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.thumb-tools .icon-btn.on { box-shadow: inset 0 0 0 2px var(--pink); }
+.adj { display: grid; gap: 16px; }
+@media (min-width: 760px) { .adj { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; } }
+.adj-stage { justify-self: center; line-height: 0; }
+.adj-cv { display: block; max-width: 100%; max-height: min(56vh, 620px); width: auto; height: auto; border-radius: 6px; background: #fff; }
+.adj-ctl { display: grid; gap: 10px; }
+.adj-row { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 2.6em; align-items: center; gap: 10px; min-height: 44px; }
+.adj-l { font-size: 15px; }
+.adj-v { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.adj-row input[type="range"] { width: 100%; accent-color: var(--pink); }
 
 .tasks-box { margin-top: 16px; border-radius: 18px; padding: 14px 16px; background: var(--raise); }
 .tasks-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
@@ -823,9 +843,10 @@ body[data-pass="inhalt"] #statsLine, body[data-pass="inhalt"] #densLine { displa
 /* Abschrift: unsicher gelesene Wörter nacheinander prüfen */
 .uq { list-style: none; background: var(--raise); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 6px; }
 .uq.done { opacity: .62; }
-.uq-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.uq-title { font-weight: 700; font-size: 14px; letter-spacing: .01em; }
-.uq-z { background: none; border: 0; color: var(--muted); font: 600 14px/1 var(--font); font-variant-numeric: tabular-nums; padding: 6px 4px; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.uq-head { display: flex; align-items: baseline; gap: 10px; padding: 2px 0; }
+.uq-title { font-weight: 700; font-size: 16px; }
+.uq-head .uq-k { margin-left: auto; }
+.uq-z { flex: none; color: var(--muted); font: 600 14px/1 var(--font); font-variant-numeric: tabular-nums; min-width: 3.2em; }
 .uq-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); border-radius: 12px; color: inherit; padding: 6px 10px 6px 12px; text-align: left; cursor: pointer; font: inherit; }
 .uq-opt:active { transform: scale(.985); }
 .uq-txt { display: grid; gap: 1px; }
@@ -860,6 +881,9 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
 .hint-sum strong { display: block; font-size: 21px; margin-top: 2px; }
 .hint-sum p { margin: 4px 0 0; }
 .hs-fazit .fz { font-style: italic; }
+.hs-end { margin-top: 18px; }
+.fz-ed { width: 100%; min-height: 96px; resize: vertical; font: italic 16px/1.45 var(--font); margin-top: 6px; }
+.fz-btns { display: flex; gap: 16px; flex-wrap: wrap; }
 .hk { padding: 12px 0; border-top: 1px solid var(--line); }
 .hk-h { display: flex; gap: 10px; align-items: baseline; }
 .hk-t { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); }
@@ -981,7 +1005,7 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <div id="ewhResult" class="ewh-result" hidden></div>
       <details class="fold" id="strBox">
         <summary>Strenge der Bewertung der Darstellungsleistung <span class="fold-meta" id="strMeta">mittel</span></summary>
-        <p class="mhint">Verschiebt die Punktvorschläge zur Darstellungsleistung. Gilt für diese Klausur und alle weiteren Arbeiten dazu; nach der Korrektur im Schritt „Darstellung“ nachjustierbar.</p>
+        <p class="mhint">Verschiebt die Punktvorschläge zur Darstellungsleistung. Gilt für diese Arbeit und alle weiteren dazu; nach der Korrektur im Schritt „Darstellung“ nachjustierbar.</p>
         <div id="strBody"></div>
       </details>
       <details class="fold" id="matBox">
@@ -1043,7 +1067,7 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
 
     <!-- ===== je Arbeit ===== -->
     <section class="card" id="sec3" data-step="3" data-view="fotos" aria-labelledby="h3sec">
-      <h2 id="h3sec"><span class="ic" data-ic="fotos"></span><span class="t">Klausurseiten</span> <span class="count" id="pageCount"></span></h2>
+      <h2 id="h3sec"><span class="ic" data-ic="fotos"></span><span class="t">Seiten der Arbeit</span> <span class="count" id="pageCount"></span></h2>
       <p class="hint">Fotos oder besser PDF-Scan, ohne Namen!</p>
       <div class="drop big" id="pageDrop">
         <input type="file" id="pageInput" class="vh" multiple accept="image/*,application/pdf,.pdf">
@@ -1151,15 +1175,17 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
           <div class="seg" id="fotoArtSeg" role="group" aria-labelledby="lblFotoArt"><button data-v="objekte">verschiebbar</button><button data-v="bild">fest im Bild</button></div>
         </div>
       </div>
+      <div id="handPrev"></div>
       <p class="mhint" id="fotoArtHint"></p>
       <label class="check"><input type="checkbox" id="optScan"> Fotos wie gescannt (schwarz-weiß, heller Hintergrund)</label>
       <label class="check"><input type="checkbox" id="optAbschrift" checked> Abschrift mit Korrekturrand anhängen</label>
       <label class="check" id="lblRueck"><input type="checkbox" id="optRueck" checked> Rückmeldung (Stärken und Tipps) aufnehmen</label>
       <label class="check" id="lblBegr"><input type="checkbox" id="optBegr"> Begründungen der Punkte als Extrablatt hinter der Bewertung</label>
       <div class="begr-ed" id="begrEd" hidden></div>
-      <label class="check"><input type="checkbox" id="optBericht" checked> Berichtigungsauftrag anfügen</label>
+      <label class="check" id="lblFazit" hidden><input type="checkbox" id="optFazit" checked> Abschließendes Feedback anhängen</label>
+      <label class="check"><input type="checkbox" id="optBericht" checked> <span>Berichtigungsauftrag anfügen<span class="check-sub">Liste für die Schülerin oder den Schüler: je Fehlerart die Zeilen zum Verbessern, aus den Korrekturzeichen erzeugt</span></span></label>
       <label class="check"><input type="checkbox" id="optKiNote" checked> Transparenzhinweis zur KI (Fußzeile und letzte Seite)</label>
-      <div class="actions"><button class="btn primary" id="exportBtn" type="button"><span class="bi" data-ic="runter"></span>Word-Datei</button><button class="btn" id="shareDocx" type="button" hidden><span class="bi" data-ic="hoch"></span>Per AirDrop senden</button><button class="btn" id="nextBtn" type="button">Nächste Klausur<span class="bi" data-ic="rechts"></span></button><button class="btn" id="newBtn" type="button"><span class="bi" data-ic="hoch"></span>Neue Klausur hochladen</button><button class="btn" id="backStapelBtn" type="button" hidden><span class="bi" data-ic="zurueck"></span>Zurück zum Stapel</button></div>
+      <div class="actions"><button class="btn primary" id="exportBtn" type="button"><span class="bi" data-ic="runter"></span>Word-Datei</button><button class="btn" id="shareDocx" type="button" hidden><span class="bi" data-ic="hoch"></span>Per AirDrop senden</button><button class="btn" id="nextBtn" type="button">Nächste Arbeit korrigieren<span class="bi" data-ic="rechts"></span></button><button class="btn" id="newBtn" type="button"><span class="bi" data-ic="hoch"></span>Neue Arbeit hochladen</button><button class="btn" id="backStapelBtn" type="button" hidden><span class="bi" data-ic="zurueck"></span>Zurück zum Stapel</button></div>
       <p class="msg" id="exportMsg" hidden></p>
           </div>
         </aside>
@@ -1169,9 +1195,9 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
 
   <div class="sel-pop" id="selPop" hidden><button class="btn small primary" id="selAdd" type="button">Markierung setzen</button></div>
   <div class="modal" id="modal" hidden><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div></div>
-  <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Klausurseite vergrößert">
+  <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Seite vergrößert">
     <div class="viewer-bar"><button class="btn small" data-zoom="100%" type="button">Ganze Breite</button><button class="btn small" data-zoom="170%" type="button">Zoom</button><button class="btn small" data-zoom="260%" type="button">Stark</button><button class="btn small" id="viewerClose" type="button">Schließen</button></div>
-    <div class="viewer-stage" id="viewerStage"><img id="viewerImg" alt="Klausurseite vergrößert" draggable="false"><span class="viewer-hint">Mit zwei Fingern zoomen · ziehen · doppelt tippen · nach unten wischen schließt</span></div>
+    <div class="viewer-stage" id="viewerStage"><img id="viewerImg" alt="Seite vergrößert" draggable="false"><span class="viewer-hint">Mit zwei Fingern zoomen · ziehen · doppelt tippen · nach unten wischen schließt</span></div>
   </div>
 </div>
 
@@ -1213,7 +1239,7 @@ const SIGNS = {
     { id: 'folgerichtig', g: 'i', pass: 'sign', label: '(✓)', desc: 'weitgehend erfüllt oder folgerichtig', def: true },
     { id: 'ungenau', g: 'i', pass: 'sign', label: '≀', desc: 'ungenau', def: true },
     { id: 'klammern', g: 'i', pass: 'style', label: '[—]', desc: 'Streichung (überflüssiges Wort/Passage)', def: true },
-    { id: 'einfuegen', g: 'i', pass: 'style', label: 'Γ', desc: 'Auslassung', def: true },
+    { id: 'einfuegen', g: 'i', pass: 'style', label: 'V', desc: 'Auslassung (fehlendes Wort klein darüber)', def: true },
     { id: 'Wdh', g: 'i', pass: 'code', label: 'Wdh', desc: 'Wiederholung, wenn vermeidbar', def: true },
     { id: 'unleserlich', g: 'i', pass: 'sign', label: 'unl.', desc: 'unleserlich (in der Abschrift mit [?])', def: true },
     { id: 'gesamtsatz', g: 'i', pass: 'opt', label: '!', desc: 'Gesamtsatz unter dem Text (wichtigster nächster Schritt)', def: true },
@@ -1978,7 +2004,10 @@ function fixText(m, fach) {
 }
 function shortFix(k) { k = String(k || '').trim(); return !!k && k.length <= FIX_MAX_CHARS && k.split(/\s+/).length <= FIX_MAX_WORDS; }
 function fixPlace(m, fach) {
-  if (!m || m.repeat || !showFix(m, fach)) return '';
+  if (!m || m.repeat) return '';
+  // fehlendes Wort: immer klein über dem Einfügezeichen, unabhängig von der Einstellung für Positivkorrekturen
+  if (m.stil === 'einfuegen' && m.kind !== 'inhalt' && String(m.korrektur || '').trim()) return 'text';
+  if (!showFix(m, fach)) return '';
   if (PUNCT_ONLY.test(String(m.korrektur).trim())) return 'text';
   const ort = fixCfg(fach).ort;
   if (ort === 'rand' || ort === 'text') return ort;
@@ -2003,7 +2032,7 @@ function gapPos(L, off) {
   return a;
 }
 function insertText(m, fach) {
-  const sym = signLabel(fach, 'einfuegen') || (fach === 'Englisch' ? '√' : 'Γ');
+  const sym = signLabel(fach, 'einfuegen') || (fach === 'Englisch' ? '√' : 'V');
   if (m.kind === 'inhalt') return sym;
   if (isPunctInsert(m)) { const k = String(m.korrektur || '').trim(); return PUNCT_ONLY.test(k) ? { big: k } : ''; } // auch bei Wiederholung
   return sym + (fixPlace(m, fach) === 'text' ? fixText(m, fach) : '');
@@ -2100,7 +2129,7 @@ function contentSymbol(m, fach) {
   if (m.zeichen === 'unleserlich') return illegibleWord(fach);
   if (m.zeichen === 'remark') return (m.kuerzel || 'Inh') + (m.polar || '+');
   if (m.zeichen === 'streichen') return signLabel(fach, 'klammern') || '[—]';
-  if (m.zeichen === 'fehlt') return signLabel(fach, 'einfuegen') || 'Γ';
+  if (m.zeichen === 'fehlt') return signLabel(fach, 'einfuegen') || 'V';
   const d = signDef(fach, m.zeichen) || signDef('Deutsch', m.zeichen);
   return d ? d.label : '✓';
 }
@@ -2115,7 +2144,7 @@ function languageLabel(m, fach, opt) {
   let c = m.art;
   if (!c) {
     if (m.stil === 'klammern') c = signLabel(fach, 'klammern') || '[—]';
-    else if (m.stil === 'einfuegen') c = signLabel(fach, 'einfuegen') || 'Γ';
+    else if (m.stil === 'einfuegen') c = signLabel(fach, 'einfuegen') || 'V';
     else c = '?';
   }
   if (m.repeat) return `s. o. (${c})`; // Wiederholungsfehler: nur „s. o.“ und in Klammern das Korrekturzeichen
@@ -2153,7 +2182,7 @@ function applyLabelText(m, text, fach, opt) {
     const syms = [];
     for (const z of ['folgerichtig', 'richtig', 'falsch', 'ungenau']) syms.push([signLabel(fach, z), { zeichen: z, kuerzel: '', polar: '' }]);
     syms.push([signLabel(fach, 'klammern') || '[—]', { zeichen: 'streichen', kuerzel: '', polar: '' }]);
-    syms.push([signLabel(fach, 'einfuegen') || 'Γ', { zeichen: 'fehlt', kuerzel: '', polar: '' }]);
+    syms.push([signLabel(fach, 'einfuegen') || 'V', { zeichen: 'fehlt', kuerzel: '', polar: '' }]);
     syms.push([illegibleWord(fach), { zeichen: 'unleserlich', kuerzel: '', polar: '' }]);
     for (const d of signList(fach).filter((x) => x.pass === 'remark')) for (const pl of ['+', '–']) syms.push([d.id + pl, { zeichen: 'remark', kuerzel: d.id, polar: pl }]);
     const norm = t.replace(/^([A-Za-z]{2,3})\s*-(?=\s|$)/, '$1–');
@@ -2413,8 +2442,9 @@ Object.assign(KT, {
         runs += run(p.text, { font: hf, sz: 27 * k, color: RED, noProof: true });
       } else if (p.kind === 'insBig') {
         runs += run(p.text, { font: hf, sz: 32 * k, color: RED, b: true, noProof: true });
-      } else if (p.kind === 'ins') {
-        runs += run(p.text, { font: hf, sz: 26 * k, color: RED, noProof: true });
+      } else if (p.kind === 'ins') { // Einfügezeichen, das fehlende Wort klein und hochgestellt daneben
+        runs += run(p.text.slice(0, 1), { font: hf, sz: 26 * k, color: RED, noProof: true });
+        if (p.text.length > 1) runs += run(p.text.slice(1), { font: hf, sz: 23 * k, color: RED, pos: 9, noProof: true });
       } else if (p.kind === 'arrow' || p.kind === 'arrowT') {
         runs += run(p.text, { font: hf, sz: 24 * k, color: RED, pos: 6, noProof: true });
       } else if (p.kind === 'arc') {
@@ -2801,6 +2831,11 @@ Object.assign(KT, {
           body += para(run('→ ' + u, Object.assign({}, fh, { sz: 25 * k })), { line: 264, after: q === ex.length - 1 ? 160 : 40, ind: 680, hanging: 300, keepNext: lastField && q === ex.length - 1 });
         });
       });
+    }
+    // Abschließendes Feedback (leichte Modi, von der Lehrkraft geprüft)
+    if (D.abschluss) {
+      body += para(run(en ? 'Final comment' : 'Abschließendes Feedback', { font: 'Arial', sz: 26, b: true }), { before: 360, after: 100, keepNext: true });
+      body += para(run(D.abschluss, fh), { line: 264, after: 160 });
     }
     // Berichtigungsauftrag (aus den Markierungen erzeugt)
     const tasks = (D.berichtigung || []).filter(Boolean);
@@ -5239,22 +5274,25 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       ctx.stroke();
       ops.push({ t: 'poly', pts: wpts, lw: ctx.lineWidth, id: tag && tag.id, part: 'u', name: 'Wellenlinie' });
     };
-    const above = (id, str, xc, G, m) => { // Korrektur über dem Wort, nur wenn Platz ist (oder von Hand dorthin gesetzt)
+    const above = (id, str, xc, G, m, force) => { // Korrektur über dem Wort, nur wenn Platz ist (oder von Hand dorthin gesetzt; fehlendes Wort: immer)
       const fs = FIX_F * p, w = measure(str, fs), o = KT.adjOf(m, 'fix');
       let at = roomAbove(str, xc, G);
-      if (!at && o.set) at = { x0: xc - w / 2, y: topY(G, xc) - 0.05 * p };
+      if (!at && (o.set || force)) at = { x0: xc - w / 2, y: topY(G, xc) - 0.05 * p };
       if (at) { const ax = at.x0 + o.dx, ay = at.y + o.dy; text(str, ax, ay, fs, 'left', G, { id, part: 'fix' }); box(id, ax, ay - 0.38 * p, ax + w, ay + 0.08 * p, 'fix', { t: str }); return true; }
       stats.fixesSkipped++;
       return false;
     };
     const geoOf = (li) => { const r = rowsOfPage.find((x) => x.li === li); return r ? geo.lines[r.idx] : null; };
-    // Zeilennummern (nur in der App): alle fünf Zeilen, klein und grau, im Streifen gegenüber dem Korrekturrand
+    // Zeilennummern (nur in der App): alle fünf Zeilen, dunkelgrau mit hellem Rand (auch auf grauem Papier lesbar),
+    // im Streifen gegenüber dem Korrekturrand; die Ziffern stehen im Schreibraum über der Linie, nicht auf ihr
     if (opt.lnum) {
       ctx.save();
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-      ctx.fillStyle = '#8A949B';
-      const fsN = Math.max(9, 0.36 * p * k);
-      ctx.font = `500 ${fsN}px "Atkinson Hyperlegible Next", -apple-system, system-ui, sans-serif`;
+      ctx.fillStyle = '#3A4650';
+      ctx.strokeStyle = 'rgba(255, 255, 255, .9)'; ctx.lineJoin = 'round';
+      const fsN = Math.max(10, 0.4 * p * k);
+      ctx.lineWidth = Math.max(2, fsN * 0.22);
+      ctx.font = `700 ${fsN}px "Atkinson Hyperlegible Next", -apple-system, system-ui, sans-serif`;
       // Spalte neben dem Text auf der Seite gegenüber dem Korrekturrand; ist dort kein Platz (Text bis an die
       // Blattkante), am äußeren Rand der Korrekturseite. Zeilen, deren Lage nicht erkannt wurde, werden zwischen
       // den Nachbarzeilen eingepasst – so fehlt keine Fünferzahl.
@@ -5263,7 +5301,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         const rightM = !M0 || M0.side === 'right';
         const colL = quantile(okG.map((G) => G.xs), 0.03), colR = quantile(okG.map((G) => G.xe), 0.97);
         const pL = geo.paperX0 !== undefined ? geo.paperX0 : cr.x0, pR = geo.paperX1 !== undefined ? geo.paperX1 : cr.x1;
-        const wN = measure('000', 0.36 * p) + 0.25 * p;
+        const wN = measure('000', 0.4 * p) + 0.25 * p;
         let side, xa;
         if (rightM && colL - Math.max(pL, cr.x0) >= wN) { side = 'right'; xa = colL - 0.2 * p; }
         else if (!rightM && Math.min(pR, cr.x1) - colR >= wN) { side = 'left'; xa = colR + 0.2 * p; }
@@ -5286,8 +5324,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           if (!L || !L.nr || L.nr % 5) return;
           const y = yAt(j);
           if (y === null) return;
-          const [A, B] = P(xa, y - 0.12 * p);
-          ctx.fillText(String(L.nr), Math.max(2, Math.min(OW - 2, A)), B);
+          const [A, B] = P(xa, y - 0.3 * p), X = Math.max(2, Math.min(OW - 2, A));
+          ctx.strokeText(String(L.nr), X, B);
+          ctx.fillText(String(L.nr), X, B);
         });
       }
       ctx.restore();
@@ -5366,7 +5405,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           if (typeof t === 'object') text(t.big, x, by + 0.08 * p, 0.95 * p, 'left', G, tI);
           else if (t) {
             text(t.slice(0, 1), x, by + 0.04 * p, 0.75 * p, 'center', G, tI);
-            if (t.length > 1) above(m.id, t.slice(1), x - oI.dx, G, m);
+            if (t.length > 1) above(m.id, t.slice(1), x - oI.dx, G, m, true);
           }
           if (t) box(m.id, x - 0.2 * p, by - 0.6 * p, x + 0.2 * p, by + 0.2 * p, 'ins');
         }
@@ -5545,7 +5584,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const pv = P.filter((q) => q.x1 <= x).pop();
     return pv ? pv.x1 : x;
   }
-  KT.LAYOUT = { analyze, compose, charX, baseY, topY, segmentWords, alignSeps, wordStrips, applyWordMap, lineBoxes, wordFit, segsOf, segsFor, piecesOf, tokensOf, snapPiece, FIT_MAX };
+  KT.LAYOUT = { scanLook, analyze, compose, charX, baseY, topY, segmentWords, alignSeps, wordStrips, applyWordMap, lineBoxes, wordFit, segsOf, segsFor, piecesOf, tokensOf, snapPiece, FIT_MAX };
 })();
 
 </script>
@@ -5593,6 +5632,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     tauschen: svg('<path d="M4.5 8.2h14.2M15.2 4.7l3.5 3.5-3.5 3.5M19.5 15.8H5.3M8.8 12.3l-3.5 3.5 3.5 3.5"/>'),
     zuschneiden: svg('<path d="M6.5 2.5v13.5a1.5 1.5 0 0 0 1.5 1.5h13.5"/><path d="M2.5 6.5h13.5a1.5 1.5 0 0 1 1.5 1.5v13.5"/>'),
     drehL: svg('<path d="M5.95 8.15A7.4 7.4 0 1 1 4.6 12.4"/><path d="M5.6 3.7v4.6h4.6"/>'),
+    anpassen: svg('<circle cx="12" cy="12" r="8.2"/><path d="M12 3.8v16.4a8.2 8.2 0 0 0 0-16.4z" fill="currentColor" stroke="none"/>'),
     drehR: svg('<path d="M18.05 8.15A7.4 7.4 0 1 0 19.4 12.4"/><path d="M18.4 3.7v4.6h-4.6"/>'),
     hoch: svg('<path d="M12 15.6V4.6M7.4 9.1 12 4.5l4.6 4.6M5 19.5h14"/>'),
     runter: svg('<path d="M12 4.5v11M7.4 11 12 15.6l4.6-4.6M5 19.5h14"/>'),
@@ -5788,6 +5828,35 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       document.fonts.add(ff);
     } catch (e) { /* Vorschau nutzt dann eine Ersatzschrift */ }
   })();
+  /* Vorschau der Korrekturschrift: ein Beispiel in Rot in der gewählten Schrift. Bradley Hand gibt es nur auf Mac/iPad,
+     Segoe Print nur unter Windows – fehlt die Schrift auf diesem Gerät, steht das dabei (Word nimmt dann eine Ersatzschrift). */
+  const HAND_CSS = { bradley: '"Bradley Hand"', embed: '"Korrektur Hand"', segoe: '"Segoe Print"' };
+  function fontHere(css) {
+    try {
+      const c = document.createElement('canvas').getContext('2d'), t = 'Rechtschreibung 0123';
+      c.font = '40px monospace'; const a = c.measureText(t).width;
+      c.font = `40px ${css}, monospace`; const b = c.measureText(t).width;
+      c.font = '40px serif'; const a2 = c.measureText(t).width;
+      c.font = `40px ${css}, serif`; const b2 = c.measureText(t).width;
+      return a !== b || a2 !== b2;
+    } catch (e) { return true; }
+  }
+  function handPreview(sel) {
+    const sample = h('span', { class: 'hand-sample' }), miss = h('span', { class: 'hand-miss' });
+    const box = h('div', { class: 'hand-prev', 'aria-live': 'polite' }, sample, miss);
+    const paint = () => {
+      const css = HAND_CSS[sel.value] || HAND_CSS.embed;
+      sample.style.fontFamily = `${css}, cursive`;
+      sample.textContent = 'R (Rechtschreibung)  ·  V schon  ·  gut gelungen!';
+      const ok = sel.value === 'embed' || fontHere(css);
+      miss.textContent = ok ? '' : 'Diese Schrift gibt es auf diesem Gerät nicht – die Vorschau zeigt eine Ersatzschrift. Im Word-Dokument erscheint sie erst auf einem Gerät, das sie hat.';
+    };
+    sel.addEventListener('change', paint);
+    sel._paint = paint;
+    paint();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
+    return box;
+  }
   function thumbURL(c, side = 360) { return KT.AI.scaled(c, side).toDataURL('image/jpeg', 0.8); }
   function defaultTitle() { return isSek1(S.stufe) ? 'Klassenarbeit' : 'Klausur'; }
 
@@ -5797,20 +5866,26 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   const TOK_ORDER = ['Erwartungshorizont lesen', 'Material lesen', 'Abschrift', 'Gegenlesen', 'Wörter im Foto finden', 'Sprache', 'Zweitkorrektur', 'Inhalt', 'Einschätzung', 'Sonstiges'];
   const ONCE = new Set(['Erwartungshorizont lesen', 'Material lesen']); // einmal je Klassensatz
   const tsd = (n) => n >= 10000 ? `${Math.round(n / 1000).toLocaleString('de-DE')} Tsd.` : n >= 1000 ? `${(n / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Tsd.` : n.toLocaleString('de-DE');
-  const tokOf = (e) => (e.in || 0) + (e.cw || 0) + (e.cr || 0) + (e.out || 0);
   // grob preisgewichtet: Ausgabe etwa 5-fach, Lesen aus dem Zwischenspeicher etwa ein Zehntel
   const costOf = (e) => (e.in || 0) + 1.25 * (e.cw || 0) + 0.1 * (e.cr || 0) + 5 * (e.out || 0);
   function tokExam(n) { return KT.AI.usage.list().filter((e) => e.exam === n && !ONCE.has(e.step)); }
+  /* Grobe Kosten in Euro nach den Listenpreisen der API (US-Dollar je Million Tokens, Stand Ende 2026).
+     Unbekanntes Modell oder „automatisch“: Sonnet-Preise. Im Claude-Artefakt zahlt man über das Abo – dann ist das nur ein Vergleichswert. */
+  const USD_EUR = 0.9;
+  const PRICE = { opus: [4, 20, 0.2], sonnet: [2, 10, 0.1], haiku: [0.1, 0.5, 0.01], fable: [8, 40, 0.2] };
+  const priceOf = (m) => { m = String(m || '').toLowerCase(); for (const k of Object.keys(PRICE)) if (m.includes(k)) return PRICE[k]; return PRICE.sonnet; };
+  const eurOf = (e) => { const [pi, po, pr] = priceOf(e.model); return (USD_EUR * ((e.in || 0) * pi + 1.25 * (e.cw || 0) * pi + (e.cr || 0) * pr + (e.out || 0) * po)) / 1e6; };
+  const eurSum = (L) => L.reduce((a, e) => a + eurOf(e), 0);
+  const eur = (v) => v > 0 && v < 0.01 ? 'unter 1 Cent' : v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function updTok() {
     const b = $('#tokBtn');
     if (!b) return;
-    const L = tokExam(S.examNo);
     const all = KT.AI.usage.list();
     if (!all.length) { b.hidden = true; return; }
-    const sum = L.reduce((a, e) => a + tokOf(e), 0), est = L.some((e) => e.est);
+    const sum = eurSum(all);
     b.hidden = false;
-    b.textContent = L.length ? `${est ? '≈ ' : ''}${tsd(sum)} Tokens` : 'Verbrauch';
-    b.setAttribute('aria-label', `Verbrauch dieser Arbeit: ${est ? 'etwa ' : ''}${sum.toLocaleString('de-DE')} Tokens. Einzelheiten öffnen`);
+    b.textContent = `bisherige Kosten ≈ ${eur(sum)}`;
+    b.setAttribute('aria-label', `Bisherige Kosten etwa ${eur(sum)}. Aufschlüsselung öffnen`);
   }
   function tokTable(list) {
     const by = new Map();
@@ -5839,25 +5914,26 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const all = KT.AI.usage.list();
     const cur = tokExam(S.examNo), once = all.filter((e) => ONCE.has(e.step));
     const body = h('div', null);
-    if (cur.length) { const T = tokTable(cur); body.append(h('div', { class: 'tok-wrap' }, T.t)); }
-    else body.append(h('p', null, 'Für diese Arbeit wurde die KI noch nicht gefragt.'));
-    // Durchschnitt über frühere Arbeiten
+    // Kurzfassung in Euro: einmalig (Erwartungshorizont, Aufgabenstellung), je Arbeit, insgesamt
     const exams = [...new Set(all.filter((e) => !ONCE.has(e.step) && e.exam).map((e) => e.exam))];
-    const done = exams.filter((n) => n !== S.examNo);
-    if (done.length) {
-      const avg = done.reduce((a, n) => a + tokExam(n).reduce((x, e) => x + tokOf(e), 0), 0) / done.length;
-      body.append(h('p', { class: 'tok-note' }, `Frühere Arbeiten: im Schnitt ${tsd(Math.round(avg))} Tokens je Arbeit (${done.length} ${done.length === 1 ? 'Arbeit' : 'Arbeiten'}).`));
-    }
-    if (once.length) {
-      const s1 = once.reduce((a, e) => a + tokOf(e), 0);
-      body.append(h('p', { class: 'tok-note' }, `Einmalig für den Klassensatz (Erwartungshorizont, Material): ${tsd(s1)} Tokens.`));
-    }
+    const perExam = exams.map((n) => eurSum(tokExam(n))).filter((v) => v > 0);
+    const avg = perExam.length ? perExam.reduce((a, v) => a + v, 0) / perExam.length : 0;
+    const row = (k, v, strong) => h('tr', strong ? { class: 'tok-sum' } : null, h('td', null, k), h('td', null, v));
+    body.append(h('table', { class: 'tok-t tok-eur' }, h('tbody', null,
+      row('Erwartungshorizont und Aufgabenstellung lesen (einmalig)', once.length ? `≈ ${eur(eurSum(once))}` : '–'),
+      row(`Diese Arbeit (Nr. ${S.examNo})`, cur.length ? `≈ ${eur(eurSum(cur))}` : '–'),
+      row(`Im Schnitt je Arbeit (${perExam.length} ${perExam.length === 1 ? 'Arbeit' : 'Arbeiten'})`, perExam.length ? `≈ ${eur(avg)}` : '–'),
+      row('Bisher insgesamt', `≈ ${eur(eurSum(all))}`, true))));
+    body.append(h('p', { class: 'tok-note' }, `Grob nach den Listenpreisen der Claude-API (1 $ ≈ ${USD_EUR.toLocaleString('de-DE')} €); bei „automatisch“ mit Sonnet-Preisen gerechnet.`
+      + (KT.AI.AI.host ? ' Im Claude-Artefakt zahlst du über dein Abo, nicht je Aufruf – die Summe ist nur ein Vergleichswert.' : '')));
+    if (cur.length) { const T = tokTable(cur); body.append(h('details', { class: 'tok-more' }, h('summary', null, 'Tokens dieser Arbeit je Schritt'), h('div', { class: 'tok-wrap' }, T.t),
+      h('p', { class: 'tok-note' }, 'Kostenanteil grob gewichtet: Ausgabe zählt etwa fünffach, Lesen aus dem Zwischenspeicher etwa ein Zehntel.'))); }
     const anyEst = all.some((e) => e.est);
     body.append(h('p', { class: 'tok-note' }, anyEst
       ? 'Im Claude-Artefakt meldet Claude keine Zahlen. Die Werte sind geschätzt: Text etwa 3,5 Zeichen je Token, Fotos nach Bildgröße. Mit eigenem Schlüssel (Webseite) stehen hier die genauen Zahlen des Anbieters.'
       : 'Genaue Zahlen des Anbieters.'));
-    body.append(h('p', { class: 'tok-note' }, 'Kostenanteil grob gewichtet: Ausgabe zählt etwa fünffach, Lesen aus dem Zwischenspeicher etwa ein Zehntel. Gespeichert werden nur diese Zahlen, keine Texte.'));
-    openModal(`Verbrauch · Arbeit ${S.examNo}`, body, [
+    body.append(h('p', { class: 'tok-note' }, 'Gespeichert werden nur diese Zahlen, keine Texte.'));
+    openModal('Bisherige Kosten', body, [
       { label: 'Zähler leeren', cls: 'ghost', onclick: () => { KT.AI.usage.clear(); updTok(); } },
       { label: 'Schließen', cls: 'primary' }
     ], { wide: true });
@@ -6178,6 +6254,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     // Export in den leichten Modi: nur Seiten, keine Bewertung
     $('#exportLight').hidden = !light;
     $('#lblRueck').hidden = light; $('#lblBegr').hidden = light;
+    updExportFazit();
     if (light) $('#begrEd').hidden = true;
     et.hidden = !todo.length;
     et.textContent = todo.length ? `Noch nicht abgehakt: ${todo.join(', ')}. Die Word-Datei lässt sich trotzdem speichern.` : '';
@@ -6231,19 +6308,20 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
 
   /* ---------- Vorgaben für die Word-Datei (bleiben im Browser gespeichert) ---------- */
   const WORD_KEY = 'kt-word-v1';
-  const wordState = () => ({ fotoArt: S.fotoArt, hand: $('#handSel').value, hand2: true, abschrift: $('#optAbschrift').checked, bericht: $('#optBericht').checked, kiNote: $('#optKiNote').checked, scan: $('#optScan').checked });
+  const wordState = () => ({ fotoArt: S.fotoArt, hand: $('#handSel').value, hand2: true, abschrift: $('#optAbschrift').checked, bericht: $('#optBericht').checked, kiNote: $('#optKiNote').checked, scan: $('#optScan').checked, fazit: $('#optFazit').checked });
   function saveWord() { try { localStorage.setItem(WORD_KEY, JSON.stringify(wordState())); } catch (e) { /* egal */ } }
   function applyWord(j) {
     if (!j || typeof j !== 'object') return;
     if (j.fotoArt === 'bild' || j.fotoArt === 'objekte') S.fotoArt = j.fotoArt;
     // Standard ist jetzt Bradley Hand (Pages): ältere gespeicherte Wahl „eingebettet“ einmalig umstellen
     const hd = j.hand === 'embed' && !j.hand2 ? 'bradley' : j.hand;
-    if ([...$('#handSel').options].some((o) => o.value === hd)) $('#handSel').value = hd;
-    for (const [k, id] of [['abschrift', '#optAbschrift'], ['bericht', '#optBericht'], ['kiNote', '#optKiNote'], ['scan', '#optScan']]) if (typeof j[k] === 'boolean') $(id).checked = j[k];
+    if ([...$('#handSel').options].some((o) => o.value === hd)) { $('#handSel').value = hd; if ($('#handSel')._paint) $('#handSel')._paint(); }
+    for (const [k, id] of [['abschrift', '#optAbschrift'], ['bericht', '#optBericht'], ['kiNote', '#optKiNote'], ['scan', '#optScan'], ['fazit', '#optFazit']]) if (typeof j[k] === 'boolean') $(id).checked = j[k];
   }
   function loadWord() { try { applyWord(JSON.parse(localStorage.getItem(WORD_KEY) || 'null')); } catch (e) { /* Vorgabe */ } }
-  for (const id of ['#handSel', '#optAbschrift', '#optBericht', '#optKiNote', '#optScan']) $(id).addEventListener('change', saveWord);
+  for (const id of ['#handSel', '#optAbschrift', '#optBericht', '#optKiNote', '#optScan', '#optFazit']) $(id).addEventListener('change', saveWord);
   loadWord();
+  $('#handPrev').replaceWith(handPreview($('#handSel')));
 
   /* ---------- Sicherung: alle Einstellungen in einer Datei (nie Schülerarbeiten, nie der Schlüssel) ---------- */
   function backupData() {
@@ -6323,7 +6401,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       h('ol', null,
         h('li', null, 'KI verbinden: oben unter „KI-Verbindung“ den Anbieter wählen, den API-Schlüssel einfügen und „Speichern und testen“ antippen. Das ist einmal je Gerät nötig.'),
         h('li', null, 'Einrichten: Fach, Stufe und Anrede wählen, Erwartungshorizont hochladen und auslesen lassen. Das gilt für den ganzen Klassensatz.'),
-        h('li', null, 'Fotos: die Seiten einer Klausur als Fotos oder PDF laden – ohne Namen.'),
+        h('li', null, 'Fotos: die Seiten einer Arbeit als Fotos oder PDF laden – ohne Namen.'),
         h('li', null, 'Abschrift: prüfen und verbessern. Darauf baut die Korrektur auf.'),
         h('li', null, 'Korrektur: jede Markierung prüfen. Antippen wählt aus, Ziehen verschiebt, × entfernt, Doppeltipp ändert den Text.'),
         h('li', null, 'Abschließen in vier Schritten: Hinweise, Bewertung, Rückmeldung, Export. Jeden Schritt abhaken – Bewertung und Note verantwortest du.')),
@@ -6441,7 +6519,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         h('li', null, h('b', null, 'Aufwand'), ': Wie gründlich das Modell nachdenkt. ', h('b', null, 'Standard'), ' (empfohlen) überlässt das dem Modell. ', h('b', null, 'Hoch'), ' prüft am gründlichsten, dauert länger und verbraucht mehr. ', h('b', null, 'Niedrig'), ' ist schnell und sparsam, übersieht aber eher Fehler.'),
         h('li', null, 'Die Wortzuordnung im Foto läuft nie über „Mittel“, weil sie nur Positionen zuordnet.'),
         h('li', null, 'Meine Empfehlung: erst mit Standard arbeiten. Werden Fehler übersehen oder Handschrift falsch gelesen, probeweise „Hoch“ oder Opus. Wird es zu langsam oder das Kontingent knapp, „Mittel“ oder Sonnet.')),
-      note('Das sind Empfehlungen nach der Dokumentation des Anbieters und nach meiner Einschätzung. Ich habe die Stufen nicht an echten Klausuren verglichen. Probiere es an einer Arbeit aus und vergleiche das Ergebnis.'),
+      note('Das sind Empfehlungen nach der Dokumentation des Anbieters und nach meiner Einschätzung. Ich habe die Stufen nicht an echten Arbeiten verglichen. Probiere es an einer Arbeit aus und vergleiche das Ergebnis.'),
       pkMsg));
     paintPick();
 
@@ -6453,10 +6531,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const hand = $('#handSel').cloneNode(true);
     hand.id = 'setHand';
     hand.value = $('#handSel').value;
-    hand.addEventListener('change', () => { $('#handSel').value = hand.value; saveWord(); dirty(); });
+    hand.addEventListener('change', () => { $('#handSel').value = hand.value; $('#handSel').dispatchEvent(new Event('change')); dirty(); });
     const mirror = (id, label) => { const cb = h('input', { type: 'checkbox' }); cb.checked = $(id).checked; cb.addEventListener('change', () => { $(id).checked = cb.checked; saveWord(); dirty(); }); return h('label', { class: 'check' }, cb, ' ' + label); };
     const word = fold('Word-Datei', 'Vorgaben', false,
       h('div', { class: 'row' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Korrektur im Foto'), fa), h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Korrekturschrift'), hand)),
+      handPreview(hand),
       mirror('#optAbschrift', 'Abschrift mit Korrekturrand anhängen'), mirror('#optBericht', 'Berichtigungsauftrag anfügen'), mirror('#optKiNote', 'Transparenzhinweis zur KI (Fußzeile und letzte Seite)'),
       note('Gilt für jede neue Word-Datei und bleibt gespeichert.'));
 
@@ -6490,9 +6569,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   function defaultFbLang() { return S.fach === 'Englisch' && S.stufe && !['5', '6', '7'].includes(S.stufe) ? 'en' : 'de'; }
   const MODUS_HINT = {
-    sprache: 'Korrekturzeichen zur Sprache am Rand\n+ Punktvorschläge zur Darstellungsleistung\nExport: Klausurseiten mit Korrekturzeichen zum Weiterkorrigieren',
-    hinweise: 'Wie „nur Sprache & Darstellung“\n+ Punktvorschlag mit Begründung je Inhaltskriterium, Fazit-Vorschlag und grobe Note – nur am Bildschirm\nExport: Klausurseiten mit Korrekturzeichen zum Weiterkorrigieren',
-    voll: 'Korrekturzeichen zu Sprache und Anmerkungen zum Inhalt am Rand\n+ Vorschlag für Punkte, Note und Rückmeldung\nExport: Klausurseiten mit Bewertung im Erwartungshorizont und Rückmeldung'
+    sprache: 'Korrekturzeichen zur Sprache am Rand\n+ Punktvorschläge zur Darstellungsleistung\nExport: Seiten der Arbeit mit Korrekturzeichen zum Weiterkorrigieren',
+    hinweise: 'Wie „nur Sprache & Darstellung“\n+ Punktvorschlag mit Begründung je Inhaltskriterium, Vorschlag für ein abschließendes Feedback und grobe Note – nur am Bildschirm\nExport: Seiten der Arbeit mit Korrekturzeichen zum Weiterkorrigieren',
+    voll: 'Korrekturzeichen zu Sprache und Anmerkungen zum Inhalt am Rand\n+ Vorschlag für Punkte, Note und Rückmeldung\nExport: Seiten der Arbeit mit Bewertung im Erwartungshorizont und Rückmeldung'
   };
   function renderSettings() {
     seg($('#modusSeg'), S.modus, (v) => {
@@ -6932,8 +7011,100 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     URL.revokeObjectURL(p.url);
     p.url = URL.createObjectURL(p.blob);
     KT.AI.free(c); KT.AI.free(r);
-    p.tr = null; p.text = ''; p.geo = null; p.prev = null;
+    p.tr = null; p.text = ''; p.geo = null; p.prev = null; p.adjBase = null; p.adj = null;
     if (S.corrected) markStale('Die Seiten wurden geändert.');
+  }
+  /* ---------- Bild anpassen: Helligkeit, Kontrast, Schwarz- und Weißpunkt, auf Wunsch wie gescannt ----------
+     Wirkt auf das Foto selbst – also auch auf das Abschreiben durch die KI, die Ansicht und die Word-Datei.
+     Das Ausgangsbild bleibt gemerkt (p.adjBase), bis die Seite zugeschnitten oder gedreht wird: so lässt sich jede
+     Einstellung später wieder ändern oder zurücknehmen. */
+  const ADJ0 = { scan: false, sw: false, hell: 0, kontrast: 0, schwarz: 0, weiss: 255 };
+  const adjIsNone = (a) => !a || (!a.scan && !a.sw && !a.hell && !a.kontrast && !a.schwarz && a.weiss === 255);
+  function adjLUT(a) {
+    const L = new Uint8Array(256), bp = Math.min(a.schwarz, a.weiss - 1), wp = Math.max(a.weiss, bp + 1);
+    const cf = Math.pow(2, a.kontrast / 50), br = a.hell / 100;
+    for (let v = 0; v < 256; v++) {
+      let x = (v - bp) / (wp - bp);
+      x = (x - 0.5) * cf + 0.5 + br;
+      L[v] = Math.round(255 * Math.max(0, Math.min(1, x)));
+    }
+    return L;
+  }
+  function adjApply(c, a) {
+    const ctx = c.getContext('2d'), W = c.width, H = c.height;
+    if (a.scan) KT.LAYOUT.scanLook(ctx, W, H);
+    if (!a.sw && !a.hell && !a.kontrast && !a.schwarz && a.weiss === 255) return c;
+    try {
+      const img = ctx.getImageData(0, 0, W, H), d = img.data, L = adjLUT(a);
+      for (let i = 0; i < d.length; i += 4) {
+        if (a.sw) { const y = L[Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2])]; d[i] = d[i + 1] = d[i + 2] = y; }
+        else { d[i] = L[d[i]]; d[i + 1] = L[d[i + 1]]; d[i + 2] = L[d[i + 2]]; }
+      }
+      ctx.putImageData(img, 0, 0);
+    } catch (e) { /* ohne Bilddaten bleibt das Foto, wie es ist */ }
+    return c;
+  }
+  async function adjustPage(p, a) {
+    if (!p.adjBase) p.adjBase = p.blob;
+    const c = await KT.AI.fileToCanvas(p.adjBase, 6000);
+    if (!adjIsNone(a)) adjApply(c, a);
+    p.blob = adjIsNone(a) ? p.adjBase : await KT.AI.canvasToBlob(c, 0.92);
+    p.adj = adjIsNone(a) ? null : Object.assign({}, a);
+    if (!p.adj) p.adjBase = null;
+    p.thumb = thumbURL(c);
+    URL.revokeObjectURL(p.url);
+    p.url = URL.createObjectURL(p.blob);
+    KT.AI.free(c);
+    // die Abschrift bleibt gültig (derselbe Text); Lage im Foto wird neu ausgemessen
+    p.geo = null; p.prev = null; p.absNum = null;
+    if (S.corrected) markStale('Ein Foto wurde angepasst.');
+  }
+  async function openAdjust(p, i) {
+    const a = Object.assign({}, ADJ0, p.adj || {});
+    let base = null;
+    try { base = await KT.AI.fileToCanvas(p.adjBase || p.blob, 900); } catch (e) { return; }
+    const cv = document.createElement('canvas');
+    cv.className = 'adj-cv'; cv.width = base.width; cv.height = base.height;
+    let raf = 0;
+    const paint = () => {
+      raf = 0;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(base, 0, 0);
+      if (!adjIsNone(a)) adjApply(cv, a);
+    };
+    const later = () => { if (!raf) raf = requestAnimationFrame(paint); };
+    const ctl = {};
+    const slider = (key, label, min, max, fmt) => {
+      const out = h('output', { class: 'adj-v' }, fmt(a[key]));
+      const inp = h('input', { type: 'range', min: String(min), max: String(max), step: '1', value: String(a[key]), 'aria-label': label });
+      inp.addEventListener('input', () => { a[key] = Number(inp.value); if (key === 'schwarz' && a.schwarz > a.weiss - 10) { a.weiss = Math.min(255, a.schwarz + 10); ctl.weiss.set(); } if (key === 'weiss' && a.weiss < a.schwarz + 10) { a.schwarz = Math.max(0, a.weiss - 10); ctl.schwarz.set(); } out.textContent = fmt(a[key]); later(); });
+      ctl[key] = { set: () => { inp.value = String(a[key]); out.textContent = fmt(a[key]); } };
+      return h('label', { class: 'adj-row' }, h('span', { class: 'adj-l' }, label), inp, out);
+    };
+    const pm = (v) => (v > 0 ? '+' : '') + v;
+    const check = (key, label) => {
+      const cb = h('input', { type: 'checkbox' });
+      cb.checked = !!a[key];
+      cb.addEventListener('change', () => { a[key] = cb.checked; later(); });
+      ctl[key] = { set: () => { cb.checked = !!a[key]; } };
+      return h('label', { class: 'check' }, cb, ' ', label);
+    };
+    const body = h('div', { class: 'adj' },
+      h('div', { class: 'adj-stage' }, cv),
+      h('div', { class: 'adj-ctl' },
+        check('scan', 'Wie gescannt (Schatten weg, Papier weiß)'),
+        check('sw', 'Schwarz-weiß'),
+        slider('hell', 'Helligkeit', -50, 50, pm),
+        slider('kontrast', 'Kontrast', -50, 50, pm),
+        slider('schwarz', 'Schwarzpunkt', 0, 200, String),
+        slider('weiss', 'Weißpunkt', 55, 255, String),
+        h('div', { class: 'btns' }, h('button', { class: 'btn small ghost', type: 'button', onclick: () => { Object.assign(a, ADJ0); for (const k of Object.keys(ctl)) ctl[k].set(); later(); } }, 'Zurücksetzen')),
+        h('p', { class: 'note' }, 'Hilft bei dunklen oder blassen Fotos. Die KI liest beim Abschreiben das angepasste Foto. Schwarzpunkt höher: blasse Schrift wird dunkler. Weißpunkt niedriger: graues Papier wird weiß.')));
+    paint();
+    openModal(`Seite ${i + 1} anpassen`, body, [
+      { label: 'Abbrechen', cls: 'ghost', onclick: () => { KT.AI.free(base); } },
+      { label: 'Übernehmen', cls: 'primary', onclick: async () => { KT.AI.free(base); await adjustPage(p, a); renderThumbs(); if (p.tr) renderTranscripts(); } }
+    ], { wide: true });
   }
   /* ---------- Zuschneiden: Tisch, Unterlage, zweites Blatt weg ----------
      Vorschlag aus dem Bild: das helle, ungefärbte Blatt um die Bildmitte. Die Ecken lassen sich von Hand ziehen. */
@@ -6981,7 +7152,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     p.url = URL.createObjectURL(p.blob);
     KT.AI.free(c); KT.AI.free(o);
     // die Abschrift bleibt gültig (derselbe Text); Lage im Foto wird neu ausgemessen
-    p.geo = null; p.prev = null;
+    p.geo = null; p.prev = null; p.absNum = null; p.adjBase = null; p.adj = null;
     if (S.corrected) markStale('Eine Seite wurde zugeschnitten.');
   }
   async function openCrop(p, i) {
@@ -7034,7 +7205,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       h('p', { class: 'note' }, 'Meist nicht nötig: Beim Korrigieren wird das Blatt ohnehin freigestellt, Tisch neben dem Blatt wird weiß. Zuschneiden hilft, wenn im Ergebnis trotzdem Tisch, Unterlage oder ein zweites Blatt zu sehen ist.'));
     openModal(`Seite ${i + 1} zuschneiden`, body, [
       { label: 'Abbrechen', cls: 'ghost' },
-      { label: 'Zuschneiden', cls: 'primary', onclick: async () => { if (isFull(r)) return; await cropPage(p, r); renderThumbs(); } }
+      { label: 'Zuschneiden', cls: 'primary', onclick: async () => { if (isFull(r)) return; await cropPage(p, r); renderThumbs(); if (p.tr) renderTranscripts(); } }
     ], { wide: true });
   }
   function renderThumbs() {
@@ -7048,10 +7219,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       box.append(h('figure', { class: 'thumb' + (p.tr ? ' has-tr' : '') },
         h('img', { src: p.thumb, alt: `Seite ${i + 1} vergrößern`, tabindex: '0', role: 'button', onclick: (e) => openViewer(p, e.currentTarget), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openViewer(p, e.currentTarget); } } }),
         h('figcaption', null, h('strong', null, `Seite ${i + 1}`), p.tr ? h('span', { class: 'tag' }, 'abgeschrieben') : null),
-        h('div', { class: 'thumb-tools' },
+        h('div', { class: 'thumb-tools', role: 'group', 'aria-label': `Foto Seite ${i + 1}` },
           h('button', { class: 'icon-btn', type: 'button', title: 'zuschneiden', 'aria-label': `Seite ${i + 1} zuschneiden`, 'data-crop': String(i), onclick: () => openCrop(p, i) }, ic('zuschneiden')),
           h('button', { class: 'icon-btn', type: 'button', title: 'nach links drehen', 'aria-label': 'nach links drehen', onclick: () => rot(-90) }, ic('drehL')),
           h('button', { class: 'icon-btn', type: 'button', title: 'nach rechts drehen', 'aria-label': 'nach rechts drehen', onclick: () => rot(90) }, ic('drehR')),
+          h('button', { class: 'icon-btn' + (p.adj ? ' on' : ''), type: 'button', title: 'Helligkeit und Kontrast', 'aria-label': `Seite ${i + 1}: Helligkeit und Kontrast anpassen${p.adj ? ' (angepasst)' : ''}`, onclick: () => openAdjust(p, i) }, ic('anpassen'))),
+        h('div', { class: 'thumb-tools', role: 'group', 'aria-label': `Reihenfolge Seite ${i + 1}` },
           h('button', { class: 'icon-btn', type: 'button', title: 'nach vorne', 'aria-label': 'nach vorne', disabled: i === 0, onclick: () => { [S.pages[i - 1], S.pages[i]] = [S.pages[i], S.pages[i - 1]]; if (S.corrected) markStale('Die Seitenreihenfolge wurde geändert.'); renderThumbs(); } }, ic('links')),
           h('button', { class: 'icon-btn', type: 'button', title: 'nach hinten', 'aria-label': 'nach hinten', disabled: i === S.pages.length - 1, onclick: () => { [S.pages[i + 1], S.pages[i]] = [S.pages[i], S.pages[i + 1]]; if (S.corrected) markStale('Die Seitenreihenfolge wurde geändert.'); renderThumbs(); } }, ic('rechts')),
           h('button', { class: 'icon-btn', type: 'button', title: 'entfernen', 'aria-label': 'Seite entfernen', onclick: (e) => {
@@ -7307,7 +7480,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   async function runTranscription(only) {
     const msg = $('#pageMsg');
     if (needStufe(msg)) return;
-    if (!S.pages.length) return say(msg, 'Bitte zuerst Klausurseiten hinzufügen.', 'warn');
+    if (!S.pages.length) return say(msg, 'Bitte zuerst die Seiten der Arbeit hinzufügen.', 'warn');
     if (KT.AI.AI.state !== 'ready') return say(msg, KT.AI.AI.state === 'noimages' ? KT.AI.errText({ code: 'images_unavailable' }) : KT.AI.errText({ code: 'unavailable' }), 'err');
     const check = $('#optCheck').checked;
     const maxC = KT.AI.maxImages();
@@ -7450,7 +7623,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         const ownRow = h('div', { class: 'uq-ownrow', hidden: true }, ownIn, h('button', { class: 'btn small', type: 'button', onclick: () => { const v = ownIn.value.trim(); if (v && choose(v, null)) { ownRow.hidden = true; nextCard(li); } } }, 'Übernehmen'));
         ownIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ownRow.querySelector('button').click(); } });
         li.append(
-          h('div', { class: 'uq-head' }, h('span', { class: 'uq-title' }, 'Unsicher gelesen'), h('button', { class: 'uq-z', type: 'button', title: 'In der Abschrift zeigen', onclick: () => markWord(u.zeile, cur) }, `Z. ${u.zeile}`)),
+          h('div', { class: 'uq-head' }, h('span', { class: 'uq-z' }, `Z. ${u.zeile}`), h('span', { class: 'uq-title' }, `„${u.wort}“`), h('span', { class: 'uq-k' }, 'unsicher gelesen')),
           h('div', { class: 'uq-box', role: 'group', 'aria-label': `Lesarten für Z. ${u.zeile}` }, opt('Gelesen als', u.wort), ...alts.map((a) => opt('Vielleicht', a))),
           h('button', { class: 'uq-own', type: 'button', onclick: () => { ownRow.hidden = false; ownIn.value = cur; ownIn.focus(); ownIn.select(); markWord(u.zeile, cur); } }, 'Eigenes …'),
           ownRow, note);
@@ -7735,17 +7908,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (!H) return;
     const du = S.anrede !== 'Sie';
     box.append(h('p', { class: 'reason warn' }, `Nur zur Orientierung und nur hier am Bildschirm: Die Bewertung triffst ${du ? 'du' : 'Sie'} selbst. Die KI bewertet je nach Modell mal zu milde, mal sehr streng.`));
-    if (H.note || H.fazit) {
-      const copy = h('button', { class: 'linkbtn', type: 'button', onclick: async (e) => {
-        const b = e.currentTarget;
-        let ok = false;
-        try { await navigator.clipboard.writeText(H.fazit); ok = true; } catch (err) { ok = false; }
-        b.textContent = ok ? 'Kopiert' : 'Kopieren hier nicht möglich';
-      } }, 'Fazit kopieren');
-      box.append(h('div', { class: 'hint-sum' },
-        H.note ? h('div', { class: 'hs-note' }, h('span', { class: 'lbl' }, 'Grobe Einschätzung'), h('strong', null, H.note), H.noteGrund ? h('p', null, ...withRefs(H.noteGrund)) : null) : null,
-        H.fazit ? h('div', { class: 'hs-fazit' }, h('span', { class: 'lbl' }, 'Vorschlag für ein Fazit'), h('p', { class: 'fz' }, H.fazit), copy) : null));
-    }
+    if (H.note) box.append(h('div', { class: 'hint-sum' },
+      h('div', { class: 'hs-note' }, h('span', { class: 'lbl' }, 'Grobe Einschätzung'), h('strong', null, H.note), H.noteGrund ? h('p', null, ...withRefs(H.noteGrund)) : null)));
     if (!H.items.length) box.append(h('p', { class: 'mhint' }, 'Der Erwartungshorizont enthält keine Inhaltskriterien – deshalb keine Hinweise je Kriterium.'));
     for (const it of H.items) {
       box.append(h('div', { class: 'hk' },
@@ -7763,6 +7927,31 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const add = H.items.filter((it) => it.zusatz && isFinite(it.pts)).reduce((a, it) => a + it.pts, 0);
       box.append(h('p', { class: 'hk-sum' }, `Summe der Vorschläge Inhalt: ${KT.fmtNum(pts(base) + add)} / ${KT.fmtNum(mx)}` + (darK.length ? ` · mit Darstellung: ${KT.fmtNum(pts(base) + add + dP)} / ${KT.fmtNum(mx + dM)}` : '')));
     }
+    // Abschließendes Feedback: am Ende, nach den Kriterien; hier änderbar, beim Export auf Wunsch in der Word-Datei
+    if (H.fazit !== undefined && (H.fazit || H.fazitKi)) {
+      if (H.fazitKi === undefined) H.fazitKi = H.fazit;
+      const ta = h('textarea', { class: 'fz-ed', rows: '4', 'aria-label': 'Abschließendes Feedback bearbeiten' });
+      ta.value = H.fazit;
+      ta.addEventListener('input', () => { H.fazit = ta.value; updExportFazit(); });
+      const copy = h('button', { class: 'linkbtn', type: 'button', onclick: async (e) => {
+        const b = e.currentTarget;
+        let ok = false;
+        try { await navigator.clipboard.writeText(H.fazit); ok = true; } catch (err) { ok = false; }
+        b.textContent = ok ? 'Kopiert' : 'Kopieren hier nicht möglich';
+      } }, 'Kopieren');
+      const reset = h('button', { class: 'linkbtn', type: 'button', onclick: () => { ta.value = H.fazit = H.fazitKi; updExportFazit(); } }, 'Vorschlag wiederherstellen');
+      box.append(h('div', { class: 'hint-sum hs-end' }, h('div', { class: 'hs-fazit' },
+        h('label', { class: 'lbl', for: 'fzEd' }, 'Vorschlag für ein abschließendes Feedback'), Object.assign(ta, { id: 'fzEd' }),
+        h('p', { class: 'mhint' }, 'Hier änderbar. Beim Export lässt es sich mit in die Word-Datei nehmen.'),
+        h('div', { class: 'fz-btns' }, copy, reset))));
+    }
+    updExportFazit();
+  }
+  // Export in den leichten Modi: abschließendes Feedback nur anbieten, wenn es eins gibt
+  function updExportFazit() {
+    const l = $('#lblFazit');
+    if (!l) return;
+    l.hidden = !(isLight() && S.hints && String(S.hints.fazit || '').trim());
   }
   function densityText(st) {
     const d = KT.errorDensity(st, S.fach, { ohneR: S.lrs });
@@ -8263,8 +8452,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (top < 0 || top > window.innerHeight * 0.6) $('#pager').scrollIntoView({ block: 'start', behavior: smooth() });
     }
   }
+  // Foto und Auswertung nebeneinander (Desktop, iPad quer) – wie .rv im CSS ab 1000 px
+  const sideBySide = () => matchMedia('(min-width: 1000px)').matches;
   function goPage(d) {
     const n = pageCount(), j = (S.pg || 0) + d;
+    if (j >= n && d > 0 && sideBySide()) return;
     if (j >= n && d > 0) { stepTo('punkte'); return; } // nach der letzten Seite: Auswertung bzw. Bewertung
     if (j < 0 || j >= n) return;
     showPage(j, d);
@@ -8284,6 +8476,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     sd.style.left = L + 'px';
     sd.style.width = Math.max(0, R - L) + 'px';
     $('#pgSideL').hidden = i === 0;
+    // breiter Bildschirm: die Auswertung steht ohnehin rechts neben dem Foto – nach der letzten Seite kein Sprung dorthin
+    $('#pgSideR').hidden = i >= n - 1 && sideBySide();
     $('#pgSideR').setAttribute('aria-label', i >= n - 1 ? (S.pass === 'inhalt' ? 'Zur Bewertung' : 'Zur Auswertung') : 'Nächste Seite');
   }
   $('#pgSideL').innerHTML = ICON.chevL || '‹';
@@ -8308,8 +8502,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           im ? h('img', { src: im.src, alt: '' }) : null, h('span', null, String(k + 1)));
       })),
       h('span', { class: 'pg-count', 'aria-live': 'polite' }, `Seite ${i + 1} von ${n}`),
-      last ? h('button', { class: 'btn small pg-end', type: 'button', id: 'pgNext', onclick: () => goPage(1) }, h('span', null, endLabel), ic('rechts'))
-        : h('button', { class: 'pg-btn', type: 'button', id: 'pgNext', 'aria-label': 'Nächste Seite', onclick: () => goPage(1) }, ic('chevR')));
+      last && !sideBySide() ? h('button', { class: 'btn small pg-end', type: 'button', id: 'pgNext', onclick: () => goPage(1) }, h('span', null, endLabel), ic('rechts'))
+        : h('button', { class: 'pg-btn', type: 'button', id: 'pgNext', disabled: last ? '' : null, 'aria-label': 'Nächste Seite', onclick: () => goPage(1) }, ic('chevR')));
   }
   // Wischen (Finger oder Stift): erst ab 10 px und eindeutig waagerecht; senkrecht bleibt normales Scrollen
   {
@@ -9173,6 +9367,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       lines: S.lines, marks: live, pagesOfLines: S.pageLines, grading: light ? null : gradingModel(), ohneBewertung: light,
       feedback: !light && $('#optRueck').checked ? S.feedback : null, anrede: S.anrede, fbLang: S.fbLang, handKey: $('#handSel').value, fontBytes: fontBytes(), photos, transcript,
       gesamtsatz: !light && gesamtsatzOn() ? S.gesamtsatz : '',
+      abschluss: light && !$('#lblFazit').hidden && $('#optFazit').checked ? String(S.hints.fazit || '').trim() : '',
       berichtigung: $('#optBericht').checked ? KT.berichtigung(live, S.lines, S.fach, { anrede: S.anrede, lang: S.fbLang, ohneR: S.lrs }) : [],
       kiNote: $('#optKiNote').checked,
       begruendung: !light && $('#optBegr').checked ? begrList() : []
@@ -9207,7 +9402,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       document.body.append(a);
       a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
-      say(msg, `Erstellt: ${filename} – ` + (KT.AI.AI.host ? 'falls kein Download startet, das Tool auf claude.ai im Browser öffnen.' : 'die Datei liegt bei den Downloads.') + chkNote, chkOk ? 'ok' : 'warn');
+      say(msg, `Erstellt: ${filename} – ` + (KT.AI.AI.host ? 'falls kein Download startet, das Tool auf claude.ai im Browser öffnen.' : 'die Datei liegt im Downloads-Ordner deines Geräts (am iPad: Dateien › Downloads).') + chkNote, chkOk ? 'ok' : 'warn');
       // fertige Word-Datei direkt weitergeben (iPad/Mac: Teilen-Menü mit AirDrop)
       KT.lastDocxName = filename;
       const sh = $('#shareDocx'), f = new File([out.blob], filename, { type: DOCX_MIME });
@@ -9398,8 +9593,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   function nextExam(fresh) {
     const sid0 = S.stapelId;
     const info = fresh === true && sid0 ? ' Die übrigen Arbeiten im Stapel bleiben erhalten.' : '';
-    openModal(fresh === true ? 'Neue Klausur hochladen' : 'Nächste Klausur', h('p', null, (S.exported ? 'Seiten und Korrektur werden geleert. Fach, Stufe und Erwartungshorizont bleiben.' : 'Die Word-Datei ist noch nicht gespeichert. Trotzdem leeren?') + info), [
-      { label: 'Leeren', cls: 'primary', onclick: async () => {
+    const txt = S.exported
+      ? 'Die Word-Datei ist gespeichert, die korrigierte Arbeit bleibt im Korrekturstapel. Hier werden Seiten und Korrektur geleert; Fach, Stufe und Erwartungshorizont bleiben für die nächste Arbeit.'
+      : 'Die Word-Datei ist noch nicht gespeichert. Trotzdem Seiten und Korrektur leeren?';
+    openModal(fresh === true ? 'Neue Arbeit hochladen' : 'Nächste Arbeit korrigieren', h('p', null, txt + info), [
+      { label: S.exported ? (fresh === true ? 'Neue Arbeit beginnen' : 'Nächste Arbeit beginnen') : 'Trotzdem leeren', cls: 'primary', onclick: async () => {
         const sid = S.stapelId;
         if (S.exported && S.pages.length) { await keepCorrected(sid); renderStapel(); } // korrigierte Arbeit bleibt im Korrekturstapel
         clearExam();
@@ -9412,7 +9610,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
 
   /* ---------- Stapel: je Arbeit eine PDF, nacheinander abschreiben und korrigieren (z. B. über Nacht).
-     Fertige Arbeiten liegen in IndexedDB auf diesem Gerät, bis sie mit „Nächste Klausur“ verlassen werden; höchstens 14 Tage. ---------- */
+     Fertige Arbeiten liegen in IndexedDB auf diesem Gerät, bis sie mit „Nächste Arbeit korrigieren“ verlassen werden; höchstens 14 Tage. ---------- */
   const ST_DB = 'kika-stapel', ST_OS = 'arbeiten', ST_TAGE = 14;
   const STAPEL = { list: [], running: false, stop: false, lock: null };
   function stDb() {
@@ -9795,7 +9993,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (!KT.lastDocx) return;
     const name = KT.lastDocxName || 'Korrektur.docx';
     try { await navigator.share({ files: [new File([KT.lastDocx], name, { type: DOCX_MIME })], title: name }); say($('#exportMsg'), `Gesendet: ${name}`, 'ok'); }
-    catch (e) { if (!e || e.name !== 'AbortError') say($('#exportMsg'), 'Teilen ist hier nicht möglich. Die Datei liegt bei den Downloads.', 'warn'); }
+    catch (e) { if (!e || e.name !== 'AbortError') say($('#exportMsg'), 'Teilen ist hier nicht möglich. Die Datei liegt im Downloads-Ordner deines Geräts (am iPad: Dateien › Downloads).', 'warn'); }
   });
   $('#optLrs').addEventListener('change', () => { if (S.corrected) markStale('Der Nachteilsausgleich wurde geändert.'); });
   $('#toFotos').addEventListener('click', () => { if (needStufe($('#setupMsg'))) return; say($('#setupMsg'), ''); showTab('fotos'); });
