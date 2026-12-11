@@ -868,6 +868,12 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
 .stapel li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--line); }
 .stapel .sn { flex: none; width: 2.2em; color: var(--muted); font-variant-numeric: tabular-nums; }
 .stapel .st-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stapel .st-t { margin-left: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stapel .st-ok { flex: none; width: 18px; height: 18px; color: #8FD9B6; }
+.stapel .st-ok .bi { width: 100%; height: 100%; display: block; }
+.stapel .st-ok svg { display: block; width: 100%; height: 100%; stroke-width: 2.6; }
+.stapel li[data-st="korrigiert"] .st-n, .stapel li[data-st="korrigiert"] .sn { color: var(--muted); }
+.stapel li[data-st="korrigiert"] .st-s { color: #8FD9B6; }
 .stapel .st-s { flex: none; font-size: 14px; color: var(--muted); }
 .stapel li[data-st="fertig"] .st-s { color: #8FD9B6; }
 .stapel li[data-st="fehler"] .st-s { color: var(--pink); }
@@ -1043,12 +1049,13 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
     <section class="card" id="secStapel" data-view="stapel" aria-labelledby="hStapel">
       <span id="stapelBox" hidden></span>
       <h2 id="hStapel"><span class="ic" data-ic="stapel"></span><span class="t">Korrekturstapel</span> <span class="count" id="stapelMeta">noch leer</span></h2>
+      <p class="mhint">Alle Arbeiten hier gehören zu einem Klassensatz und werden mit der aktuellen Korrekturvorlage (Erwartungshorizont unter „Einrichten“) korrigiert. Korrigierte Arbeiten bleiben mit Häkchen unten stehen und lassen sich mit „Öffnen“ nachbessern.</p>
       <ul class="stapel" id="stapelList"></ul>
       <div class="actions"><button class="linkbtn" id="stapelClear" type="button">Stapel leeren</button></div>
       <p class="msg" id="stapelMsg" hidden></p>
       <details class="fold" id="stapelNacht">
         <summary>Mehrere Arbeiten (Stapel) über Nacht korrigieren lassen</summary>
-        <p class="mhint">KI-KA verarbeitet die Texte und korrigiert eine Arbeit nach der anderen – im gewählten Umfang. Morgens öffnest du jede Arbeit, prüfst die Vorschläge und korrigierst weiter wie gewohnt. Die Arbeiten verbleiben bis du auf „Nächste Klausur“ drückst auf diesem Gerät (max. 14 Tage).</p>
+        <p class="mhint">KI-KA verarbeitet die Texte und korrigiert eine Arbeit nach der anderen – im gewählten Umfang. Morgens öffnest du jede Arbeit, prüfst die Vorschläge und korrigierst weiter wie gewohnt. Die Arbeiten bleiben 14 Tage auf diesem Gerät; korrigierte stehen mit Häkchen unten in der Liste.</p>
         <p class="mhint">Über Nacht: iPad ans Ladekabel, Safari mit KI-KA offen lassen. KI-KA hält den Bildschirm wach. Wird er doch gesperrt, hält Safari an; Arbeiten, die dabei abbrechen, holst du mit „Fehlerhafte erneut versuchen“ nach.</p>
         <div class="drop" id="stapelDrop">
           <input type="file" id="stapelInput" class="vh" multiple accept="application/pdf,.pdf">
@@ -6087,7 +6094,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const li = $(`#stepNav li[data-tab="${t.id}"]`);
       if (!li) continue;
       const states = t.steps.map((n) => st[n]);
-      const nSt = t.id === 'stapel' ? STAPEL.list.length : 0;
+      const nSt = t.id === 'stapel' ? STAPEL.list.filter((r) => r.status !== 'korrigiert').length : 0;
       const state = t.id === 'stapel' ? (nSt ? 'count' : 'open') : states.every((x) => x === 'done') ? 'done' : states.includes('warn') ? 'warn' : 'open';
       const open = tabOpen(t);
       li.dataset.state = state;
@@ -6098,7 +6105,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const btn = $('button', li);
       btn.disabled = !open;
       if (S.tab === t.id) btn.setAttribute('aria-current', 'step'); else btn.removeAttribute('aria-current');
-      btn.setAttribute('aria-label', `${t.label}${state === 'done' ? ' – erledigt' : state === 'warn' ? ' – Notenschlüssel fehlt' : state === 'count' ? ` – ${nSt} Arbeit${nSt === 1 ? '' : 'en'}` : ''}`);
+      btn.setAttribute('aria-label', `${t.label}${state === 'done' ? ' – erledigt' : state === 'warn' ? ' – Notenschlüssel fehlt' : state === 'count' ? ` – ${nSt} offene Arbeit${nSt === 1 ? '' : 'en'}` : ''}`);
     }
     // Kopfzeile: woran gerade gearbeitet wird
     const ctx = $('#ctxLine'), E = S.ewh;
@@ -9218,7 +9225,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   function stapelBack() { const b = $('#backStapelBtn'); if (b) b.hidden = !S.stapelId; }
   async function backToStapel() {
     const cur = S.stapelId && STAPEL.list.find((x) => x.id === S.stapelId);
-    if (cur) { cur.snap = snapshot(); cur.status = 'offen'; try { await stPut(cur); } catch (e) { /* egal */ } }
+    if (cur) { cur.snap = snapshot(); cur.te = Date.now(); cur.status = S.exported ? 'korrigiert' : 'offen'; try { await stPut(cur); } catch (e) { /* egal */ } }
     renderStapel();
     showTab('stapel');
   }
@@ -9379,8 +9386,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const sid0 = S.stapelId;
     const info = fresh === true && sid0 ? ' Die übrigen Arbeiten im Stapel bleiben erhalten.' : '';
     openModal(fresh === true ? 'Neue Klausur hochladen' : 'Nächste Klausur', h('p', null, (S.exported ? 'Seiten und Korrektur werden geleert. Fach, Stufe und Erwartungshorizont bleiben.' : 'Die Word-Datei ist noch nicht gespeichert. Trotzdem leeren?') + info), [
-      { label: 'Leeren', cls: 'primary', onclick: () => {
+      { label: 'Leeren', cls: 'primary', onclick: async () => {
         const sid = S.stapelId;
+        if (S.exported && S.pages.length) { await keepCorrected(sid); renderStapel(); } // korrigierte Arbeit bleibt im Korrekturstapel
         clearExam();
         if (sid) { stapelDone(sid, fresh !== true); return; }
         S.examNo += 1; S.exported = false;
@@ -9454,25 +9462,30 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     } else showTab(S.pages.some((p) => p.tr) ? 'abschrift' : 'fotos');
     updateNav();
   }
-  const ST_TXT = { wartet: 'wartet', 'läuft': 'läuft', fertig: 'fertig', fehler: 'Fehler', offen: 'geöffnet' };
+  const ST_TXT = { wartet: 'wartet', 'läuft': 'läuft', fertig: 'bereit', fehler: 'Fehler', offen: 'geöffnet', korrigiert: 'korrigiert' };
+  // „heute 14:32“, „gestern 9:05“, sonst „9.12. 14:32“
+  const stWhen = (ts) => { if (!ts) return ''; const d = new Date(ts), now = new Date(), hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); const diff = Math.round((day(now) - day(d)) / 864e5); return diff === 0 ? `heute ${hm}` : diff === 1 ? `gestern ${hm}` : `${d.getDate()}.${d.getMonth() + 1}. ${hm}`; };
   function renderStapel() {
     stapelBack();
     const ul = $('#stapelList');
     if (!ul) return;
     ul.innerHTML = '';
     const L = STAPEL.list;
-    for (const r of L) {
-      const ready = r.status === 'fertig' || r.status === 'offen';
+    // offene oben, korrigierte unten
+    const shown = L.filter((r) => r.status !== 'korrigiert').concat(L.filter((r) => r.status === 'korrigiert'));
+    for (const r of shown) {
+      const ready = r.status === 'fertig' || r.status === 'offen' || r.status === 'korrigiert';
       ul.append(h('li', { 'data-st': r.status, class: S.stapelId === r.id ? 'cur' : null },
         h('span', { class: 'sn' }, String(r.examNo)),
-        h('span', { class: 'st-n', title: r.name }, r.name),
+        h('span', { class: 'st-ok', 'aria-label': r.status === 'korrigiert' ? 'korrigiert' : null }, r.status === 'korrigiert' ? ic('check') : null),
+        h('span', { class: 'st-n', title: r.name }, r.name, h('span', { class: 'st-t' }, stWhen(r.te || r.t))),
         h('span', { class: 'st-s' }, r.status === 'läuft' && r.step ? r.step : r.status === 'fehler' && r.err ? `Fehler: ${r.err}` : ST_TXT[r.status] || r.status),
         ready && S.stapelId !== r.id ? h('button', { class: 'btn small', type: 'button', disabled: STAPEL.running, onclick: () => stapelOpen(r) }, 'Öffnen') : null,
         !STAPEL.running && S.stapelId !== r.id ? h('button', { class: 'btn small ghost', type: 'button', 'aria-label': `${r.name} entfernen`, onclick: () => stapelRemove(r) }, '×') : null));
     }
     const n = (st) => L.filter((r) => r.status === st).length;
-    const done = n('fertig') + n('offen');
-    $('#stapelMeta').textContent = L.length ? `${done} von ${L.length} fertig${n('fehler') ? ` · ${n('fehler')} Fehler` : ''}` : 'noch leer';
+    const done = n('fertig') + n('offen'), korr = n('korrigiert'), act = L.length - korr;
+    $('#stapelMeta').textContent = L.length ? [act ? `${done} von ${act} bereit` : '', korr ? `${korr} korrigiert` : '', n('fehler') ? `${n('fehler')} Fehler` : ''].filter(Boolean).join(' · ') : 'noch leer';
     const todo = n('wartet') + n('fehler');
     $('#stapelRun').hidden = STAPEL.running;
     $('#stapelRun').disabled = !todo;
@@ -9529,7 +9542,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (needStufe(msg)) return;
     if (KT.AI.AI.state !== 'ready') return say(msg, KT.AI.AI.state === 'noimages' ? KT.AI.errText({ code: 'images_unavailable' }) : KT.AI.errText({ code: 'unavailable' }), 'err');
     if ((S.pages.length || S.corrected) && !S.exported && !S.stapelId && !(await askYes('Stapel starten', 'Die Arbeit, die gerade offen ist, wird dafür geleert. Trotzdem starten?', 'Starten'))) return;
-    if (S.stapelId) { const cur = STAPEL.list.find((x) => x.id === S.stapelId); if (cur) { cur.snap = snapshot(); cur.status = 'fertig'; try { await stPut(cur); } catch (e) { /* egal */ } } }
+    if (S.stapelId) { const cur = STAPEL.list.find((x) => x.id === S.stapelId); if (cur) { cur.snap = snapshot(); cur.te = Date.now(); cur.status = S.exported ? 'korrigiert' : 'fertig'; try { await stPut(cur); } catch (e) { /* egal */ } } }
     STAPEL.running = true; STAPEL.stop = false;
     await wake(true);
     renderStapel();
@@ -9551,7 +9564,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           r.step = 'Korrektur'; renderStapel();
           await RUN.corr();
           if (!S.corrected || S.stale) throw new Error($('#corrMsg').textContent || 'Korrektur fehlgeschlagen');
-          r.snap = snapshot(); r.status = 'fertig'; r.file = null;
+          r.snap = snapshot(); r.status = 'fertig'; r.file = null; r.te = Date.now();
         } catch (e) { r.status = 'fehler'; r.err = String((e && e.message) || e).slice(0, 140); }
         r.step = '';
         try { await stPut(r); } catch (e) { if (r.status === 'fertig') { r.status = 'fehler'; r.err = 'Speicher voll'; } }
@@ -9572,7 +9585,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   async function stapelOpen(r) {
     if (STAPEL.running || !r.snap) return;
-    if (S.stapelId) { const cur = STAPEL.list.find((x) => x.id === S.stapelId); if (cur) { cur.snap = snapshot(); cur.status = 'offen'; try { await stPut(cur); } catch (e) { /* egal */ } } }
+    if (S.stapelId) { const cur = STAPEL.list.find((x) => x.id === S.stapelId); if (cur) { cur.snap = snapshot(); cur.te = Date.now(); cur.status = S.exported ? 'korrigiert' : 'offen'; try { await stPut(cur); } catch (e) { /* egal */ } } }
     else if ((S.pages.length || S.corrected) && !S.exported && !(await askYes('Arbeit öffnen', 'Die Arbeit, die gerade offen ist, wird geleert. Trotzdem öffnen?', 'Öffnen'))) return;
     restore(r.snap);
     S.stapelId = r.id; r.status = 'offen';
@@ -9580,9 +9593,22 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     renderStapel();
   }
   // nach „Nächste Klausur“: Arbeit aus dem Stapel löschen und die nächste fertige öffnen
+  // korrigierte Arbeit (Word-Datei erstellt) im Korrekturstapel ablegen – mit Häkchen, ganz unten
+  async function keepCorrected(sid) {
+    let r = sid && STAPEL.list.find((x) => x.id === sid);
+    if (!r) {
+      r = { id: 'st' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: `Arbeit ${S.examNo}`, order: Date.now(), t: Date.now(), examNo: S.examNo, file: null };
+      STAPEL.list.push(r);
+    }
+    r.snap = snapshot(); r.status = 'korrigiert'; r.te = Date.now(); r.t = Date.now();
+    try { await stPut(r); } catch (e) { /* egal */ }
+  }
   async function stapelDone(id, openNext = true) {
-    STAPEL.list = STAPEL.list.filter((x) => x.id !== id);
-    try { await stDel(id); } catch (e) { /* egal */ }
+    const kept = STAPEL.list.find((x) => x.id === id && x.status === 'korrigiert');
+    if (!kept) {
+      STAPEL.list = STAPEL.list.filter((x) => x.id !== id);
+      try { await stDel(id); } catch (e) { /* egal */ }
+    }
     const nx = openNext ? STAPEL.list.find((x) => x.status === 'fertig' && x.snap) : null;
     if (nx) { await stapelOpen(nx); return; }
     S.examNo = nextFreeNo();
