@@ -151,6 +151,10 @@ input[type="text"], input[type="password"], input[type="number"], input:not([typ
 textarea { resize: vertical; line-height: 1.45; }
 select option { background: var(--card); color: #fff; }
 .check { display: flex; gap: 12px; align-items: center; min-height: 44px; max-width: 70ch; margin-top: 4px; cursor: pointer; }
+.hand-prev { margin: 10px 0 4px; padding: 10px 14px; border-radius: 12px; background: #fff; max-width: 70ch; }
+.hand-sample { display: block; color: #C8102E; font-size: 22px; line-height: 1.35; }
+.hand-miss { display: block; color: #5B6670; font-size: 13px; line-height: 1.35; }
+.hand-miss:empty { display: none; }
 .check-sub { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; margin-top: 2px; }
 /* Auswahlkästchen: Petrol mit weißem Haken */
 input[type="checkbox"] { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; flex: none; margin: 0; border: 1.5px solid rgba(255, 255, 255, .62); border-radius: 8px; background: var(--well) center / 16px 16px no-repeat; cursor: pointer; transition: background-color .12s ease-out, border-color .12s ease-out; }
@@ -1158,6 +1162,7 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
           <div class="seg" id="fotoArtSeg" role="group" aria-labelledby="lblFotoArt"><button data-v="objekte">verschiebbar</button><button data-v="bild">fest im Bild</button></div>
         </div>
       </div>
+      <div id="handPrev"></div>
       <p class="mhint" id="fotoArtHint"></p>
       <label class="check"><input type="checkbox" id="optScan"> Fotos wie gescannt (schwarz-weiß, heller Hintergrund)</label>
       <label class="check"><input type="checkbox" id="optAbschrift" checked> Abschrift mit Korrekturrand anhängen</label>
@@ -1221,7 +1226,7 @@ const SIGNS = {
     { id: 'folgerichtig', g: 'i', pass: 'sign', label: '(✓)', desc: 'weitgehend erfüllt oder folgerichtig', def: true },
     { id: 'ungenau', g: 'i', pass: 'sign', label: '≀', desc: 'ungenau', def: true },
     { id: 'klammern', g: 'i', pass: 'style', label: '[—]', desc: 'Streichung (überflüssiges Wort/Passage)', def: true },
-    { id: 'einfuegen', g: 'i', pass: 'style', label: 'Γ', desc: 'Auslassung', def: true },
+    { id: 'einfuegen', g: 'i', pass: 'style', label: 'V', desc: 'Auslassung (fehlendes Wort klein darüber)', def: true },
     { id: 'Wdh', g: 'i', pass: 'code', label: 'Wdh', desc: 'Wiederholung, wenn vermeidbar', def: true },
     { id: 'unleserlich', g: 'i', pass: 'sign', label: 'unl.', desc: 'unleserlich (in der Abschrift mit [?])', def: true },
     { id: 'gesamtsatz', g: 'i', pass: 'opt', label: '!', desc: 'Gesamtsatz unter dem Text (wichtigster nächster Schritt)', def: true },
@@ -1986,7 +1991,10 @@ function fixText(m, fach) {
 }
 function shortFix(k) { k = String(k || '').trim(); return !!k && k.length <= FIX_MAX_CHARS && k.split(/\s+/).length <= FIX_MAX_WORDS; }
 function fixPlace(m, fach) {
-  if (!m || m.repeat || !showFix(m, fach)) return '';
+  if (!m || m.repeat) return '';
+  // fehlendes Wort: immer klein über dem Einfügezeichen, unabhängig von der Einstellung für Positivkorrekturen
+  if (m.stil === 'einfuegen' && m.kind !== 'inhalt' && String(m.korrektur || '').trim()) return 'text';
+  if (!showFix(m, fach)) return '';
   if (PUNCT_ONLY.test(String(m.korrektur).trim())) return 'text';
   const ort = fixCfg(fach).ort;
   if (ort === 'rand' || ort === 'text') return ort;
@@ -2011,7 +2019,7 @@ function gapPos(L, off) {
   return a;
 }
 function insertText(m, fach) {
-  const sym = signLabel(fach, 'einfuegen') || (fach === 'Englisch' ? '√' : 'Γ');
+  const sym = signLabel(fach, 'einfuegen') || (fach === 'Englisch' ? '√' : 'V');
   if (m.kind === 'inhalt') return sym;
   if (isPunctInsert(m)) { const k = String(m.korrektur || '').trim(); return PUNCT_ONLY.test(k) ? { big: k } : ''; } // auch bei Wiederholung
   return sym + (fixPlace(m, fach) === 'text' ? fixText(m, fach) : '');
@@ -2108,7 +2116,7 @@ function contentSymbol(m, fach) {
   if (m.zeichen === 'unleserlich') return illegibleWord(fach);
   if (m.zeichen === 'remark') return (m.kuerzel || 'Inh') + (m.polar || '+');
   if (m.zeichen === 'streichen') return signLabel(fach, 'klammern') || '[—]';
-  if (m.zeichen === 'fehlt') return signLabel(fach, 'einfuegen') || 'Γ';
+  if (m.zeichen === 'fehlt') return signLabel(fach, 'einfuegen') || 'V';
   const d = signDef(fach, m.zeichen) || signDef('Deutsch', m.zeichen);
   return d ? d.label : '✓';
 }
@@ -2123,7 +2131,7 @@ function languageLabel(m, fach, opt) {
   let c = m.art;
   if (!c) {
     if (m.stil === 'klammern') c = signLabel(fach, 'klammern') || '[—]';
-    else if (m.stil === 'einfuegen') c = signLabel(fach, 'einfuegen') || 'Γ';
+    else if (m.stil === 'einfuegen') c = signLabel(fach, 'einfuegen') || 'V';
     else c = '?';
   }
   if (m.repeat) return `s. o. (${c})`; // Wiederholungsfehler: nur „s. o.“ und in Klammern das Korrekturzeichen
@@ -2161,7 +2169,7 @@ function applyLabelText(m, text, fach, opt) {
     const syms = [];
     for (const z of ['folgerichtig', 'richtig', 'falsch', 'ungenau']) syms.push([signLabel(fach, z), { zeichen: z, kuerzel: '', polar: '' }]);
     syms.push([signLabel(fach, 'klammern') || '[—]', { zeichen: 'streichen', kuerzel: '', polar: '' }]);
-    syms.push([signLabel(fach, 'einfuegen') || 'Γ', { zeichen: 'fehlt', kuerzel: '', polar: '' }]);
+    syms.push([signLabel(fach, 'einfuegen') || 'V', { zeichen: 'fehlt', kuerzel: '', polar: '' }]);
     syms.push([illegibleWord(fach), { zeichen: 'unleserlich', kuerzel: '', polar: '' }]);
     for (const d of signList(fach).filter((x) => x.pass === 'remark')) for (const pl of ['+', '–']) syms.push([d.id + pl, { zeichen: 'remark', kuerzel: d.id, polar: pl }]);
     const norm = t.replace(/^([A-Za-z]{2,3})\s*-(?=\s|$)/, '$1–');
@@ -2421,8 +2429,9 @@ Object.assign(KT, {
         runs += run(p.text, { font: hf, sz: 27 * k, color: RED, noProof: true });
       } else if (p.kind === 'insBig') {
         runs += run(p.text, { font: hf, sz: 32 * k, color: RED, b: true, noProof: true });
-      } else if (p.kind === 'ins') {
-        runs += run(p.text, { font: hf, sz: 26 * k, color: RED, noProof: true });
+      } else if (p.kind === 'ins') { // Einfügezeichen, das fehlende Wort klein und hochgestellt daneben
+        runs += run(p.text.slice(0, 1), { font: hf, sz: 26 * k, color: RED, noProof: true });
+        if (p.text.length > 1) runs += run(p.text.slice(1), { font: hf, sz: 23 * k, color: RED, pos: 9, noProof: true });
       } else if (p.kind === 'arrow' || p.kind === 'arrowT') {
         runs += run(p.text, { font: hf, sz: 24 * k, color: RED, pos: 6, noProof: true });
       } else if (p.kind === 'arc') {
@@ -5252,10 +5261,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       ctx.stroke();
       ops.push({ t: 'poly', pts: wpts, lw: ctx.lineWidth, id: tag && tag.id, part: 'u', name: 'Wellenlinie' });
     };
-    const above = (id, str, xc, G, m) => { // Korrektur über dem Wort, nur wenn Platz ist (oder von Hand dorthin gesetzt)
+    const above = (id, str, xc, G, m, force) => { // Korrektur über dem Wort, nur wenn Platz ist (oder von Hand dorthin gesetzt; fehlendes Wort: immer)
       const fs = FIX_F * p, w = measure(str, fs), o = KT.adjOf(m, 'fix');
       let at = roomAbove(str, xc, G);
-      if (!at && o.set) at = { x0: xc - w / 2, y: topY(G, xc) - 0.05 * p };
+      if (!at && (o.set || force)) at = { x0: xc - w / 2, y: topY(G, xc) - 0.05 * p };
       if (at) { const ax = at.x0 + o.dx, ay = at.y + o.dy; text(str, ax, ay, fs, 'left', G, { id, part: 'fix' }); box(id, ax, ay - 0.38 * p, ax + w, ay + 0.08 * p, 'fix', { t: str }); return true; }
       stats.fixesSkipped++;
       return false;
@@ -5383,7 +5392,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           if (typeof t === 'object') text(t.big, x, by + 0.08 * p, 0.95 * p, 'left', G, tI);
           else if (t) {
             text(t.slice(0, 1), x, by + 0.04 * p, 0.75 * p, 'center', G, tI);
-            if (t.length > 1) above(m.id, t.slice(1), x - oI.dx, G, m);
+            if (t.length > 1) above(m.id, t.slice(1), x - oI.dx, G, m, true);
           }
           if (t) box(m.id, x - 0.2 * p, by - 0.6 * p, x + 0.2 * p, by + 0.2 * p, 'ins');
         }
@@ -5806,6 +5815,35 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       document.fonts.add(ff);
     } catch (e) { /* Vorschau nutzt dann eine Ersatzschrift */ }
   })();
+  /* Vorschau der Korrekturschrift: ein Beispiel in Rot in der gewählten Schrift. Bradley Hand gibt es nur auf Mac/iPad,
+     Segoe Print nur unter Windows – fehlt die Schrift auf diesem Gerät, steht das dabei (Word nimmt dann eine Ersatzschrift). */
+  const HAND_CSS = { bradley: '"Bradley Hand"', embed: '"Korrektur Hand"', segoe: '"Segoe Print"' };
+  function fontHere(css) {
+    try {
+      const c = document.createElement('canvas').getContext('2d'), t = 'Rechtschreibung 0123';
+      c.font = '40px monospace'; const a = c.measureText(t).width;
+      c.font = `40px ${css}, monospace`; const b = c.measureText(t).width;
+      c.font = '40px serif'; const a2 = c.measureText(t).width;
+      c.font = `40px ${css}, serif`; const b2 = c.measureText(t).width;
+      return a !== b || a2 !== b2;
+    } catch (e) { return true; }
+  }
+  function handPreview(sel) {
+    const sample = h('span', { class: 'hand-sample' }), miss = h('span', { class: 'hand-miss' });
+    const box = h('div', { class: 'hand-prev', 'aria-live': 'polite' }, sample, miss);
+    const paint = () => {
+      const css = HAND_CSS[sel.value] || HAND_CSS.embed;
+      sample.style.fontFamily = `${css}, cursive`;
+      sample.textContent = 'R (Rechtschreibung)  ·  V schon  ·  gut gelungen!';
+      const ok = sel.value === 'embed' || fontHere(css);
+      miss.textContent = ok ? '' : 'Diese Schrift gibt es auf diesem Gerät nicht – die Vorschau zeigt eine Ersatzschrift. Im Word-Dokument erscheint sie erst auf einem Gerät, das sie hat.';
+    };
+    sel.addEventListener('change', paint);
+    sel._paint = paint;
+    paint();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
+    return box;
+  }
   function thumbURL(c, side = 360) { return KT.AI.scaled(c, side).toDataURL('image/jpeg', 0.8); }
   function defaultTitle() { return isSek1(S.stufe) ? 'Klassenarbeit' : 'Klausur'; }
 
@@ -6264,12 +6302,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (j.fotoArt === 'bild' || j.fotoArt === 'objekte') S.fotoArt = j.fotoArt;
     // Standard ist jetzt Bradley Hand (Pages): ältere gespeicherte Wahl „eingebettet“ einmalig umstellen
     const hd = j.hand === 'embed' && !j.hand2 ? 'bradley' : j.hand;
-    if ([...$('#handSel').options].some((o) => o.value === hd)) $('#handSel').value = hd;
+    if ([...$('#handSel').options].some((o) => o.value === hd)) { $('#handSel').value = hd; if ($('#handSel')._paint) $('#handSel')._paint(); }
     for (const [k, id] of [['abschrift', '#optAbschrift'], ['bericht', '#optBericht'], ['kiNote', '#optKiNote'], ['scan', '#optScan'], ['fazit', '#optFazit']]) if (typeof j[k] === 'boolean') $(id).checked = j[k];
   }
   function loadWord() { try { applyWord(JSON.parse(localStorage.getItem(WORD_KEY) || 'null')); } catch (e) { /* Vorgabe */ } }
   for (const id of ['#handSel', '#optAbschrift', '#optBericht', '#optKiNote', '#optScan', '#optFazit']) $(id).addEventListener('change', saveWord);
   loadWord();
+  $('#handPrev').replaceWith(handPreview($('#handSel')));
 
   /* ---------- Sicherung: alle Einstellungen in einer Datei (nie Schülerarbeiten, nie der Schlüssel) ---------- */
   function backupData() {
@@ -6479,10 +6518,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const hand = $('#handSel').cloneNode(true);
     hand.id = 'setHand';
     hand.value = $('#handSel').value;
-    hand.addEventListener('change', () => { $('#handSel').value = hand.value; saveWord(); dirty(); });
+    hand.addEventListener('change', () => { $('#handSel').value = hand.value; $('#handSel').dispatchEvent(new Event('change')); dirty(); });
     const mirror = (id, label) => { const cb = h('input', { type: 'checkbox' }); cb.checked = $(id).checked; cb.addEventListener('change', () => { $(id).checked = cb.checked; saveWord(); dirty(); }); return h('label', { class: 'check' }, cb, ' ' + label); };
     const word = fold('Word-Datei', 'Vorgaben', false,
       h('div', { class: 'row' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Korrektur im Foto'), fa), h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Korrekturschrift'), hand)),
+      handPreview(hand),
       mirror('#optAbschrift', 'Abschrift mit Korrekturrand anhängen'), mirror('#optBericht', 'Berichtigungsauftrag anfügen'), mirror('#optKiNote', 'Transparenzhinweis zur KI (Fußzeile und letzte Seite)'),
       note('Gilt für jede neue Word-Datei und bleibt gespeichert.'));
 
@@ -9349,7 +9389,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       document.body.append(a);
       a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
-      say(msg, `Erstellt: ${filename} – ` + (KT.AI.AI.host ? 'falls kein Download startet, das Tool auf claude.ai im Browser öffnen.' : 'die Datei liegt im Download-Ordner (am iPad: Dateien › Downloads).') + chkNote, chkOk ? 'ok' : 'warn');
+      say(msg, `Erstellt: ${filename} – ` + (KT.AI.AI.host ? 'falls kein Download startet, das Tool auf claude.ai im Browser öffnen.' : 'die Datei liegt im Downloads-Ordner deines Geräts (am iPad: Dateien › Downloads).') + chkNote, chkOk ? 'ok' : 'warn');
       // fertige Word-Datei direkt weitergeben (iPad/Mac: Teilen-Menü mit AirDrop)
       KT.lastDocxName = filename;
       const sh = $('#shareDocx'), f = new File([out.blob], filename, { type: DOCX_MIME });
@@ -9929,7 +9969,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (!KT.lastDocx) return;
     const name = KT.lastDocxName || 'Korrektur.docx';
     try { await navigator.share({ files: [new File([KT.lastDocx], name, { type: DOCX_MIME })], title: name }); say($('#exportMsg'), `Gesendet: ${name}`, 'ok'); }
-    catch (e) { if (!e || e.name !== 'AbortError') say($('#exportMsg'), 'Teilen ist hier nicht möglich. Die Datei liegt im Download-Ordner (am iPad: Dateien › Downloads).', 'warn'); }
+    catch (e) { if (!e || e.name !== 'AbortError') say($('#exportMsg'), 'Teilen ist hier nicht möglich. Die Datei liegt im Downloads-Ordner deines Geräts (am iPad: Dateien › Downloads).', 'warn'); }
   });
   $('#optLrs').addEventListener('change', () => { if (S.corrected) markStale('Der Nachteilsausgleich wurde geändert.'); });
   $('#toFotos').addEventListener('click', () => { if (needStufe($('#setupMsg'))) return; say($('#setupMsg'), ''); showTab('fotos'); });
