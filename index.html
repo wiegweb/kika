@@ -2967,7 +2967,11 @@ Object.assign(KT, {
   function pickClean(j) {
     j = j && typeof j === 'object' ? j : {};
     const m = String(j.modell || 'auto').trim().slice(0, 80);
-    return { modell: /^[A-Za-z0-9._:\/-]+$/.test(m) ? m : 'auto', aufwand: EFFORTS.includes(j.aufwand) ? j.aufwand : 'auto' };
+    const levels = {};
+    for (const id of [...Object.values(MODELS), SOL, ASTRA, 'gpt-6.3-astra', LUNA]) {
+      if (EFFORTS.includes(j.levels?.[id])) levels[id] = j.levels[id];
+    }
+    return { levels, modell: /^[A-Za-z0-9._:\/-]+$/.test(m) ? m : 'auto', aufwand: EFFORTS.includes(j.aufwand) ? j.aufwand : 'auto' };
   }
   AI.pick = { modell: 'auto', aufwand: 'auto' };
   function pickLoad() { try { AI.pick = pickClean(JSON.parse(localStorage.getItem(PICK_KEY) || 'null')); } catch (e) { AI.pick = pickClean(null); } return AI.pick; }
@@ -3012,20 +3016,27 @@ Object.assign(KT, {
     throw { code: 'invalid_json', message: 'Antwort war kein vollständiges JSON', text: t };
   }
   // eine Anfrage mit laufender Antwort (Server-Sent Events); liefert den ganzen Text
-  // Nur bekannte Modellpaare beim eingestellten Anbieter nutzen.
-  const SOL = 'gpt-6.2-sol', ASTRA = 'gpt-6.2-astra';
+  // Die Modellfamilie bleibt beim gewählten Anbieter. Freie Endpunkte sind ausgenommen.
+  const SOL = 'gpt-6.2-sol', ASTRA = 'gpt-6.2-astra', LUNA = 'gpt-6-luna';
+  function family(vendor, m) {
+    if (vendor === 'anthropic' && [MODELS.sonnet, MODELS.opus].includes(m))
+      return [MODELS.haiku, MODELS.sonnet, MODELS.opus];
+    if (vendor === 'openai' && [SOL, ASTRA, 'gpt-6.3-astra'].includes(m))
+      return [LUNA, SOL, m === 'gpt-6.3-astra' ? m : ASTRA];
+    return null;
+  }
   function route(o) {
     const m = AI.model || '', plus = KT.S.depth === 'intensiv';
-    const claude = AI.vendor === 'anthropic' && [MODELS.sonnet, MODELS.opus].includes(m);
-    const open = AI.vendor === 'openai' && [SOL, ASTRA, 'gpt-6.3-astra'].includes(m);
-    if (!claude && !open) return {model:m, effort:effortFor(o.effortCap)};
+    const models = family(AI.vendor, m);
+    if (!models) return {model:m, effort:effortFor(o.effortCap)};
+    const [small, normal, expert] = models;
     const grade = ['Inhalt','Einschätzung'].includes(o.step);
-    const photo = ['Abschrift','Gegenlesen','Wörter im Foto finden'].includes(o.step);
-    const easy = o.step === 'Material lesen';
-    const strong = grade || o.hard || (plus && !easy);
-    const model = claude ? (strong ? MODELS.opus : MODELS.sonnet)
-      : (strong ? (m === 'gpt-6.3-astra' ? m : ASTRA) : SOL);
-    const effort = strong ? 'high' : easy ? 'low' : photo ? 'medium' : (effortFor() || 'medium');
+    const material = o.step === 'Material lesen';
+    const expertStep = grade || !!o.hard;
+    const model = expertStep ? expert : material && !o.retryMaterial ? small : normal;
+    const auto = expertStep ? 'high' : model === small ? 'low'
+      : plus && ['Abschrift','Gegenlesen','Wörter im Foto finden','Sprache','Erwartungshorizont lesen'].includes(o.step) ? 'high' : 'medium';
+    const effort = AI.pick?.levels?.[model] || auto;
     return {model, effort, managed:true};
   }
   async function complete(c, prompt, o = {}, maxTok = 32000) {
@@ -3214,7 +3225,9 @@ Object.assign(KT, {
     const cp = KT.checkpoint;
     if (!cp || !crypto.subtle) return request(prompt,o);
     const images = await Promise.all((o.images || []).map(async b => digest(await b.arrayBuffer())));
-    const key = await digest(new TextEncoder().encode(JSON.stringify([KT.VERSION, AI.vendor, AI.pick, route(o), o.step, prompt, images])));
+    // Gleiches Speicherformat wie 10.0. Nur die tatsächlich verwendete Modellwahl soll einen neuen Aufruf auslösen.
+    const checkpointVersion = '10.0';
+    const key = await digest(new TextEncoder().encode(JSON.stringify([checkpointVersion, AI.vendor, {modell:AI.pick.modell,aufwand:AI.pick.aufwand}, route(o), o.step, prompt, images])));
     if (cp.data[key]) return validate(structuredClone(cp.data[key]),o.step);
     const result = await request(prompt,o);
     cp.data[key] = structuredClone(result);
@@ -3868,7 +3881,7 @@ Gib NUR JSON zurück:
 Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
 
-  KT.AI = { AI, route, init, json, usage: usageApi, pickLoad, pickSet, pickClean, effortFor, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfEachPage, pdfToText, pEWH, pAbschrift, pGegenlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial };
+  KT.AI = { AI, route, family, init, json, usage: usageApi, pickLoad, pickSet, pickClean, effortFor, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfEachPage, pdfToText, pEWH, pAbschrift, pGegenlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial };
 })();
 
 </script>
@@ -5682,7 +5695,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.0';
+  KT.VERSION = '10.1';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -5962,7 +5975,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   /* Grobe Kosten in Euro nach den Listenpreisen der API (US-Dollar je Million Tokens, Stand Ende 2026).
      Unbekanntes Modell oder „automatisch“: Sonnet-Preise. Im Claude-Artefakt zahlt man über das Abo – dann ist das nur ein Vergleichswert. */
   const USD_EUR = 0.9;
-  const PRICE = { 'gpt-6.2-sol':[2,10,0.1], 'gpt-6.2-astra':[8,40,0.4], 'gpt-6.3-astra':[8,40,0.4], opus: [4, 20, 0.2], sonnet: [2, 10, 0.1], haiku: [0.1, 0.5, 0.01], fable: [8, 40, 0.2] };
+  const PRICE = { 'gpt-6-luna':[0.1,0.5,0.01], 'gpt-6.2-sol':[2,10,0.1], 'gpt-6.2-astra':[8,40,0.4], 'gpt-6.3-astra':[8,40,0.4], opus: [4, 20, 0.2], sonnet: [2, 10, 0.1], haiku: [0.1, 0.5, 0.01], fable: [8, 40, 0.2] };
   const priceOf = (m) => { m = String(m || '').toLowerCase(); for (const k of Object.keys(PRICE)) if (m.includes(k)) return PRICE[k]; return PRICE.sonnet; };
   const eurOf = (e) => { const [pi, po, pr] = (/haiku-5-5/.test(e.model) && e.in+e.cw+e.cr > 100000 ? [0.5,2.5,0.05] : priceOf(e.model)); return (USD_EUR * ((e.in || 0) * pi + 1.25 * (e.cw || 0) * pi + (e.cr || 0) * pr + (e.out || 0) * po)) / 1e6; };
   const eurSum = (L) => L.reduce((a, e) => a + eurOf(e), 0);
@@ -6016,7 +6029,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       row(`Diese Arbeit (Nr. ${S.examNo})`, cur.length ? `≈ ${eur(eurSum(cur))}` : '–'),
       row(`Im Schnitt je Arbeit (${perExam.length} ${perExam.length === 1 ? 'Arbeit' : 'Arbeiten'})`, perExam.length ? `≈ ${eur(avg)}` : '–'),
       row('Bisher insgesamt', `≈ ${eur(eurSum(all))}`, true))));
-    body.append(h('p', { class: 'tok-note' }, 'Schätzung zu Standardtarifen für Claude 5.5 und GPT-6.2 Sol/Astra bzw. 6.3 Astra (1 $ ≈ 0,90 €). Unbekannte Modelle werden näherungsweise wie Sonnet berechnet. Frühere Sitzungen ohne eindeutige ID sind nach Nummer gruppiert.'
+    body.append(h('p', { class: 'tok-note' }, 'Schätzung zu Standardtarifen für Claude 5.5, GPT-6 Luna und GPT-6.2 Sol/Astra bzw. 6.3 Astra (1 $ ≈ 0,90 €). Unbekannte Modelle werden näherungsweise wie Sonnet berechnet. Frühere Sitzungen ohne eindeutige ID sind nach Nummer gruppiert.'
       + (KT.AI.AI.host ? ' Im Claude-Artefakt zahlst du über dein Abo, nicht je Aufruf – die Summe ist nur ein Vergleichswert.' : '')));
     if (cur.length) { const T = tokTable(cur); body.append(h('details', { class: 'tok-more' }, h('summary', null, 'Tokens dieser Arbeit je Schritt'), h('div', { class: 'tok-wrap' }, T.t),
       h('p', { class: 'tok-note' }, 'Anteile nach geschätzten Kosten, einschließlich Cache.'))); }
@@ -6548,6 +6561,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         const ids = await KT.AI.listModels(v);
         modelList.replaceChildren(...ids.map((id) => h('option', { value: id })));
         if (!modelIn.value.trim() && ids.length) modelIn.value = (art === 'anthropic' && ids.find((id) => /sonnet/i.test(id))) || (art === 'anthropic' ? ids[0] : '');
+        paintPick?.();
         say(kiMsg, ids.length ? `${ids.length} Modelle gefunden. Ins Feld „Modell“ tippen und eines wählen – es muss Bilder lesen können.` : 'Der Anbieter hat keine Modelle gemeldet. Bitte den Modellnamen von Hand eintragen.', ids.length ? 'ok' : 'warn');
       } catch (e) { say(kiMsg, KT.AI.errText(e).replace(' Bitte „Erneut versuchen“.', ''), 'err'); }
     };
@@ -6584,7 +6598,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const kiNotes = h('ul', { class: 'note' },
       h('li', null, 'Der Schlüssel liegt nur im Browser dieses Geräts. Wer das entsperrte Gerät nutzt, kann ihn auslesen. Er steht in keiner Sicherungsdatei.'),
       h('li', null, 'Fotos und Texte gehen direkt von diesem Gerät an den gewählten Anbieter. Ob er an deiner Schule genutzt werden darf, klärst du am besten mit der Schulleitung.'),
-      h('li', null, 'Für die Profile bei Claude Sonnet oder Opus 5.5 wählen, bei OpenAI gpt-6.2-sol oder gpt-6.2-astra. Die Bewertung nutzt immer das größere Modell des Paares. Der Verbindungstest prüft nur das eingegebene Modell.'));
+      h('li', null, 'Der Verbindungstest prüft das eingetragene Modell. Die automatische Auswahl braucht auch Zugriff auf die übrigen Modelle. Bei Problemen mit dem Material wechselt „Erneut versuchen“ zu Sonnet bzw. Sol.'));
     const ki = fold('KI-Verbindung', A.mode === 'artefakt' ? 'über Claude' : A.mode === 'schluessel' ? 'eigener Schlüssel' : 'nicht verbunden', openKi || A.host || A.state === 'none',
       state,
       A.host ? note('Hier im Claude-Artefakt läuft die KI über deinen Claude-Zugang. Liegt KI-KA später als eigene Webseite vor (z. B. bei GitHub), braucht es einen eigenen API-Schlüssel. Die Felder dafür sind schon da und werden dort freigeschaltet – ein Artefakt darf keine fremden Server ansprechen.') : null,
@@ -6593,7 +6607,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
 
     /* Modell und Aufwand */
     const MD = KT.AI.MODELS;
-    let pick = Object.assign({}, KT.AI.pickLoad());
+    let pick = KT.AI.pickClean(KT.AI.pickLoad());
     const pkMsg = h('p', { class: 'msg', id: 'setPickMsg', hidden: true, role: 'status' });
     const mSeg = h('div', { class: 'seg wrap', id: 'setModelSeg', role: 'group', 'aria-label': 'Modell' },
       ...(A.host
@@ -6603,10 +6617,33 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       h('button', { 'data-v': 'auto' }, 'Standard'), h('button', { 'data-v': 'low' }, 'Niedrig'), h('button', { 'data-v': 'medium' }, 'Mittel'), h('button', { 'data-v': 'high' }, 'Hoch'));
     const effField = h('div', { class: 'field', id: 'setEffortField' }, h('span', { class: 'lbl' }, 'Aufwand'), eSeg);
     const pickMeta = h('span', { class: 'meta' }, '');
-    const NAME = (m) => (m === MD.sonnet ? 'Sonnet' : m === MD.opus ? 'Opus' : m === MD.haiku ? 'Haiku' : m === 'auto' ? 'Standard' : m);
+    const NAME = m => ({[MD.sonnet]:'Sonnet', [MD.opus]:'Opus', [MD.haiku]:'Haiku', 'gpt-6-luna':'GPT-6 Luna', 'gpt-6.2-sol':'GPT-6.2 Sol','gpt-6.2-astra':'GPT-6.2 Astra','gpt-6.3-astra':'GPT-6.3 Astra',auto:'Standard'})[m] || m;
     const EN = { auto: 'Standard', low: 'Niedrig', medium: 'Mittel', high: 'Hoch' };
+    const perModel = h('div', {class:'field', id:'modelEfforts'});
+    function drawEfforts(models) {
+      perModel.hidden = !models;
+      perModel.replaceChildren();
+      if (!models) return;
+      const tasks = ['Druckmaterial','Abschrift, Wortpositionen und Sprache','Schwierige Stellen und Bewertung'];
+      models.forEach((id, i) => {
+        const bar = h('div', {class:'seg wrap', role:'group', 'aria-label':'Aufwand '+NAME(id)},
+          ...Object.keys(EN).map(k => h('button', {'data-v':k}, k === 'auto' ? 'Auto' : EN[k])));
+        const update = () => seg(bar, pick.levels[id] || 'auto', value => {
+          if (value === 'auto') delete pick.levels[id];
+          else pick.levels[id] = value;
+          KT.AI.pickSet(pick);
+          update(); paintDepth();
+          say(pkMsg, NAME(id)+' · '+(value === 'auto' ? 'automatisch' : EN[value])+'. Gilt ab der nächsten Anfrage.', 'ok');
+        });
+        update();
+        perModel.append(h('div',{class:'field'}, h('span',{class:'lbl'}, NAME(id)), h('span',{class:'muted small'}, tasks[i]), bar));
+      });
+    }
     paintPick = () => {
-      const eff = !A.host && art === 'openai' && !/^gpt-6\.[23]-(sol|astra)$/.test(modelIn.value.trim());
+      const base = baseIn.value.trim().replace(/\/+$/, '');
+      const models = !A.host && (art !== 'openai' || !base || base === KT.AI.OPENAI) && KT.AI.family(art, modelIn.value.trim());
+      const eff = !!models || (!A.host && art === 'openai');
+      drawEfforts(models);
       effField.hidden = eff;
       if (A.host) seg(mSeg, pick.modell, (v) => { pick.modell = v; KT.AI.pickSet(pick); paintPick(); say(pkMsg, 'Gespeichert. Gilt ab der nächsten Anfrage.', 'ok'); });
       else {
@@ -6614,20 +6651,21 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         seg(mSeg, modelIn.value.trim(), (v) => { modelIn.value = v; paintPick(); say(pkMsg, 'Modell eingetragen. Unter „KI-Verbindung“ noch „Speichern und testen“ antippen, dann gilt es.', 'info'); });
       }
       seg(eSeg, pick.aufwand, (v) => { pick.aufwand = v; KT.AI.pickSet(pick); paintPick(); say(pkMsg, 'Gespeichert. Gilt ab der nächsten Anfrage.', 'ok'); });
-      pickMeta.textContent = (A.host ? NAME(pick.modell) : (modelIn.value.trim() ? NAME(modelIn.value.trim()) : 'kein Modell')) + (eff ? '' : ' · Aufwand ' + EN[pick.aufwand].toLowerCase());
+      pickMeta.textContent = (A.host ? NAME(pick.modell) : (modelIn.value.trim() ? NAME(modelIn.value.trim()) : 'kein Modell')) + (models ? ' · je Modell' : eff ? '' : ' · Aufwand ' + EN[pick.aufwand].toLowerCase());
     };
     modelIn.addEventListener('input', () => paintPick());
+    baseIn.addEventListener('input', () => paintPick());
     const pickFold = h('details', { class: 'fold', id: 'setPickFold' }, h('summary', null, 'Modell und Aufwand', pickMeta), h('div', { class: 'in' },
       h('div', { class: 'field' }, h('span', { class: 'lbl' }, A.host ? 'Modell' : 'Modell (Voreinstellung für das Feld oben)'), mSeg),
-      effField,
+      effField, perModel,
       h('ul', { class: 'note' },
         A.host
           ? [h('li', null, h('b', null, 'Standard'), ' (empfohlen): KI-KA nimmt für Abschrift, Korrektur und Inhaltsbewertung das stärkste verfügbare Modell und für das Einlesen von Erwartungshorizont und Material ein schnelleres.'),
             h('li', null, h('b', null, 'Sonnet'), ' ist schneller und schont dein Nutzungskontingent. ', h('b', null, 'Opus'), ' ist das stärkere Modell, braucht aber mehr Zeit und Kontingent.'),
             h('li', null, 'Ist ein Modell in deinem Claude-Zugang nicht freigegeben, nimmt Claude selbst eine passende Stufe. Das meldet KI-KA nicht.')]
-        : [h('li', null, 'Sonnet oder Opus 5.5 aktivieren das Modellpaar Sonnet / Opus. Bei OpenAI aktivieren GPT-6.2 Sol oder Astra das Paar Sol / Astra. Beide Modelle müssen freigeschaltet sein. Andere Modelle und eigene Server bleiben fest eingestellt.')],
-        h('li', null, 'Standard nutzt für Bewertung und schwierige Stellen Opus bzw. Astra mit hohem Aufwand. Intensiv nutzt sie zusätzlich für Abschrift, Wortpositionen und Sprachkorrektur. Material wird mit Sonnet bzw. Sol gelesen.'),
-        h('li', null, 'Bei Modellpaaren gilt die Aufwandswahl für die Sprachprüfung und den Erwartungshorizont in Standard. Automatisch entspricht dort Mittel. Bei eigenen OpenAI-kompatiblen Modellen entscheidet der Anbieter.')),
+        : [h('li', null, 'Für die automatische Modellwahl Sonnet oder Opus 5.5 bzw. GPT-6.2 Sol oder Astra wählen. Andere Modelle und eigene Server bleiben fest eingestellt.')],
+        !A.host && h('li', null, 'Automatisch liest Haiku oder Luna gedrucktes Material. Sonnet oder Sol übernimmt Abschrift, Gegenlesen, Wortpositionen und Sprache. Opus oder Astra prüft schwierige Stellen und bewertet die ganze Arbeit.'),
+        !A.host && h('li', null, 'Auto wählt den Aufwand je Schritt. Eine manuelle Stufe gilt für alle Einsätze des jeweiligen Modells in beiden Profilen, auch für die Bewertung. Für eigene OpenAI-kompatible Server entscheidet der Anbieter.')),
 
 
 
@@ -6693,11 +6731,17 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (S.corrected) markStale('Korrekturtiefe geändert. Für eine neue Abschrift die Seite erneut verarbeiten.');
     });
     const plus = S.depth === 'intensiv', plan = KT.AI.route;
-    const label = step => plan({step}).model.replace('claude-opus-5-5','Opus 5.5').replace('claude-sonnet-5-5','Sonnet 5.5').replace('gpt-6.2-sol','GPT-6.2 Sol').replace('gpt-6.2-astra','GPT-6.2 Astra');
+    const label = step => {
+      const p = plan({step});
+      const name = p.model.replace('claude-opus-5-5','Opus').replace('claude-sonnet-5-5','Sonnet').replace('gpt-6.2-sol','Sol').replace(/^gpt-6\.[23]-astra$/, 'Astra').replace('claude-haiku-5-5','Haiku').replace('gpt-6-luna','Luna');
+      return name + (p.managed ? ' ('+({low:'niedrig',medium:'mittel',high:'hoch'})[p.effort]+')' : '');
+    };
     const senior = ['10','EF','Q1','Q2'].includes(S.stufe);
     $('#qualityHint').textContent = (plus ? 'Alle Seiten mit vier Detailbildern. Für komplexe Arbeiten und schwierige Handschrift. Höhere Kosten.' :
       'Detailbilder bei Bedarf.' + (senior ? ' Bei langen Klausuren ab Klasse 10 empfehlen wir Intensiv.' : ' Für gut lesbare Arbeiten.')) +
-      (KT.AI.AI.mode === 'schluessel' ? ' Wortpositionen: '+label('Wörter im Foto finden')+' · Bewertung: '+label('Inhalt')+'.' + (plan({step:'Inhalt'}).managed ? ' Schwierige Stellen mit '+label('Inhalt')+'. Beide Modelle benötigen API-Zugriff.' : ' Festes Modell.') : '');
+      (KT.AI.AI.mode === 'schluessel' ? (plan({step:'Inhalt'}).managed ?
+        ' Wortpositionen: '+label('Wörter im Foto finden')+' · schwierige Stellen und Bewertung: '+label('Inhalt')+' · Druckmaterial: '+label('Material lesen')+'.'
+        : ' Festes Modell: '+label('Inhalt')+'.') : '');
   }
   function renderSettings() {
     seg($('#modusSeg'), S.modus, (v) => {
@@ -7087,7 +7131,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         const maxC = KT.AI.maxImages() || 1, tasks = [];
         for (let i = 0; i < images.length; i += maxC) {
           const imgs = images.slice(i, i + maxC);
-          tasks.push({ label: `Material lesen${images.length > maxC ? ` (Teil ${tasks.length + 1})` : ''}`, run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pMaterial(S, imgs.length), { step: 'Material lesen', images: imgs, signal, tier: 'default', cache: retry ? false : undefined, onText: streamNote(note, 'liest') }) });
+          tasks.push({ label: `Material lesen${images.length > maxC ? ` (Teil ${tasks.length + 1})` : ''}`, run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pMaterial(S, imgs.length), { step: 'Material lesen', retryMaterial: retry, images: imgs, signal, tier: 'default', cache: retry ? false : undefined, onText: streamNote(note, 'liest') }) });
         }
         const res = await runTasks($('#matTasks'), tasks, 'Material');
         for (const r of res) parts.push([r && r.titel, r && r.text].filter(Boolean).join('\n\n'));
@@ -7622,18 +7666,23 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           if (p.tr && !retry && !only) return p.tr; // Bearbeitete Abschriften niemals automatisch überschreiben.
           const fresh = retry || !!only;
           const pc = await pageCanvas(p);
-          let hard = S.depth === 'intensiv' || fresh;
+          let hard = fresh;
+          const detailed = S.depth === 'intensiv';
           let imgs, j;
           const readPage = async () => {
-            imgs = await KT.AI.pageImages(pc, hard ? maxC : 1);
+            imgs = await KT.AI.pageImages(pc, (hard || detailed) ? maxC : 1);
             return KT.AI.json(KT.AI.pAbschrift(S, i + 1, total, imgs.length), {step:'Abschrift', images:imgs, signal, hard, cache:fresh ? false : undefined, cacheImages:!!check, onText:streamNote(note,'schreibt ab')});
           };
           try {
             j = await readPage();
             const text = j.zeilen.join(' ');
-            if (!hard && maxC > 1 && (!text.trim() || text.includes('[?]') || (j.unsicher || []).length || (text.match(/~~/g)||[]).length >= 4)) {
+            const uncertain = !text.trim() || text.includes('[?]') || (j.unsicher || []).length || (text.match(/~~/g)||[]).length >= 4;
+            // Bei bereits vorhandenen Detailbildern reicht für einzelne Zweifel der ohnehin geplante zweite Durchgang.
+            const verifyOnly = detailed && check && text.trim() && !text.includes('[?]') && (j.unsicher || []).length <= 2;
+            if (uncertain && verifyOnly) hard = true;
+            if (!hard && uncertain && (maxC > 1 || KT.AI.route({step:'Abschrift'}).managed)) {
               hard = true;
-              note('prüft mit Detailbildern');
+              note('prüft schwierige Abschrift erneut');
               j = await readPage();
             }
           } finally { KT.AI.free(pc); }
@@ -7831,7 +7880,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.erfahrung = erfahrungText();
     const ranges = chunkRanges(S.lines.length);
     // gleiche Abschrift, gleiche Einstellungen → Sprachkorrektur nicht wiederholen (z. B. nach Abbruch bei der Bewertung)
-    const langKey = JSON.stringify([KT.VERSION, KT.AI.AI.vendor, KT.AI.AI.model, KT.AI.AI.pick, S.depth, KT.fixCfg(S.fach), S.fach, S.stufe, zweit, KT.PROFILE.get(S.fach), KT.SIGN_STATE[S.fach], S.lines.map((L) => L.raw)]);
+    const langKey = JSON.stringify([KT.VERSION, KT.AI.AI.vendor, KT.AI.AI.model, KT.AI.AI.pick.modell, KT.AI.route({step:'Sprache'}), KT.AI.route({step:'Zweitkorrektur'}), S.depth, KT.fixCfg(S.fach), S.fach, S.stufe, zweit, KT.PROFILE.get(S.fach), KT.SIGN_STATE[S.fach], S.lines.map((L) => L.raw)]);
     const cached = S.langCache && S.langCache.key === langKey ? S.langCache.res : null;
     const langTasks = ranges.map(([a, b]) => ({
       label: `Sprache Z. ${a + 1}–${b}${zweit ? ' mit Zweitkorrektur' : ''}`,
@@ -8327,7 +8376,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const out = [];
     S.pages.forEach((p, pi) => {
       if (!geoOk(p)) return;
-      const planKey = JSON.stringify([p.geo.key, S.depth, KT.AI.AI.model, KT.AI.AI.pick, !!p.tr?.hard]);
+      const planKey = JSON.stringify([p.geo.key, S.depth, KT.AI.AI.model, KT.AI.AI.pick.modell, ...[true,false].map(hard => KT.AI.route({step:'Wörter im Foto finden',hard})), !!p.tr?.hard]);
       if (p.geo.mapKey !== planKey) { p.geo.mapKey = planKey; p.geo.mapped = []; p.geo.mapStats = null; p.geo.mapErr = ''; }
       const done = new Set(p.geo.mapped || []);
       const rows = rowsOf(pi).filter((r) => !done.has(r.li) && (!only || only.has(r.li)));
