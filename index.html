@@ -2977,11 +2977,7 @@ Object.assign(KT, {
   function pickLoad() { try { AI.pick = pickClean(JSON.parse(localStorage.getItem(PICK_KEY) || 'null')); } catch (e) { AI.pick = pickClean(null); } return AI.pick; }
   function pickSet(j) { AI.pick = pickClean(j); try { localStorage.setItem(PICK_KEY, JSON.stringify(AI.pick)); } catch (e) { /* gilt bis zum Neuladen */ } return AI.pick; }
   // wirksamer Aufwand einer Anfrage: Wahl der Lehrkraft, nach oben begrenzt, wenn die Aufgabe das verlangt (cap)
-  function effortFor(cap) {
-    const e = AI.pick?.aufwand || 'auto';
-    if (e === 'auto') return cap || null;
-    return cap && EFFORTS.indexOf(e) > EFFORTS.indexOf(cap) ? cap : e;
-  }
+  function effortFor(cap) { return cap || null; }
   const baseOf = (c) => (c.art === 'openai' ? (c.base || OPENAI) : ANTHROPIC);
   const headersOf = (c) => (c.art === 'openai'
     ? { 'content-type': 'application/json', authorization: 'Bearer ' + c.key }
@@ -3018,6 +3014,10 @@ Object.assign(KT, {
   // eine Anfrage mit laufender Antwort (Server-Sent Events); liefert den ganzen Text
   // Die Modellfamilie bleibt beim gewählten Anbieter. Freie Endpunkte sind ausgenommen.
   const SOL = 'gpt-6.2-sol', ASTRA = 'gpt-6.2-astra', LUNA = 'gpt-6-luna';
+  function connectionModel(c) {
+    if (c.art !== 'openai') return MODELS.sonnet;
+    return baseOf(c) === OPENAI ? SOL : c.model;
+  }
   function family(vendor, m) {
     if (vendor === 'anthropic' && [MODELS.sonnet, MODELS.opus].includes(m))
       return [MODELS.haiku, MODELS.sonnet, MODELS.opus];
@@ -3036,7 +3036,7 @@ Object.assign(KT, {
     const model = expertStep ? expert : material && !o.retryMaterial ? small : normal;
     const auto = expertStep ? 'high' : model === small ? 'low'
       : plus && ['Abschrift','Gegenlesen','Wörter im Foto finden','Sprache','Erwartungshorizont lesen'].includes(o.step) ? 'high' : 'medium';
-    const effort = AI.pick?.levels?.[model] || auto;
+    const effort = auto;
     return {model, effort, managed:true};
   }
   async function complete(c, prompt, o = {}, maxTok = 32000) {
@@ -3142,7 +3142,8 @@ Object.assign(KT, {
       if (!AI.s) { AI.state = 'none'; return AI; }
       AI.mode = 'artefakt';
     } else {
-      const c = AI.memConn || connGet();
+      const saved = AI.memConn || connGet();
+      const c = saved && {...saved, model: connectionModel(saved)};
       if (!c || !c.key || !c.model || !c.ok) { AI.state = 'none'; return AI; } // erst nach bestandenem Test
       AI.s = direct(c); AI.mode = 'schluessel'; AI.model = c.model;
       AI.vendor = c.art === 'openai' && baseOf(c) !== OPENAI ? 'custom' : c.art;
@@ -3252,7 +3253,6 @@ Object.assign(KT, {
       opts.step = o.step;
       if (eff) opts.effort = eff;
       // im Artefakt: gewähltes Modell mitgeben (ist es dort nicht verfügbar, nimmt Claude selbst eine passende Stufe)
-      if (AI.mode === 'artefakt' && AI.pick.modell !== 'auto') opts.model = AI.pick.modell;
       if (o.images && o.images.length) opts.images = o.images;
       if (o.cache === false) opts.cache = false;
       if (o.cacheImages && AI.mode === 'schluessel') opts.cacheImages = true;
@@ -3308,7 +3308,7 @@ Object.assign(KT, {
       cancelled: 'Abgebrochen.',
       bad_key: 'Der API-Schlüssel wurde abgelehnt. Bitte in den Einstellungen (Zahnrad) prüfen.',
       forbidden: 'Der Schlüssel darf dieses Modell oder diese Funktion nicht nutzen. Bitte in den Einstellungen (Zahnrad) prüfen.',
-      bad_model: 'Das eingestellte Modell gibt es bei diesem Anbieter nicht. Bitte in den Einstellungen (Zahnrad) ein anderes wählen.',
+      bad_model: 'Das eingestellte Modell gibt es bei diesem Anbieter nicht. Prüfe, ob dein API-Zugang das Modell unterstützt.',
       no_credit: 'Das Guthaben beim KI-Anbieter reicht nicht aus.',
       overloaded: 'Der KI-Anbieter ist gerade überlastet. Kurz warten, dann „Erneut versuchen“.',
       network: 'Keine Verbindung zum KI-Anbieter. Internet prüfen – möglich ist auch, dass der Anbieter Aufrufe direkt aus dem Browser nicht erlaubt.'
@@ -3881,7 +3881,7 @@ Gib NUR JSON zurück:
 Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
 
-  KT.AI = { AI, route, family, init, json, usage: usageApi, pickLoad, pickSet, pickClean, effortFor, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfEachPage, pdfToText, pEWH, pAbschrift, pGegenlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial };
+  KT.AI = { AI, route, family, connectionModel, init, json, usage: usageApi, pickLoad, pickSet, pickClean, effortFor, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfEachPage, pdfToText, pEWH, pAbschrift, pGegenlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial };
 })();
 
 </script>
@@ -5695,7 +5695,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.1';
+  KT.VERSION = '10.2';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -6535,7 +6535,6 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     /* KI-Verbindung */
     const c = A.memConn || KT.AI.connGet() || { art: 'anthropic', key: '', base: '', model: '', keep: false };
     let art = c.art;
-    let paintPick = null;
     const artSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Anbieter' }, h('button', { 'data-v': 'anthropic' }, 'Claude (Anthropic)'), h('button', { 'data-v': 'openai' }, 'OpenAI-kompatibel'));
     const keyIn = h('input', { type: 'password', id: 'setKey', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'sk-…', value: c.key });
     const baseIn = h('input', { type: 'text', id: 'setBase', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: KT.AI.OPENAI, value: c.base });
@@ -6551,19 +6550,26 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       state.dataset.ok = ok ? '1' : '0';
       state.lastChild.textContent = A.mode === 'artefakt' ? 'Verbunden über Claude – kein Schlüssel nötig.' : A.mode === 'schluessel' ? `Verbunden mit eigenem Schlüssel · Modell ${A.model}` : A.host ? 'Die KI ist in dieser Ansicht nicht verfügbar.' : 'Noch keine KI verbunden.';
     };
-    const paintArt = () => { seg(artSeg, art, (v) => { if (art !== v) { keyIn.value = ''; baseIn.value = ''; modelList.replaceChildren(); modelIn.value = v === 'openai' ? 'gpt-6.2-sol' : KT.AI.MODELS.sonnet; } art = v; paintArt(); }); baseField.hidden = art !== 'openai'; keyIn.placeholder = art === 'openai' ? 'Schlüssel des Anbieters' : 'sk-ant-…'; if (paintPick) paintPick(); };
-    const read = () => ({ art, key: keyIn.value.trim(), base: baseIn.value.trim(), model: modelIn.value.trim(), keep: keep.checked });
-    const loadModels = async () => {
-      const v = read();
-      if (!v.key) return say(kiMsg, 'Bitte zuerst den Schlüssel einfügen.', 'warn');
-      say(kiMsg, 'Modelle werden geladen …', 'info');
-      try {
-        const ids = await KT.AI.listModels(v);
-        modelList.replaceChildren(...ids.map((id) => h('option', { value: id })));
-        if (!modelIn.value.trim() && ids.length) modelIn.value = (art === 'anthropic' && ids.find((id) => /sonnet/i.test(id))) || (art === 'anthropic' ? ids[0] : '');
-        paintPick?.();
-        say(kiMsg, ids.length ? `${ids.length} Modelle gefunden. Ins Feld „Modell“ tippen und eines wählen – es muss Bilder lesen können.` : 'Der Anbieter hat keine Modelle gemeldet. Bitte den Modellnamen von Hand eintragen.', ids.length ? 'ok' : 'warn');
-      } catch (e) { say(kiMsg, KT.AI.errText(e).replace(' Bitte „Erneut versuchen“.', ''), 'err'); }
+    const customModel = h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Modell des eigenen Servers'), modelIn, modelList);
+    const paintEndpoint = () => {
+      customModel.hidden = art !== 'openai' || !baseIn.value.trim() || baseIn.value.trim().replace(/\/+$/, '') === KT.AI.OPENAI;
+    };
+    baseIn.addEventListener('input', paintEndpoint);
+    const paintArt = () => {
+      seg(artSeg, art, v => {
+        if (art !== v) { keyIn.value = ''; baseIn.value = ''; modelIn.value = ''; }
+        art = v;
+        paintArt();
+      });
+      $('#customEndpoint', fields).hidden = art !== 'openai';
+      $('#customEndpoint', fields).open = art === 'openai' && !!baseIn.value.trim();
+      keyIn.placeholder = art === 'openai' ? 'sk-…' : 'sk-ant-…';
+      paintEndpoint();
+    };
+    const read = () => {
+      const connection = { art, key: keyIn.value.trim(), base: baseIn.value.trim().replace(/\/+$/, ''), model: modelIn.value.trim(), keep: keep.checked };
+      connection.model = KT.AI.connectionModel(connection);
+      return connection;
     };
     const saveTest = async () => {
       const v = read();
@@ -6583,8 +6589,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const fields = h('fieldset', { id: 'setKeyFields', disabled: A.host },
       h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Anbieter'), artSeg),
       h('div', { class: 'row' }, h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'API-Schlüssel'), keyIn), show),
-      baseField,
-      h('div', { class: 'row' }, h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Modell'), modelIn, modelList), h('button', { class: 'btn', type: 'button', id: 'setLoadModels', onclick: loadModels }, 'Modelle laden')),
+      h('details', {class:'sub', id:'customEndpoint'}, h('summary',null,'Eigener Server'), baseField, customModel),
       h('label', { class: 'check' }, keep, ' Schlüssel auf diesem Gerät merken (sonst nur, bis der Tab geschlossen wird)'),
       h('div', { class: 'btns' }, h('button', { class: 'btn primary', type: 'button', id: 'setSaveTest', onclick: saveTest }, 'Speichern und testen'), h('button', { class: 'linkbtn', type: 'button', id: 'setClearKey', onclick: clearKey }, 'Schlüssel löschen')),
       kiMsg);
@@ -6592,88 +6597,18 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       h('ol', null,
         h('li', null, 'Beim Anbieter ein Entwicklerkonto anlegen – für Claude unter console.anthropic.com. Es ist vom normalen Claude-Abo getrennt und wird nach Verbrauch abgerechnet.'),
         h('li', null, 'Dort Guthaben aufladen, ein Ausgabenlimit setzen und unter „API Keys“ einen Schlüssel erzeugen. Er wird nur einmal angezeigt.'),
-        h('li', null, 'Den Schlüssel hier einfügen und „Modelle laden“ antippen. Ein Modell wählen, das Bilder lesen kann.'),
+        h('li', null, 'Den API-Schlüssel einfügen und die Verbindung testen.'),
         h('li', null, '„Speichern und testen“ antippen. Steht dort „Verbunden“, ist alles fertig.')),
       note('Die Schritte beim Anbieter können sich ändern. „OpenAI-kompatibel“ passt für Anbieter mit derselben Schnittstelle; dort die Adresse des Anbieters eintragen.')));
     const kiNotes = h('ul', { class: 'note' },
       h('li', null, 'Der Schlüssel liegt nur im Browser dieses Geräts. Wer das entsperrte Gerät nutzt, kann ihn auslesen. Er steht in keiner Sicherungsdatei.'),
       h('li', null, 'Fotos und Texte gehen direkt von diesem Gerät an den gewählten Anbieter. Ob er an deiner Schule genutzt werden darf, klärst du am besten mit der Schulleitung.'),
-      h('li', null, 'Der Verbindungstest prüft das eingetragene Modell. Die automatische Auswahl braucht auch Zugriff auf die übrigen Modelle. Bei Problemen mit dem Material wechselt „Erneut versuchen“ zu Sonnet bzw. Sol.'));
+      h('li', null, 'KI-KA wählt Modell und Aufwand je Arbeitsschritt. Die automatische Auswahl braucht Zugriff auf die Modelle des gewählten Anbieters.'));
     const ki = fold('KI-Verbindung', A.mode === 'artefakt' ? 'über Claude' : A.mode === 'schluessel' ? 'eigener Schlüssel' : 'nicht verbunden', openKi || A.host || A.state === 'none',
       state,
       A.host ? note('Hier im Claude-Artefakt läuft die KI über deinen Claude-Zugang. Liegt KI-KA später als eigene Webseite vor (z. B. bei GitHub), braucht es einen eigenen API-Schlüssel. Die Felder dafür sind schon da und werden dort freigeschaltet – ein Artefakt darf keine fremden Server ansprechen.') : null,
       A.host ? h('details', { class: 'sub' }, h('summary', null, 'Eigener Schlüssel (nur als Webseite)'), h('div', null, howto, fields, kiNotes)) : [howto, fields, kiNotes]);
     paintState(); paintArt();
-
-    /* Modell und Aufwand */
-    const MD = KT.AI.MODELS;
-    let pick = KT.AI.pickClean(KT.AI.pickLoad());
-    const pkMsg = h('p', { class: 'msg', id: 'setPickMsg', hidden: true, role: 'status' });
-    const mSeg = h('div', { class: 'seg wrap', id: 'setModelSeg', role: 'group', 'aria-label': 'Modell' },
-      ...(A.host
-        ? [h('button', { 'data-v': 'auto' }, 'Standard'), h('button', { 'data-v': MD.sonnet }, 'Sonnet'), h('button', { 'data-v': MD.opus }, 'Opus')]
-        : [h('button', { 'data-v': MD.sonnet }, 'Sonnet'), h('button', { 'data-v': MD.opus }, 'Opus'), h('button', { 'data-v': MD.haiku }, 'Haiku'), h('button', { 'data-v': 'gpt-6.2-sol' }, 'GPT-6.2 Sol'), h('button', { 'data-v': 'gpt-6.2-astra' }, 'GPT-6.2 Astra')]));
-    const eSeg = h('div', { class: 'seg wrap', id: 'setEffortSeg', role: 'group', 'aria-label': 'Aufwand' },
-      h('button', { 'data-v': 'auto' }, 'Standard'), h('button', { 'data-v': 'low' }, 'Niedrig'), h('button', { 'data-v': 'medium' }, 'Mittel'), h('button', { 'data-v': 'high' }, 'Hoch'));
-    const effField = h('div', { class: 'field', id: 'setEffortField' }, h('span', { class: 'lbl' }, 'Aufwand'), eSeg);
-    const pickMeta = h('span', { class: 'meta' }, '');
-    const NAME = m => ({[MD.sonnet]:'Sonnet', [MD.opus]:'Opus', [MD.haiku]:'Haiku', 'gpt-6-luna':'GPT-6 Luna', 'gpt-6.2-sol':'GPT-6.2 Sol','gpt-6.2-astra':'GPT-6.2 Astra','gpt-6.3-astra':'GPT-6.3 Astra',auto:'Standard'})[m] || m;
-    const EN = { auto: 'Standard', low: 'Niedrig', medium: 'Mittel', high: 'Hoch' };
-    const perModel = h('div', {class:'field', id:'modelEfforts'});
-    function drawEfforts(models) {
-      perModel.hidden = !models;
-      perModel.replaceChildren();
-      if (!models) return;
-      const tasks = ['Druckmaterial','Abschrift, Wortpositionen und Sprache','Schwierige Stellen und Bewertung'];
-      models.forEach((id, i) => {
-        const bar = h('div', {class:'seg wrap', role:'group', 'aria-label':'Aufwand '+NAME(id)},
-          ...Object.keys(EN).map(k => h('button', {'data-v':k}, k === 'auto' ? 'Auto' : EN[k])));
-        const update = () => seg(bar, pick.levels[id] || 'auto', value => {
-          if (value === 'auto') delete pick.levels[id];
-          else pick.levels[id] = value;
-          KT.AI.pickSet(pick);
-          update(); paintDepth();
-          say(pkMsg, NAME(id)+' · '+(value === 'auto' ? 'automatisch' : EN[value])+'. Gilt ab der nächsten Anfrage.', 'ok');
-        });
-        update();
-        perModel.append(h('div',{class:'field'}, h('span',{class:'lbl'}, NAME(id)), h('span',{class:'muted small'}, tasks[i]), bar));
-      });
-    }
-    paintPick = () => {
-      const base = baseIn.value.trim().replace(/\/+$/, '');
-      const models = !A.host && (art !== 'openai' || !base || base === KT.AI.OPENAI) && KT.AI.family(art, modelIn.value.trim());
-      const eff = !!models || (!A.host && art === 'openai');
-      drawEfforts(models);
-      effField.hidden = eff;
-      if (A.host) seg(mSeg, pick.modell, (v) => { pick.modell = v; KT.AI.pickSet(pick); paintPick(); say(pkMsg, 'Gespeichert. Gilt ab der nächsten Anfrage.', 'ok'); });
-      else {
-        $$('button', mSeg).forEach(b => { b.hidden = b.dataset.v.startsWith('gpt-') !== (art === 'openai'); });
-        seg(mSeg, modelIn.value.trim(), (v) => { modelIn.value = v; paintPick(); say(pkMsg, 'Modell eingetragen. Unter „KI-Verbindung“ noch „Speichern und testen“ antippen, dann gilt es.', 'info'); });
-      }
-      seg(eSeg, pick.aufwand, (v) => { pick.aufwand = v; KT.AI.pickSet(pick); paintPick(); say(pkMsg, 'Gespeichert. Gilt ab der nächsten Anfrage.', 'ok'); });
-      pickMeta.textContent = (A.host ? NAME(pick.modell) : (modelIn.value.trim() ? NAME(modelIn.value.trim()) : 'kein Modell')) + (models ? ' · je Modell' : eff ? '' : ' · Aufwand ' + EN[pick.aufwand].toLowerCase());
-    };
-    modelIn.addEventListener('input', () => paintPick());
-    baseIn.addEventListener('input', () => paintPick());
-    const pickFold = h('details', { class: 'fold', id: 'setPickFold' }, h('summary', null, 'Modell und Aufwand', pickMeta), h('div', { class: 'in' },
-      h('div', { class: 'field' }, h('span', { class: 'lbl' }, A.host ? 'Modell' : 'Modell (Voreinstellung für das Feld oben)'), mSeg),
-      effField, perModel,
-      h('ul', { class: 'note' },
-        A.host
-          ? [h('li', null, h('b', null, 'Standard'), ' (empfohlen): KI-KA nimmt für Abschrift, Korrektur und Inhaltsbewertung das stärkste verfügbare Modell und für das Einlesen von Erwartungshorizont und Material ein schnelleres.'),
-            h('li', null, h('b', null, 'Sonnet'), ' ist schneller und schont dein Nutzungskontingent. ', h('b', null, 'Opus'), ' ist das stärkere Modell, braucht aber mehr Zeit und Kontingent.'),
-            h('li', null, 'Ist ein Modell in deinem Claude-Zugang nicht freigegeben, nimmt Claude selbst eine passende Stufe. Das meldet KI-KA nicht.')]
-        : [h('li', null, 'Für die automatische Modellwahl Sonnet oder Opus 5.5 bzw. GPT-6.2 Sol oder Astra wählen. Andere Modelle und eigene Server bleiben fest eingestellt.')],
-        !A.host && h('li', null, 'Automatisch liest Haiku oder Luna gedrucktes Material. Sonnet oder Sol übernimmt Abschrift, Gegenlesen, Wortpositionen und Sprache. Opus oder Astra prüft schwierige Stellen und bewertet die ganze Arbeit.'),
-        !A.host && h('li', null, 'Auto wählt den Aufwand je Schritt. Eine manuelle Stufe gilt für alle Einsätze des jeweiligen Modells in beiden Profilen, auch für die Bewertung. Für eigene OpenAI-kompatible Server entscheidet der Anbieter.')),
-
-
-
-
-      note('Das sind Empfehlungen nach der Dokumentation des Anbieters und nach meiner Einschätzung. Ich habe die Stufen nicht an echten Arbeiten verglichen. Probiere es an einer Arbeit aus und vergleiche das Ergebnis.'),
-      pkMsg));
-    paintPick();
-
 
     /* Word-Vorgaben */
     const fa = h('div', { class: 'seg', role: 'group', 'aria-label': 'Korrektur im Foto' }, h('button', { 'data-v': 'objekte' }, 'verschiebbar'), h('button', { 'data-v': 'bild' }, 'fest im Bild'));
@@ -6705,7 +6640,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       h('div', { class: 'btns' }, rs('zeichen', 'Korrekturzeichen'), rs('positiv', 'Positivkorrektur'), rs('profil', 'Korrekturprofil'), rs('abgleich', 'Abgleich')),
       note('Gilt für Deutsch und Englisch. Wer die jetzige Einrichtung behalten will, sichert sie vorher im Korrekturstapel unter „Gerät wechseln“ (nur Korrekturvorlage).'));
 
-    openModal('Einstellungen', h('div', { class: 'set' }, help, ki, pickFold, word, reset), [{ label: 'Fertig', cls: 'primary' }], { wide: true });
+    openModal('Einstellungen', h('div', { class: 'set' }, help, ki, word, reset), [{ label: 'Fertig', cls: 'primary' }], { wide: true });
   }
   $('#aiStatus').addEventListener('click', () => openSettings());
   KT._t = { paperRect, setPass: (v) => setPass(v), showPage: (i, d) => showPage(i, d), goPage: (d) => goPage(d), applyRoundUp: (h2) => applyRoundUp(h2), nextGrade: () => nextGrade(), renderGrading: () => renderGrading(), renderFeedback: () => renderFeedback(), wordMapTasks: () => wordMapTasks(), hlSegs: (o) => hlSegs(o), composeOpt: (pi, w) => composeOpt(pi, w), stepTo: (x) => stepTo(x), openKrit: (k) => openKrit(k) };
@@ -10067,7 +10002,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const w = MV.what || mvDefault();
     seg($('#moveWhat'), w, (v) => { MV.what = v; MV.ready = null; mvLabel('Senden', 'runter'); say(mvMsg, ''); mvPaint(); });
     const n = STAPEL.list.length;
-    $('#moveHint').textContent = w === 'vorlage' ? 'Erwartungshorizont, Fach und Stufe, Korrekturzeichen, Positivkorrektur, Korrekturprofil, Word-Vorgaben, Abgleich sowie Modell und Aufwand. Ohne Schülerarbeiten – auch zum Weitergeben an Kolleginnen und Kollegen.'
+    $('#moveHint').textContent = w === 'vorlage' ? 'Erwartungshorizont, Fach und Stufe, Korrekturzeichen, Positivkorrektur, Korrekturprofil, Word-Vorgaben, und Abgleich. Ohne Schülerarbeiten – auch zum Weitergeben an Kolleginnen und Kollegen.'
       : w === 'arbeit' ? (S.pages.length ? 'Korrekturvorlage und die gerade geöffnete Arbeit mit Fotos, Abschrift und Korrektur. Enthält eine Schülerarbeit: nur per AirDrop auf dein eigenes Gerät.' : 'Gerade ist keine Arbeit geöffnet.')
         : (n ? `Korrekturvorlage und ${n === 1 ? 'die eine Arbeit' : `alle ${n} Arbeiten`} im Stapel. Enthält Schülerarbeiten: nur per AirDrop auf dein eigenes Gerät.` : 'Der Stapel ist leer.');
   }
