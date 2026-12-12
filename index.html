@@ -167,6 +167,11 @@ input[type="checkbox"]:checked { background-color: var(--accent); border-color: 
 .seg.wrap { flex-wrap: wrap; max-width: 100%; border-radius: 26px; }
 .seg.wrap button { flex: 1 1 auto; border-radius: 22px; }
 #stufeSel { width: 12em; min-height: 52px; border-radius: 999px; padding-left: 18px; }
+#qualityBox {margin-top:18px;border-top:1px solid currentColor;padding-top:15px}
+#qualityBox .seg {display:flex;max-width:28rem}
+#qualityBox button {flex:1;min-height:44px}
+#qualityHint {margin:8px 0 0;overflow-wrap:anywhere;line-height:1.45}
+#qualityBox .lbl {display:block;margin-bottom:8px}
 select.need { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(218, 123, 147, .4); }
 
 /* Ausklappzeilen */
@@ -985,6 +990,14 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
           <div class="seg" id="fbLangSeg" role="group" aria-labelledby="lblFb"><button data-v="de">Deutsch</button><button data-v="en">Englisch</button></div>
         </div>
       </div>
+      <div id="qualityBox">
+        <span class="lbl" id="qualityLabel">Korrekturtiefe</span>
+        <div class="seg" id="qualitySeg" role="group" aria-labelledby="qualityLabel" aria-describedby="qualityHint">
+          <button type="button" data-v="standard">Standard</button>
+          <button type="button" data-v="intensiv">Intensiv</button>
+        </div>
+        <p class="note" id="qualityHint" aria-live="polite"></p>
+      </div>
     </section>
 
     <section class="card" id="sec2" data-step="2" data-view="setup" aria-labelledby="h2sec">
@@ -1077,7 +1090,7 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <p class="msg" id="pageMsg" hidden></p>
       <div class="thumbs" id="thumbs"></div>
       <label class="check"><input type="checkbox" id="optCheck" checked> Abschrift gegenlesen</label>
-      <p class="mhint">Die KI vergleicht ihre Abschrift noch einmal mit dem Foto und sucht Stellen, an denen sie Schülerfehler stillschweigend verbessert oder sich verlesen hat. Kostet einen Aufruf je Seite.</p>
+      <p class="mhint">Die KI vergleicht ihre Abschrift noch einmal mit dem Foto und sucht Stellen, an denen sie Schülerfehler stillschweigend verbessert oder sich verlesen hat. Ein Aufruf je Seite. Bei unsicherer Abschrift können zusätzliche Detailprüfungen anfallen.</p>
       <div class="actions"><button class="btn primary" id="trRun" type="button"><span class="bi" data-ic="abschrift"></span>Text verarbeiten</button></div>
       <div class="tasks-box" id="trTasks" hidden></div>
     </section>
@@ -2961,8 +2974,8 @@ Object.assign(KT, {
   function pickSet(j) { AI.pick = pickClean(j); try { localStorage.setItem(PICK_KEY, JSON.stringify(AI.pick)); } catch (e) { /* gilt bis zum Neuladen */ } return AI.pick; }
   // wirksamer Aufwand einer Anfrage: Wahl der Lehrkraft, nach oben begrenzt, wenn die Aufgabe das verlangt (cap)
   function effortFor(cap) {
-    const e = AI.pick.aufwand;
-    if (e === 'auto') return null;
+    const e = AI.pick?.aufwand || 'auto';
+    if (e === 'auto') return cap || null;
     return cap && EFFORTS.indexOf(e) > EFFORTS.indexOf(cap) ? cap : e;
   }
   const baseOf = (c) => (c.art === 'openai' ? (c.base || OPENAI) : ANTHROPIC);
@@ -2999,6 +3012,22 @@ Object.assign(KT, {
     throw { code: 'invalid_json', message: 'Antwort war kein vollständiges JSON', text: t };
   }
   // eine Anfrage mit laufender Antwort (Server-Sent Events); liefert den ganzen Text
+  // Nur bekannte Modellpaare beim eingestellten Anbieter nutzen.
+  const SOL = 'gpt-6.2-sol', ASTRA = 'gpt-6.2-astra';
+  function route(o) {
+    const m = AI.model || '', plus = KT.S.depth === 'intensiv';
+    const claude = AI.vendor === 'anthropic' && [MODELS.sonnet, MODELS.opus].includes(m);
+    const open = AI.vendor === 'openai' && [SOL, ASTRA, 'gpt-6.3-astra'].includes(m);
+    if (!claude && !open) return {model:m, effort:effortFor(o.effortCap)};
+    const grade = ['Inhalt','Einschätzung'].includes(o.step);
+    const photo = ['Abschrift','Gegenlesen','Wörter im Foto finden'].includes(o.step);
+    const easy = o.step === 'Material lesen';
+    const strong = grade || o.hard || (plus && !easy);
+    const model = claude ? (strong ? MODELS.opus : MODELS.sonnet)
+      : (strong ? (m === 'gpt-6.3-astra' ? m : ASTRA) : SOL);
+    const effort = strong ? 'high' : easy ? 'low' : photo ? 'medium' : (effortFor() || 'medium');
+    return {model, effort, managed:true};
+  }
   async function complete(c, prompt, o = {}, maxTok = 32000) {
     const anth = c.art !== 'openai';
     const content = [];
@@ -3006,10 +3035,16 @@ Object.assign(KT, {
       const data = await blob64(b), type = b.type || 'image/jpeg';
       content.push(anth ? { type: 'image', source: { type: 'base64', media_type: type, data } } : { type: 'image_url', image_url: { url: `data:${type};base64,${data}` } });
     }
-    // dieselben Seitenbilder gehen bei Abschrift und Gegenlesen hintereinander raus: beim zweiten Mal aus dem Zwischenspeicher (ein Zehntel des Preises)
+    // dieselben Seitenbilder gehen bei Abschrift und Gegenlesen hintereinander raus: beim zweiten Mal aus dem Zwischenspeicher (bei Sonnet und Opus 5.5 fünf Prozent des Eingabepreises)
     if (anth && o.cacheImages && content.length) content[content.length - 1].cache_control = { type: 'ephemeral' };
-    content.push({ type: 'text', text: String(prompt) });
-    const body = { model: c.model, stream: true, messages: [{ role: 'user', content }] };
+    const marker = {Sprache:'\nZU PRÜFEN:',Zweitkorrektur:'\nZU PRÜFEN:',Inhalt:'\nSPRACHLICHE FEHLER (bereits markiert):'}[o.step];
+    const split = marker ? prompt.lastIndexOf(marker) : -1;
+    if (anth && o.cache !== false && split > 2200 && !content.length && (o.step !== 'Inhalt' || KT.stapelQuiet)) {
+      content.push({type:'text',text:prompt.slice(0,split),cache_control:{type:'ephemeral'}});
+      content.push({type:'text',text:prompt.slice(split)});
+    } else content.push({ type: 'text', text: String(prompt) });
+    const body = { model: o.routeModel || c.model, stream: true, messages: [{ role: 'user', content }] };
+    if (!anth && o.routeModel && o.effort) body.reasoning_effort = o.effort;
     if (!anth && !o.noUsage) body.stream_options = { include_usage: true }; // Verbrauch am Ende mitschicken
     if (anth) body.max_tokens = o.maxTokens || maxTok;
     if (anth && o.effort && !o.noEffort) body.output_config = { effort: o.effort };
@@ -3017,9 +3052,9 @@ Object.assign(KT, {
     try { r = await call(c, anth ? '/messages' : '/chat/completions', { method: 'POST', body: JSON.stringify(body), signal: o.signal }); }
     catch (e) {
       // ältere Modelle erlauben weniger Ausgabe: mit kleinerem Rahmen erneut versuchen
-      if (anth && e.code === 'bad_request' && /max_tokens/i.test(e.message || '') && maxTok > 8000) return complete(c, prompt, o, maxTok > 16000 ? 16000 : 8000);
+      if (anth && e.code === 'bad_request' && /max_tokens/i.test(e.message || '') && !o.maxTokens && maxTok > 8000) return complete(c, prompt, o, maxTok > 16000 ? 16000 : 8000);
       // Modelle ohne Aufwand-Einstellung: ohne sie erneut versuchen
-      if (anth && e.code === 'bad_request' && o.effort && !o.noEffort && /effort|output_config/i.test(e.message || '')) return complete(c, prompt, Object.assign({}, o, { noEffort: true }), maxTok);
+      if (!o.routeModel && anth && e.code === 'bad_request' && o.effort && !o.noEffort && /effort|output_config/i.test(e.message || '')) return complete(c, prompt, Object.assign({}, o, { noEffort: true }), maxTok);
       // Anbieter ohne Verbrauchsangabe im Stream: ohne sie erneut versuchen
       if (!anth && e.code === 'bad_request' && !o.noUsage && /stream_options|include_usage/i.test(e.message || '')) return complete(c, prompt, Object.assign({}, o, { noUsage: true }), maxTok);
       throw e;
@@ -3040,7 +3075,7 @@ Object.assign(KT, {
         if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') delta = j.delta.text || '';
         if (j.type === 'message_delta' && j.delta && j.delta.stop_reason) stop = j.delta.stop_reason;
         if (j.type === 'message_start' && j.message && j.message.usage) { const u = j.message.usage; use.in = u.input_tokens || 0; use.cw = u.cache_creation_input_tokens || 0; use.cr = u.cache_read_input_tokens || 0; use.out = u.output_tokens || 0; use.got = true; }
-        if (j.type === 'message_delta' && j.usage && j.usage.output_tokens !== undefined) { use.out = j.usage.output_tokens; use.got = true; }
+        if (j.type === 'message_delta' && j.usage && j.usage.output_tokens !== undefined) { use.in = j.usage.input_tokens ?? use.in; use.cw = j.usage.cache_creation_input_tokens ?? use.cw; use.cr = j.usage.cache_read_input_tokens ?? use.cr; use.out = j.usage.output_tokens; use.got = true; }
       } else {
         if (j.error) throw httpErr(400, JSON.stringify(j));
         const ch = j.choices && j.choices[0];
@@ -3066,13 +3101,14 @@ Object.assign(KT, {
       throw { code: 'network', message: (e && e.message) || '' };
     }
     report();
+    if (!stop || stop === 'model_context_window_exceeded') throw {code:'invalid_json'};
     if (stop === 'refusal' || stop === 'content_filter') throw { code: 'refused' };
     if (!text.trim()) throw { code: 'empty_completion' };
     return { text, truncated: stop === 'max_tokens' || stop === 'length' };
   }
   function direct(c) {
     return {
-      json: async (prompt, o) => { const r = await complete(c, prompt, o); return parseJson(r.text); },
+      json: async (prompt, o) => { const r = await complete(c, prompt, o); if (r.truncated) throw {code:'invalid_json'}; return parseJson(r.text); },
       limits: async () => ({ images: { maxCount: 5 } })
     };
   }
@@ -3083,12 +3119,13 @@ Object.assign(KT, {
   }
   async function testConn(c) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
-    try { const j = parseJson((await complete(c, 'Antworte nur mit diesem JSON und sonst nichts: {"ok":true}', { signal: ctl.signal, maxTokens: 64 })).text); return !!(j && j.ok); }
+    try { const j = parseJson((await complete(c, 'Antworte nur mit diesem JSON und sonst nichts: {"ok":true}', { signal: ctl.signal, maxTokens: 2048 })).text); return !!(j && j.ok); }
     finally { clearTimeout(t); }
   }
 
   async function init() {
     AI.s = null; AI.lim = null; AI.mode = 'none'; AI.host = inHost(); AI.model = ''; pickLoad();
+    AI.vendor = '';
     if (AI.host) {
       try { AI.s = await window.claude.use('sample'); } catch (e) { AI.s = null; }
       if (!AI.s) { AI.state = 'none'; return AI; }
@@ -3097,6 +3134,7 @@ Object.assign(KT, {
       const c = AI.memConn || connGet();
       if (!c || !c.key || !c.model || !c.ok) { AI.state = 'none'; return AI; } // erst nach bestandenem Test
       AI.s = direct(c); AI.mode = 'schluessel'; AI.model = c.model;
+      AI.vendor = c.art === 'openai' && baseOf(c) !== OPENAI ? 'custom' : c.art;
     }
     try { AI.lim = await AI.s.limits(); } catch (e) { AI.lim = null; }
     AI.state = AI.lim && AI.lim.images ? 'ready' : 'noimages';
@@ -3110,11 +3148,11 @@ Object.assign(KT, {
      höchstens 1568 px und etwa 1,15 Megapixel, so rechnet Anthropic Bilder ab). Gespeichert werden nur Zahlen. */
   const USE_KEY = 'kt-verbrauch-v1';
   const usage = (() => { try { return JSON.parse(localStorage.getItem(USE_KEY) || '[]') || []; } catch (e) { return []; } })();
-  const useSave = () => { try { localStorage.setItem(USE_KEY, JSON.stringify(usage.slice(-400))); } catch (e) { /* voll oder gesperrt */ } };
+  const useSave = () => { try { localStorage.setItem(USE_KEY, JSON.stringify(usage)); usageApi.full = false; } catch (e) { usageApi.full = true; } };
   const useListeners = new Set();
   function useNote(entry) {
     usage.push(entry);
-    if (usage.length > 400) usage.splice(0, usage.length - 400);
+
     useSave();
     useListeners.forEach((f) => { try { f(entry); } catch (e) { /* egal */ } });
   }
@@ -3136,35 +3174,84 @@ Object.assign(KT, {
 
   // Zeitlimit je Anfrage: bleibt Claude stumm, endet die Anfrage mit einer klaren Meldung statt ewig zu warten
   const TIMEOUT_MS = 300000;
+  function validate(j, step) {
+    const fail = () => { throw { code:'invalid_json' }; };
+    if (!j || typeof j !== 'object' || Array.isArray(j)) fail();
+    const required = {Abschrift:'zeilen', Gegenlesen:'abweichungen', Sprache:'fehler', Zweitkorrektur:'ergaenzungen', Inhalt:'punkte',
+      'Wörter im Foto finden':'zeilen', 'Erwartungshorizont lesen':'kriterien', Einschätzung:'darstellung'}[step];
+    if (required && !Array.isArray(j[required])) fail();
+    if (step === 'Abschrift' && !j.zeilen.every(z => typeof z === 'string')) fail();
+    if (step === 'Gegenlesen' && j.abweichungen.some(a => !a || !Number.isInteger(+a.zeile) || typeof a.original !== 'string' || typeof a.abschrift !== 'string')) fail();
+    if (step === 'Wörter im Foto finden' && j.zeilen.some(z => !z || !Array.isArray(z.w))) fail();
+    if (step === 'Material lesen' && typeof j.text !== 'string') fail();
+    if (step === 'Zweitkorrektur' && !Array.isArray(j.zweifel)) fail();
+    if (step === 'Sprache' || step === 'Zweitkorrektur') {
+      for (const f of j[required]) {
+        if (!f || typeof f !== 'object') fail();
+        f.text ??= f.t; f.art ??= f.a; f.korrektur ??= f.k ?? ''; f.stil ||= 'unterstreichen';
+        if (!Number.isInteger(+f.z) || +f.z < 1 || typeof f.text !== 'string' || !f.art) fail();
+      }
+    }
+    if (step === 'Inhalt') {
+      if (!Array.isArray(j.inhalt) || !j.feedback || (KT.isOn(KT.S.fach,'zweiFassungen') && (!Array.isArray(j.feedback) || j.feedback.length !== 2))) fail();
+      for (const fb of [j.feedback].flat()) {
+        if (!fb || !Array.isArray(fb.staerken) || !Array.isArray(fb.baustellen)) fail();
+      }
+      for (const k of KT.S.ewh?.kriterien || []) {
+        const a = j.punkte.filter(p => p && String(p.id).trim() === String(k.id));
+        if (k.zusatz && !a.length) continue;
+        if (a.length !== 1 || !Object.hasOwn(a[0],'punkte') || (a[0].punkte !== null && !Number.isFinite(KT.num(a[0].punkte)))) fail();
+      }
+    }
+    return j;
+  }
+  // Ein lokaler Zwischenstand pro Stapel-PDF. Schlüssel enthalten keine Klartexte.
+  async function digest(data) {
+    const hash = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(hash), x => x.toString(16).padStart(2,'0')).join('');
+  }
   async function json(prompt, o = {}) {
+    const cp = KT.checkpoint;
+    if (!cp || !crypto.subtle) return request(prompt,o);
+    const images = await Promise.all((o.images || []).map(async b => digest(await b.arrayBuffer())));
+    const key = await digest(new TextEncoder().encode(JSON.stringify([KT.VERSION, AI.vendor, AI.pick, route(o), o.step, prompt, images])));
+    if (cp.data[key]) return validate(structuredClone(cp.data[key]),o.step);
+    const result = await request(prompt,o);
+    cp.data[key] = structuredClone(result);
+    await cp.save();
+    return result;
+  }
+  async function request(prompt, o = {}) {
     if (!AI.s) throw { code: 'unavailable', message: 'KI nicht verfügbar' };
     await slot();
     const ctl = new AbortController();
     let timedOut = false;
     const onAbort = () => ctl.abort();
-    const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, o.timeout || AI.timeout || TIMEOUT_MS);
+    const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, o.timeout || (['Inhalt','Einschätzung'].includes(o.step) ? 900000 : 0) || AI.timeout || TIMEOUT_MS);
     try {
       if (o.signal) {
         if (o.signal.aborted) throw { code: 'cancelled' };
         o.signal.addEventListener('abort', onAbort, { once: true });
       }
       const opts = { modelTier: o.tier || 'complex', signal: ctl.signal };
-      const eff = effortFor(o.effortCap);
+      const plan = route(o), eff = plan.effort;
+      if (plan.managed) opts.routeModel = plan.model;
+      opts.step = o.step;
       if (eff) opts.effort = eff;
       // im Artefakt: gewähltes Modell mitgeben (ist es dort nicht verfügbar, nimmt Claude selbst eine passende Stufe)
       if (AI.mode === 'artefakt' && AI.pick.modell !== 'auto') opts.model = AI.pick.modell;
       if (o.images && o.images.length) opts.images = o.images;
       if (o.cache === false) opts.cache = false;
-      else if (o.cacheImages && AI.mode === 'schluessel') opts.cacheImages = true;
+      if (o.cacheImages && AI.mode === 'schluessel') opts.cacheImages = true;
       let streamed = 0, exact = null;
       opts.onText = (ev) => { if (ev && typeof ev.text === 'string') streamed = ev.text.length; if (o.onText) o.onText(ev); };
       opts.onUsage = (u) => { exact = u; };
-      const t0 = Date.now();
+      const t0 = Date.now(), work = KT.S.workId, exam = KT.S.examNo, depth = KT.S.depth;
       const imgs = o.images || [];
       const imgTok = imgs.length ? Promise.all(imgs.map(estImage)).then((a) => a.reduce((x, y) => x + y, 0)) : Promise.resolve(0);
       const note = (res, ok) => {
         imgTok.then((it) => {
-          const e = { t: t0, ms: Date.now() - t0, step: o.step || 'Sonstiges', exam: (KT.curExam && KT.curExam()) || 0, img: imgs.length, ok, mode: AI.mode, model: AI.mode === 'schluessel' ? AI.model : (AI.pick && AI.pick.modell) || '' };
+          const e = { t: t0, ms: Date.now() - t0, step: o.step || 'Sonstiges', exam, work, depth, effort: eff || "auto", img: imgs.length, ok, mode: AI.mode, model: AI.mode === 'schluessel' ? plan.model : (AI.pick && AI.pick.modell) || '' };
           if (exact) Object.assign(e, { in: exact.in, out: exact.out, cw: exact.cw, cr: exact.cr, est: false });
           else {
             if (!ok && !streamed) return; // nichts angekommen: nicht schätzen
@@ -3175,7 +3262,7 @@ Object.assign(KT, {
           useNote(e);
         });
       };
-      const call = AI.s.json(prompt, opts);
+      const call = AI.s.json(prompt, opts).then(r => validate(r, o.step));
       call.then((r) => note(r, true), () => note(undefined, false));
       // auch wenn die Gegenseite das Abbruchsignal nicht beachtet, endet das Warten
       const gone = new Promise((_, rej) => ctl.signal.addEventListener('abort', () => rej(timedOut ? { code: 'timeout' } : { code: 'cancelled' }), { once: true }));
@@ -3489,10 +3576,10 @@ Gib NUR JSON zurück:
   }
   function errExample(S, base) {
     const first = KT.enabledCodes(S.fach)[0];
-    const o = Object.assign({ z: 12, text: '…', kontext: '', art: first ? first.label : 'R', stil: 'unterstreichen', korrektur: '', ziel: '', position: '', stelle: '', regel: '', wiederholung: false, hinweis: '' }, base || {});
-    if (!KT.isOn(S.fach, 'so')) delete o.wiederholung;
-    if (KT.isOn(S.fach, 'gewicht')) o.gewicht = 'ganz';
-    return JSON.stringify(o);
+    return JSON.stringify({z:base?.z || 12, t:'…', a:first ? first.label : 'R', k:'…'});
+
+
+
   }
   // Gefundene Paare Sternchen ↔ Nachtrag ausdrücklich nennen
   function einschubList(lines) {
@@ -3525,7 +3612,7 @@ Gib NUR JSON zurück:
 Die Abschrift unten ist buchstabengetreu: Alles steht dort genau so, wie der Schüler/die Schülerin es geschrieben hat.
 ${SCHUTZ}
 ${profil(S, 'sprache')}
-AUFGABE: Markiere JEDEN sprachlichen Fehler in den Zeilen ${lines[from].nr}–${lines[to - 1].nr}. Gehe Zeile für Zeile und Wort für Wort vor: jedes Wort (Schreibung, Groß-/Kleinschreibung, Getrennt-/Zusammenschreibung), jedes Satzzeichen, jede Satzkonstruktion, jede Wortwahl. Ein übersehener Fehler ist schlimmer als eine zusätzliche Prüfung – aber markiere nur echte Fehler.
+AUFGABE: Markiere JEDEN sprachlichen Fehler im unten angegebenen Bereich. Gehe Zeile für Zeile und Wort für Wort vor: jedes Wort (Schreibung, Groß-/Kleinschreibung, Getrennt-/Zusammenschreibung), jedes Satzzeichen, jede Satzkonstruktion, jede Wortwahl. Ein übersehener Fehler ist schlimmer als eine zusätzliche Prüfung – aber markiere nur echte Fehler.
 
 Fehlerarten ("art"):
 ${catalog(S)}
@@ -3542,13 +3629,14 @@ ${repeatRule(S)}${weightRule(S)}
 ${langRules(S)}
 - Korrekte Silbentrennung am Zeilenende (z. B. „Konzentrations-“ / „fresser“) ist kein Fehler.
 - "[?]" bedeutet unleserlich: nicht korrigieren. Inhaltliche Fehler gehören nicht hierher.
-${extraRules(S, lines)}
+${extraRules(S)}
 - "hinweis": nur für die Lehrkraft, wenn hilfreich, höchstens 4 Wörter (z. B. "Konjunktiv I", "dass-Satz"), sonst "".
 ${gp.rule}
-Gib NUR JSON zurück, genau so:
+Gib NUR kompaktes JSON zurück. Für Fehler gilt: z, t (= text), a (= art) immer, k (= korrektur) wenn vorhanden. Weitere Felder mit vollem Namen nur bei Bedarf. Leere Werte, false und Standardstil unterstreichen weglassen.
 {"fehler":[${errExample(S)}]${gp.json}}
 Keine Fehler: {"fehler":[]${gp.json ? ',"gendern":[]' : ''}}
 
+ZU PRÜFEN: Zeilen ${lines[from].nr}–${lines[to - 1].nr}. ${einschubList(lines)}
 ABSCHRIFT
 ${ctxBefore}${lineBlock(lines, from, to)}`;
   }
@@ -3556,7 +3644,7 @@ ${ctxBefore}${lineBlock(lines, from, to)}`;
   function pZweit(S, lines, from, to, found) {
     const list = found.map((m, i) => `${i + 1}. Z. ${m.z}: „${m.quote}“ – ${m.art || m.stil}${m.korrektur ? ' → ' + m.korrektur : ''}`).join('\n') || '(keine)';
     return `Du bist Zweitkorrektor/in der sprachlichen Richtigkeit einer handschriftlichen Klausur. ${ctx(S)}
-Die Abschrift ist buchstabengetreu. Unten stehen die Zeilen ${lines[from].nr}–${lines[to - 1].nr} und die Fehler, die die Erstkorrektur dort markiert hat.
+Die Abschrift ist buchstabengetreu. Unten stehen die zu prüfenden Zeilen und die Fehler, die die Erstkorrektur dort markiert hat.
 ${SCHUTZ}
 ${profil(S, 'sprache')}
 1) Finde ÜBERSEHENE Fehler – lies dazu jede Zeile erneut Wort für Wort und Zeichen für Zeichen. Nur echte, eindeutige Fehler. → "ergaenzungen"
@@ -3572,12 +3660,13 @@ ${fixRule(S)}
 Regeln:
 - "text" = exakter Ausschnitt aus Zeile "z", wie in der Abschrift (mit dem Fehler). "kontext" nur, wenn "text" in der Zeile mehrfach vorkommt.${weightRule(S)}
 ${langRules(S)}
-${extraRules(S, lines)}
+${extraRules(S)}
 - Zweifel auch dann melden, wenn eine Markierung dem Korrekturprofil widerspricht (z. B. vertretbare Formulierung als A markiert).
 
-Gib NUR JSON zurück:
+Gib NUR kompaktes JSON zurück. Für Fehler gilt: z, t (= text), a (= art) immer, k (= korrektur) wenn vorhanden. Weitere Felder mit vollem Namen nur bei Bedarf. Leere Werte, false und Standardstil unterstreichen weglassen.
 {"ergaenzungen":[${errExample(S, { z: 3 })}],"zweifel":[{"nr":2,"grund":"…"}]}
 
+ZU PRÜFEN: Zeilen ${lines[from].nr}–${lines[to - 1].nr}. ${einschubList(lines)}
 ABSCHRIFT
 ${lineBlock(lines, from, to)}
 
@@ -3641,10 +3730,10 @@ ${aufg}
 KRITERIEN DES ERWARTUNGSHORIZONTS (id | Bereich | Punkte | Kriterium)
 ${krit}
 ${ewh.hinweise ? '\nHINWEISE ZUR BEWERTUNG: ' + ewh.hinweise + '\n' : ''}
-SPRACHLICHE FEHLER (bereits markiert): ${statsLine}
+${materialBlock(S)}
 ${scoringRules(S)}${darZusatz(S, ewh)}
 ${extraBlock(S)}${erfahrungBlock(S)}
-${materialBlock(S)}
+SPRACHLICHE FEHLER (bereits markiert): ${statsLine}
 ABSCHRIFT (Zeilennummer: Text)
 ${lineBlock(lines, 0, lines.length)}
 
@@ -3753,8 +3842,7 @@ Gib NUR JSON zurück: {"titel":"…","text":"…"}`;
   function materialBlock(S) {
     const t = String(S.material || '').trim();
     if (!t) return '';
-    const cut = t.length > 30000 ? t.slice(0, 30000) + '\n[…gekürzt]' : t;
-    return `\nAUSGANGSTEXT / MATERIAL, mit dem die Aufgabe arbeitet:\n<<<\n${cut}\n>>>\nPrüfe am Material: Wird es richtig verstanden und wiedergegeben (sonst f mit Kommentar wie „lies genauer!“ oder „Textverständnis?“)? Stimmen Belege, Zahlen und Zitate? Werden wichtige Aspekte oder starke Gegenpositionen aus dem Material übergangen? Wird zu nah am Wortlaut formuliert statt in eigenen Worten (Ausdruck)?\n`;
+    return `\nAUSGANGSTEXT / MATERIAL, mit dem die Aufgabe arbeitet:\n<<<\n${t}\n>>>\nPrüfe am Material: Wird es richtig verstanden und wiedergegeben (sonst f mit Kommentar wie „lies genauer!“ oder „Textverständnis?“)? Stimmen Belege, Zahlen und Zitate? Werden wichtige Aspekte oder starke Gegenpositionen aus dem Material übergangen? Wird zu nah am Wortlaut formuliert statt in eigenen Worten (Ausdruck)?\n`;
   }
 
   // Wörter der Abschrift den nummerierten Tintenstücken der Zeilenbilder zuordnen
@@ -3780,7 +3868,7 @@ Gib NUR JSON zurück:
 Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
 
-  KT.AI = { AI, init, json, usage: usageApi, pickLoad, pickSet, pickClean, effortFor, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfEachPage, pdfToText, pEWH, pAbschrift, pGegenlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial };
+  KT.AI = { AI, route, init, json, usage: usageApi, pickLoad, pickSet, pickClean, effortFor, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfEachPage, pdfToText, pEWH, pAbschrift, pGegenlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial };
 })();
 
 </script>
@@ -4871,7 +4959,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (!agree) for (const c of cs) if (c.assigned / Math.max(1, c.n) - c.fit > best.assigned / Math.max(1, best.n) - best.fit) best = c;
       const odd = best.fit > FIT_MAX || best.assigned < best.n || fremd.has(it.idx);
       G.t = text;
-      G.sure = agree || !odd;
+      G.sure = !odd && (cs.length === 1 || agree);
       // zwei verschiedene Antworten und auch die bessere bleibt auffällig: Passt die lokale Schätzung (Lücken und Wortlängen)
       // deutlich besser, gilt sie – an echten Fotos liegt sie bei über 95 % der Wörter richtig
       const local = G.local || (G.local = (G.words || []).map((w) => ({ cs: w.cs, ce: w.ce, x0: w.x0, x1: w.x1, ai: false })));
@@ -5594,7 +5682,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '9.2';
+  KT.VERSION = '10.0';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -5661,6 +5749,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     pages: [], lines: [], pageLines: [], marks: [], unplaced: [],
     points: {}, reasons: {}, notAssessed: {}, suggested: {}, checked: false, lrs: false, zweitFail: [], auffaellig: '', langCache: null,
     gesamtsatz: '', gsAdj: null, sel: null, fotoArt: 'objekte', feedback: null, fbAlt: null, fbPick: 0, gsAlt: null, gsPick: 0, seen: { hinweise: false, feedback: false }, roundUp: null, corrected: false, stale: false, assign: null,
+    depth: 'standard', workId: (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')),
     examNo: 1, exported: false, view: 'foto',
     modus: 'voll', korrModus: null, hints: null, darstFrei: []
   });
@@ -5699,11 +5788,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   let PSEQ = 0;
 
   /* ---------- Einrichtung (Fach, Stufe, Erwartungshorizont, Material, Ergänzungen): bleibt im Browser, damit ein Neuladen nichts kostet.
-     Schülerarbeiten (Fotos, Abschrift, Korrektur) werden nie gespeichert. ---------- */
+     Der Stapel speichert Arbeiten und Zwischenstände separat in IndexedDB. ---------- */
   const SETUP_KEY = 'kt-einrichtung-v1';
   let setupTimer = null;
   function saveSetup() {
-    try { localStorage.setItem(SETUP_KEY, JSON.stringify({ strenge: S.strenge, modus: S.modus, fach: S.fach, stufe: S.stufe, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra })); } catch (e) { /* egal */ }
+    try { localStorage.setItem(SETUP_KEY, JSON.stringify({ strenge: S.strenge, modus: S.modus, fach: S.fach, stufe: S.stufe, depth: S.depth, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra })); } catch (e) { /* egal */ }
   }
   function saveSetupSoon() { clearTimeout(setupTimer); setupTimer = setTimeout(saveSetup, 400); }
   function applySetup(j) {
@@ -5711,6 +5800,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (MODI[j.modus]) S.modus = j.modus;
     if (j.fach === 'Deutsch' || j.fach === 'Englisch') S.fach = j.fach;
     if (['5', '6', '7', '8', '9', '10', 'EF', 'Q1', 'Q2'].includes(j.stufe)) S.stufe = j.stufe;
+    S.depth = j.depth === 'intensiv' ? 'intensiv' : 'standard';
     if (j.fbLang === 'de' || j.fbLang === 'en') S.fbLang = j.fbLang;
     if (j.anrede === 'du' || j.anrede === 'Sie') S.anrede = j.anrede;
     if (j.fbTouched) S.touched.fbLang = true;
@@ -5867,14 +5957,14 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   const ONCE = new Set(['Erwartungshorizont lesen', 'Material lesen']); // einmal je Klassensatz
   const tsd = (n) => n >= 10000 ? `${Math.round(n / 1000).toLocaleString('de-DE')} Tsd.` : n >= 1000 ? `${(n / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Tsd.` : n.toLocaleString('de-DE');
   // grob preisgewichtet: Ausgabe etwa 5-fach, Lesen aus dem Zwischenspeicher etwa ein Zehntel
-  const costOf = (e) => (e.in || 0) + 1.25 * (e.cw || 0) + 0.1 * (e.cr || 0) + 5 * (e.out || 0);
-  function tokExam(n) { return KT.AI.usage.list().filter((e) => e.exam === n && !ONCE.has(e.step)); }
+  const costOf = e => eurOf(e);
+  const workOf = e => e.work || 'alt-' + e.exam; const tokExam = id => KT.AI.usage.list().filter(e => workOf(e) === id && !ONCE.has(e.step));
   /* Grobe Kosten in Euro nach den Listenpreisen der API (US-Dollar je Million Tokens, Stand Ende 2026).
      Unbekanntes Modell oder „automatisch“: Sonnet-Preise. Im Claude-Artefakt zahlt man über das Abo – dann ist das nur ein Vergleichswert. */
   const USD_EUR = 0.9;
-  const PRICE = { opus: [4, 20, 0.2], sonnet: [2, 10, 0.1], haiku: [0.1, 0.5, 0.01], fable: [8, 40, 0.2] };
+  const PRICE = { 'gpt-6.2-sol':[2,10,0.1], 'gpt-6.2-astra':[8,40,0.4], 'gpt-6.3-astra':[8,40,0.4], opus: [4, 20, 0.2], sonnet: [2, 10, 0.1], haiku: [0.1, 0.5, 0.01], fable: [8, 40, 0.2] };
   const priceOf = (m) => { m = String(m || '').toLowerCase(); for (const k of Object.keys(PRICE)) if (m.includes(k)) return PRICE[k]; return PRICE.sonnet; };
-  const eurOf = (e) => { const [pi, po, pr] = priceOf(e.model); return (USD_EUR * ((e.in || 0) * pi + 1.25 * (e.cw || 0) * pi + (e.cr || 0) * pr + (e.out || 0) * po)) / 1e6; };
+  const eurOf = (e) => { const [pi, po, pr] = (/haiku-5-5/.test(e.model) && e.in+e.cw+e.cr > 100000 ? [0.5,2.5,0.05] : priceOf(e.model)); return (USD_EUR * ((e.in || 0) * pi + 1.25 * (e.cw || 0) * pi + (e.cr || 0) * pr + (e.out || 0) * po)) / 1e6; };
   const eurSum = (L) => L.reduce((a, e) => a + eurOf(e), 0);
   const eur = (v) => v > 0 && v < 0.01 ? 'unter 1 Cent' : v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function updTok() {
@@ -5890,9 +5980,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   function tokTable(list) {
     const by = new Map();
     for (const e of list) {
-      const r = by.get(e.step) || { step: e.step, n: 0, img: 0, in: 0, out: 0, cr: 0, cw: 0, cost: 0, est: false, fail: 0 };
+      const r = by.get([e.step,e.model,e.effort].join('|')) || { step: e.step, model:e.model, effort:e.effort, n: 0, img: 0, in: 0, out: 0, cr: 0, cw: 0, cost: 0, est: false, fail: 0 };
       r.n++; r.img += e.img || 0; r.in += e.in || 0; r.out += e.out || 0; r.cr += e.cr || 0; r.cw += e.cw || 0; r.cost += costOf(e); r.est = r.est || e.est; if (!e.ok) r.fail++;
-      by.set(e.step, r);
+      by.set([e.step,e.model,e.effort].join('|'), r);
     }
     const rows = [...by.values()].sort((a, b) => TOK_ORDER.indexOf(a.step) - TOK_ORDER.indexOf(b.step));
     const tot = rows.reduce((a, r) => ({ n: a.n + r.n, img: a.img + r.img, in: a.in + r.in + r.cw + r.cr, out: a.out + r.out, cost: a.cost + r.cost }), { n: 0, img: 0, in: 0, out: 0, cost: 0 });
@@ -5901,22 +5991,24 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       h('tbody', null, ...rows.map((r) => {
         const share = tot.cost ? Math.round((100 * r.cost) / tot.cost) : 0;
         return h('tr', null,
-          h('td', null, r.step, r.fail ? h('span', { class: 'muted' }, ` (${r.fail} abgebrochen)`) : null),
+          h('td', null, r.step, h('div',{class:'muted',style:'font-size:12px;overflow-wrap:anywhere'},[r.model,r.effort].filter(Boolean).join(' · ')), r.fail ? h('span', { class: 'muted' }, ` (${r.fail} abgebrochen)`) : null),
           h('td', null, String(r.n)), h('td', null, r.img ? String(r.img) : '–'),
-          h('td', null, tsd(r.in + r.cw + r.cr), r.cr ? h('div', { class: 'muted', style: 'font-size:13px' }, `davon ${tsd(r.cr)} zwischengespeichert`) : null),
+          h('td', null, tsd(r.in + r.cw + r.cr), r.cw ? h('div',{class:'muted'},'Cache neu: '+tsd(r.cw)) : null, r.cr ? h('div', { class: 'muted', style: 'font-size:13px' }, `davon ${tsd(r.cr)} zwischengespeichert`) : null),
           h('td', null, tsd(r.out)),
-          h('td', null, `${share} %`, h('span', { class: 'tok-bar', style: `width:${Math.max(2, share)}%;margin-left:auto` })));
+          h('td', null, eur(r.cost) + ' · ' + share + ' %', h('span', { class: 'tok-bar', style: `width:${Math.max(2, share)}%;margin-left:auto` })));
       })),
       h('tfoot', null, h('tr', null, h('td', null, 'Summe'), h('td', null, String(tot.n)), h('td', null, tot.img ? String(tot.img) : '–'), h('td', null, tsd(tot.in)), h('td', null, tsd(tot.out)), h('td', null, ''))));
     return { t, est: rows.some((r) => r.est), tot };
   }
   function openTok() {
     const all = KT.AI.usage.list();
-    const cur = tokExam(S.examNo), once = all.filter((e) => ONCE.has(e.step));
+    const cur = tokExam(S.workId), once = all.filter((e) => ONCE.has(e.step));
     const body = h('div', null);
     // Kurzfassung in Euro: einmalig (Erwartungshorizont, Aufgabenstellung), je Arbeit, insgesamt
-    const exams = [...new Set(all.filter((e) => !ONCE.has(e.step) && e.exam).map((e) => e.exam))];
-    const perExam = exams.map((n) => eurSum(tokExam(n))).filter((v) => v > 0);
+    const exams = [...new Set(all.filter((e) => !ONCE.has(e.step) && e.exam).map(workOf))];
+    const groups = new Map(exams.map(id => [id, []]));
+    for (const entry of all) if (!ONCE.has(entry.step)) groups.get(workOf(entry))?.push(entry);
+    const perExam = exams.map(n => eurSum(groups.get(n))).filter(v => v > 0);
     const avg = perExam.length ? perExam.reduce((a, v) => a + v, 0) / perExam.length : 0;
     const row = (k, v, strong) => h('tr', strong ? { class: 'tok-sum' } : null, h('td', null, k), h('td', null, v));
     body.append(h('table', { class: 'tok-t tok-eur' }, h('tbody', null,
@@ -5924,10 +6016,20 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       row(`Diese Arbeit (Nr. ${S.examNo})`, cur.length ? `≈ ${eur(eurSum(cur))}` : '–'),
       row(`Im Schnitt je Arbeit (${perExam.length} ${perExam.length === 1 ? 'Arbeit' : 'Arbeiten'})`, perExam.length ? `≈ ${eur(avg)}` : '–'),
       row('Bisher insgesamt', `≈ ${eur(eurSum(all))}`, true))));
-    body.append(h('p', { class: 'tok-note' }, `Grob nach den Listenpreisen der Claude-API (1 $ ≈ ${USD_EUR.toLocaleString('de-DE')} €); bei „automatisch“ mit Sonnet-Preisen gerechnet.`
+    body.append(h('p', { class: 'tok-note' }, 'Schätzung zu Standardtarifen für Claude 5.5 und GPT-6.2 Sol/Astra bzw. 6.3 Astra (1 $ ≈ 0,90 €). Unbekannte Modelle werden näherungsweise wie Sonnet berechnet. Frühere Sitzungen ohne eindeutige ID sind nach Nummer gruppiert.'
       + (KT.AI.AI.host ? ' Im Claude-Artefakt zahlst du über dein Abo, nicht je Aufruf – die Summe ist nur ein Vergleichswert.' : '')));
     if (cur.length) { const T = tokTable(cur); body.append(h('details', { class: 'tok-more' }, h('summary', null, 'Tokens dieser Arbeit je Schritt'), h('div', { class: 'tok-wrap' }, T.t),
-      h('p', { class: 'tok-note' }, 'Kostenanteil grob gewichtet: Ausgabe zählt etwa fünffach, Lesen aus dem Zwischenspeicher etwa ein Zehntel.'))); }
+      h('p', { class: 'tok-note' }, 'Anteile nach geschätzten Kosten, einschließlich Cache.'))); }
+    if (KT.AI.usage.full) body.append(h('p',{class:'hint-err'},'Speicher voll. Neue Verbrauchsdaten bleiben nur bis zum Neuladen erhalten.'));
+    for (const id of exams.slice().reverse()) {
+      if (id === S.workId) continue;
+      const entries = groups.get(id), first = entries[0];
+      if (!first) continue;
+      const title = ['Arbeit '+first.exam, new Date(first.t).toLocaleString('de-DE'), first.depth, eur(eurSum(entries))].filter(Boolean).join(' · ');
+      const detail = h('details',{class:'tok-more'},h('summary',null,title));
+      detail.addEventListener('toggle', () => { if (detail.open && detail.childElementCount === 1) detail.append(h('div',{class:'tok-wrap'},tokTable(entries).t)); });
+      body.append(detail);
+    }
     const anyEst = all.some((e) => e.est);
     body.append(h('p', { class: 'tok-note' }, anyEst
       ? 'Im Claude-Artefakt meldet Claude keine Zahlen. Die Werte sind geschätzt: Text etwa 3,5 Zeichen je Token, Fotos nach Bildgröße. Mit eigenem Schlüssel (Webseite) stehen hier die genauen Zahlen des Anbieters.'
@@ -6117,6 +6219,14 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         } catch (e) {
           if (done) return;
           x.s = 'err'; x.err = e; console.warn('Aufgabe fehlgeschlagen', x.t.label, e);
+          if (KT.stapelQuiet) {
+            // Laufende Anfragen abschließen, keine neue Gruppe starten.
+            st.filter(t => t.s === 'wait').forEach(t => { t.s = 'err'; });
+          }
+        }
+        if (KT.stapelQuiet && st.some(t => t.s === 'err') && !st.some(t => t.s === 'run')) {
+          done = true; clearInterval(tm); box.hidden = true;
+          reject(st.find(t => t.err).err); return;
         }
         draw(); pump();
       }
@@ -6283,6 +6393,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   async function initAI() {
     const el = $('#aiStatus');
     await KT.AI.init();
+    paintDepth();
     const A = KT.AI.AI, st = A.state;
     el.dataset.state = st;
     el.dataset.mode = A.mode;
@@ -6328,7 +6439,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     return {
       app: 'KI-KA', format: 1, version: KT.VERSION, datum: new Date().toISOString().slice(0, 10),
       zeichen: KT.SIGN_STATE, positiv: KT.FIX_STATE, profil: profileStore,
-      einrichtung: { modus: S.modus, fach: S.fach, stufe: S.stufe, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra },
+      einrichtung: { modus: S.modus, fach: S.fach, stufe: S.stufe, depth: S.depth, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra },
       word: wordState(), abgleich: loadLog(), abgleichNutzen: logUse(), ki: KT.AI.pickLoad()
     };
   }
@@ -6409,7 +6520,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
 
 
     /* KI-Verbindung */
-    const c = A.memConn || KT.AI.connGet() || { art: 'anthropic', key: '', base: '', model: '', keep: true };
+    const c = A.memConn || KT.AI.connGet() || { art: 'anthropic', key: '', base: '', model: '', keep: false };
     let art = c.art;
     let paintPick = null;
     const artSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Anbieter' }, h('button', { 'data-v': 'anthropic' }, 'Claude (Anthropic)'), h('button', { 'data-v': 'openai' }, 'OpenAI-kompatibel'));
@@ -6427,7 +6538,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       state.dataset.ok = ok ? '1' : '0';
       state.lastChild.textContent = A.mode === 'artefakt' ? 'Verbunden über Claude – kein Schlüssel nötig.' : A.mode === 'schluessel' ? `Verbunden mit eigenem Schlüssel · Modell ${A.model}` : A.host ? 'Die KI ist in dieser Ansicht nicht verfügbar.' : 'Noch keine KI verbunden.';
     };
-    const paintArt = () => { seg(artSeg, art, (v) => { art = v; paintArt(); }); baseField.hidden = art !== 'openai'; keyIn.placeholder = art === 'openai' ? 'Schlüssel des Anbieters' : 'sk-ant-…'; if (paintPick) paintPick(); };
+    const paintArt = () => { seg(artSeg, art, (v) => { if (art !== v) { keyIn.value = ''; baseIn.value = ''; modelList.replaceChildren(); modelIn.value = v === 'openai' ? 'gpt-6.2-sol' : KT.AI.MODELS.sonnet; } art = v; paintArt(); }); baseField.hidden = art !== 'openai'; keyIn.placeholder = art === 'openai' ? 'Schlüssel des Anbieters' : 'sk-ant-…'; if (paintPick) paintPick(); };
     const read = () => ({ art, key: keyIn.value.trim(), base: baseIn.value.trim(), model: modelIn.value.trim(), keep: keep.checked });
     const loadModels = async () => {
       const v = read();
@@ -6473,7 +6584,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const kiNotes = h('ul', { class: 'note' },
       h('li', null, 'Der Schlüssel liegt nur im Browser dieses Geräts. Wer das entsperrte Gerät nutzt, kann ihn auslesen. Er steht in keiner Sicherungsdatei.'),
       h('li', null, 'Fotos und Texte gehen direkt von diesem Gerät an den gewählten Anbieter. Ob er an deiner Schule genutzt werden darf, klärst du am besten mit der Schulleitung.'),
-      h('li', null, 'Abgestimmt und getestet ist KI-KA mit Claude. Andere Modelle können schlechter lesen und korrigieren.'));
+      h('li', null, 'Für die Profile bei Claude Sonnet oder Opus 5.5 wählen, bei OpenAI gpt-6.2-sol oder gpt-6.2-astra. Die Bewertung nutzt immer das größere Modell des Paares. Der Verbindungstest prüft nur das eingegebene Modell.'));
     const ki = fold('KI-Verbindung', A.mode === 'artefakt' ? 'über Claude' : A.mode === 'schluessel' ? 'eigener Schlüssel' : 'nicht verbunden', openKi || A.host || A.state === 'none',
       state,
       A.host ? note('Hier im Claude-Artefakt läuft die KI über deinen Claude-Zugang. Liegt KI-KA später als eigene Webseite vor (z. B. bei GitHub), braucht es einen eigenen API-Schlüssel. Die Felder dafür sind schon da und werden dort freigeschaltet – ein Artefakt darf keine fremden Server ansprechen.') : null,
@@ -6487,7 +6598,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const mSeg = h('div', { class: 'seg wrap', id: 'setModelSeg', role: 'group', 'aria-label': 'Modell' },
       ...(A.host
         ? [h('button', { 'data-v': 'auto' }, 'Standard'), h('button', { 'data-v': MD.sonnet }, 'Sonnet'), h('button', { 'data-v': MD.opus }, 'Opus')]
-        : [h('button', { 'data-v': MD.sonnet }, 'Sonnet'), h('button', { 'data-v': MD.opus }, 'Opus'), h('button', { 'data-v': MD.haiku }, 'Haiku')]));
+        : [h('button', { 'data-v': MD.sonnet }, 'Sonnet'), h('button', { 'data-v': MD.opus }, 'Opus'), h('button', { 'data-v': MD.haiku }, 'Haiku'), h('button', { 'data-v': 'gpt-6.2-sol' }, 'GPT-6.2 Sol'), h('button', { 'data-v': 'gpt-6.2-astra' }, 'GPT-6.2 Astra')]));
     const eSeg = h('div', { class: 'seg wrap', id: 'setEffortSeg', role: 'group', 'aria-label': 'Aufwand' },
       h('button', { 'data-v': 'auto' }, 'Standard'), h('button', { 'data-v': 'low' }, 'Niedrig'), h('button', { 'data-v': 'medium' }, 'Mittel'), h('button', { 'data-v': 'high' }, 'Hoch'));
     const effField = h('div', { class: 'field', id: 'setEffortField' }, h('span', { class: 'lbl' }, 'Aufwand'), eSeg);
@@ -6495,11 +6606,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const NAME = (m) => (m === MD.sonnet ? 'Sonnet' : m === MD.opus ? 'Opus' : m === MD.haiku ? 'Haiku' : m === 'auto' ? 'Standard' : m);
     const EN = { auto: 'Standard', low: 'Niedrig', medium: 'Mittel', high: 'Hoch' };
     paintPick = () => {
-      const eff = !A.host && art === 'openai';
+      const eff = !A.host && art === 'openai' && !/^gpt-6\.[23]-(sol|astra)$/.test(modelIn.value.trim());
       effField.hidden = eff;
       if (A.host) seg(mSeg, pick.modell, (v) => { pick.modell = v; KT.AI.pickSet(pick); paintPick(); say(pkMsg, 'Gespeichert. Gilt ab der nächsten Anfrage.', 'ok'); });
       else {
-        mSeg.hidden = art === 'openai';
+        $$('button', mSeg).forEach(b => { b.hidden = b.dataset.v.startsWith('gpt-') !== (art === 'openai'); });
         seg(mSeg, modelIn.value.trim(), (v) => { modelIn.value = v; paintPick(); say(pkMsg, 'Modell eingetragen. Unter „KI-Verbindung“ noch „Speichern und testen“ antippen, dann gilt es.', 'info'); });
       }
       seg(eSeg, pick.aufwand, (v) => { pick.aufwand = v; KT.AI.pickSet(pick); paintPick(); say(pkMsg, 'Gespeichert. Gilt ab der nächsten Anfrage.', 'ok'); });
@@ -6514,11 +6625,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           ? [h('li', null, h('b', null, 'Standard'), ' (empfohlen): KI-KA nimmt für Abschrift, Korrektur und Inhaltsbewertung das stärkste verfügbare Modell und für das Einlesen von Erwartungshorizont und Material ein schnelleres.'),
             h('li', null, h('b', null, 'Sonnet'), ' ist schneller und schont dein Nutzungskontingent. ', h('b', null, 'Opus'), ' ist das stärkere Modell, braucht aber mehr Zeit und Kontingent.'),
             h('li', null, 'Ist ein Modell in deinem Claude-Zugang nicht freigegeben, nimmt Claude selbst eine passende Stufe. Das meldet KI-KA nicht.')]
-          : [h('li', null, h('b', null, 'Sonnet'), ' (empfohlen für den Anfang): guter Mittelweg aus Qualität, Tempo und Kosten. ', h('b', null, 'Opus'), ' ist das stärkere Modell, aber langsamer und teurer. ', h('b', null, 'Haiku'), ' ist am günstigsten, liest Handschrift aber wahrscheinlich schlechter.'),
-            h('li', null, 'Die Namen sind Voreinstellungen für Claude. Bei anderen Anbietern trägst du den Modellnamen oben von Hand ein; der Aufwand wird dort nicht gesetzt.')],
-        h('li', null, h('b', null, 'Aufwand'), ': Wie gründlich das Modell nachdenkt. ', h('b', null, 'Standard'), ' (empfohlen) überlässt das dem Modell. ', h('b', null, 'Hoch'), ' prüft am gründlichsten, dauert länger und verbraucht mehr. ', h('b', null, 'Niedrig'), ' ist schnell und sparsam, übersieht aber eher Fehler.'),
-        h('li', null, 'Die Wortzuordnung im Foto läuft nie über „Mittel“, weil sie nur Positionen zuordnet.'),
-        h('li', null, 'Meine Empfehlung: erst mit Standard arbeiten. Werden Fehler übersehen oder Handschrift falsch gelesen, probeweise „Hoch“ oder Opus. Wird es zu langsam oder das Kontingent knapp, „Mittel“ oder Sonnet.')),
+        : [h('li', null, 'Sonnet oder Opus 5.5 aktivieren das Modellpaar Sonnet / Opus. Bei OpenAI aktivieren GPT-6.2 Sol oder Astra das Paar Sol / Astra. Beide Modelle müssen freigeschaltet sein. Andere Modelle und eigene Server bleiben fest eingestellt.')],
+        h('li', null, 'Standard nutzt für Bewertung und schwierige Stellen Opus bzw. Astra mit hohem Aufwand. Intensiv nutzt sie zusätzlich für Abschrift, Wortpositionen und Sprachkorrektur. Material wird mit Sonnet bzw. Sol gelesen.'),
+        h('li', null, 'Bei Modellpaaren gilt die Aufwandswahl für die Sprachprüfung und den Erwartungshorizont in Standard. Automatisch entspricht dort Mittel. Bei eigenen OpenAI-kompatiblen Modellen entscheidet der Anbieter.')),
+
+
+
+
       note('Das sind Empfehlungen nach der Dokumentation des Anbieters und nach meiner Einschätzung. Ich habe die Stufen nicht an echten Arbeiten verglichen. Probiere es an einer Arbeit aus und vergleiche das Ergebnis.'),
       pkMsg));
     paintPick();
@@ -6573,6 +6686,19 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     hinweise: 'Wie „nur Sprache & Darstellung“\n+ Punktvorschlag mit Begründung je Inhaltskriterium, Vorschlag für ein abschließendes Feedback und grobe Note – nur am Bildschirm\nExport: Seiten der Arbeit mit Korrekturzeichen zum Weiterkorrigieren',
     voll: 'Korrekturzeichen zu Sprache und Anmerkungen zum Inhalt am Rand\n+ Vorschlag für Punkte, Note und Rückmeldung\nExport: Seiten der Arbeit mit Bewertung im Erwartungshorizont und Rückmeldung'
   };
+  function paintDepth() {
+    seg($('#qualitySeg'), S.depth, (v) => {
+      if (v === S.depth || KT.stapelQuiet) return;
+      S.depth = v; saveSetup(); paintDepth();
+      if (S.corrected) markStale('Korrekturtiefe geändert. Für eine neue Abschrift die Seite erneut verarbeiten.');
+    });
+    const plus = S.depth === 'intensiv', plan = KT.AI.route;
+    const label = step => plan({step}).model.replace('claude-opus-5-5','Opus 5.5').replace('claude-sonnet-5-5','Sonnet 5.5').replace('gpt-6.2-sol','GPT-6.2 Sol').replace('gpt-6.2-astra','GPT-6.2 Astra');
+    const senior = ['10','EF','Q1','Q2'].includes(S.stufe);
+    $('#qualityHint').textContent = (plus ? 'Alle Seiten mit vier Detailbildern. Für komplexe Arbeiten und schwierige Handschrift. Höhere Kosten.' :
+      'Detailbilder bei Bedarf.' + (senior ? ' Bei langen Klausuren ab Klasse 10 empfehlen wir Intensiv.' : ' Für gut lesbare Arbeiten.')) +
+      (KT.AI.AI.mode === 'schluessel' ? ' Wortpositionen: '+label('Wörter im Foto finden')+' · Bewertung: '+label('Inhalt')+'.' + (plan({step:'Inhalt'}).managed ? ' Schwierige Stellen mit '+label('Inhalt')+'. Beide Modelle benötigen API-Zugriff.' : ' Festes Modell.') : '');
+  }
   function renderSettings() {
     seg($('#modusSeg'), S.modus, (v) => {
       if (v === S.modus) return;
@@ -6584,6 +6710,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     seg($('#fbLangSeg'), S.fbLang, (v) => { S.fbLang = v; S.touched.fbLang = true; changed(); });
     seg($('#anredeSeg'), S.anrede, (v) => { if (v === S.anrede) return; S.anrede = v; saveSetup(); renderSettings(); if (S.corrected) markStale('Anrede wurde geändert – Rückmeldung bitte neu erstellen lassen.'); });
     $('#stufeSel').value = S.stufe;
+    paintDepth();
     $('#fbLangField').hidden = S.fach !== 'Englisch';
     renderProfile();
     renderLegend();
@@ -6594,6 +6721,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   $('#stufeSel').addEventListener('change', (e) => {
     S.stufe = e.target.value;
+    saveSetup();
     e.target.classList.remove('need');
     if (!S.touched.fbLang) S.fbLang = defaultFbLang();
     changed();
@@ -7491,12 +7619,26 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       return {
         label: `Seite ${i + 1}: Abschrift${check ? ' und Gegenlesen' : ''}`,
         run: async ({ signal, retry, note }) => {
-          if (p.tr && !retry && !only) return p.tr;
+          if (p.tr && !retry && !only) return p.tr; // Bearbeitete Abschriften niemals automatisch überschreiben.
           const fresh = retry || !!only;
           const pc = await pageCanvas(p);
-          const imgs = await KT.AI.pageImages(pc, maxC);
-          KT.AI.free(pc);
-          const j = await KT.AI.json(KT.AI.pAbschrift(S, i + 1, total, imgs.length), { step: 'Abschrift', images: imgs, signal, cache: fresh ? false : undefined, cacheImages: !!check, onText: streamNote(note, 'schreibt ab') });
+          let hard = S.depth === 'intensiv' || fresh;
+          let imgs, j;
+          const readPage = async () => {
+            imgs = await KT.AI.pageImages(pc, hard ? maxC : 1);
+            return KT.AI.json(KT.AI.pAbschrift(S, i + 1, total, imgs.length), {step:'Abschrift', images:imgs, signal, hard, cache:fresh ? false : undefined, cacheImages:!!check, onText:streamNote(note,'schreibt ab')});
+          };
+          try {
+            j = await readPage();
+            const text = j.zeilen.join(' ');
+            if (!hard && maxC > 1 && (!text.trim() || text.includes('[?]') || (j.unsicher || []).length || (text.match(/~~/g)||[]).length >= 4)) {
+              hard = true;
+              note('prüft mit Detailbildern');
+              j = await readPage();
+            }
+          } finally { KT.AI.free(pc); }
+
+
           let z = Array.isArray(j && j.zeilen) ? j.zeilen.map((x) => String(x ?? '')) : [];
           if (z.length > 2 && z.every((t, k) => t === '' || new RegExp('^' + (k + 1) + '[:.)]\\s').test(t))) z = z.map((t) => t.replace(/^\d+[:.)]\s/, ''));
           while (z.length && !z[z.length - 1].trim()) z.pop();
@@ -7505,16 +7647,16 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           let hints = [];
           if (check && z.length) {
             try {
-              const g = await KT.AI.json(KT.AI.pGegenlesen(S, z, imgs.length), { step: 'Gegenlesen', images: imgs, signal, cache: fresh ? false : undefined, cacheImages: true, onText: streamNote(note, 'liest gegen') });
+              const g = await KT.AI.json(KT.AI.pGegenlesen(S, z, imgs.length), { hard, step: 'Gegenlesen', images: imgs, signal, cache: fresh ? false : undefined, cacheImages: true, onText: streamNote(note, 'liest gegen') });
               hints = (Array.isArray(g && g.abweichungen) ? g.abweichungen : [])
                 .map((a) => ({ zeile: Number(a.zeile), abschrift: String(a.abschrift || ''), original: String(a.original || ''), art: String(a.art || '') }))
                 .filter((a) => a.zeile >= 1 && a.zeile <= z.length && a.abschrift !== a.original && (a.abschrift || a.original));
             } catch (e) {
-              if (e && e.code === 'cancelled') throw e;
+              if (KT.stapelQuiet || (e && e.code === 'cancelled')) throw e;
               hints = [{ error: 'Gegenlesen fehlgeschlagen: ' + KT.AI.errText(e) }];
             }
           }
-          p.tr = { zeilen: z, unsure, hints };
+          p.tr = { hard: hard || hints.length > 1, zeilen: z, unsure, hints };
           p.text = z.join('\n');
           return p.tr;
         }
@@ -7573,7 +7715,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         if (hnt.auto) { li.classList.add('done'); li.append(h('span', { class: 'muted' }, ' · im Stapel übernommen')); hl.append(li); continue; }
         const apply = h('button', { class: 'btn small', type: 'button', onclick: () => {
           const ok = setLine(hnt.zeile, (line) => {
-            if (hnt.abschrift && line.includes(hnt.abschrift)) return line.replace(hnt.abschrift, hnt.original);
+            if (hnt.abschrift && uniqueHint(line, hnt)) return line.replace(hnt.abschrift, () => hnt.original);
             return null;
           });
           if (ok) { li.classList.add('done'); apply.disabled = true; apply.textContent = 'übernommen'; }
@@ -7689,7 +7831,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.erfahrung = erfahrungText();
     const ranges = chunkRanges(S.lines.length);
     // gleiche Abschrift, gleiche Einstellungen → Sprachkorrektur nicht wiederholen (z. B. nach Abbruch bei der Bewertung)
-    const langKey = JSON.stringify([S.fach, S.stufe, zweit, KT.PROFILE.get(S.fach), KT.SIGN_STATE[S.fach], S.lines.map((L) => L.raw)]);
+    const langKey = JSON.stringify([KT.VERSION, KT.AI.AI.vendor, KT.AI.AI.model, KT.AI.AI.pick, S.depth, KT.fixCfg(S.fach), S.fach, S.stufe, zweit, KT.PROFILE.get(S.fach), KT.SIGN_STATE[S.fach], S.lines.map((L) => L.raw)]);
     const cached = S.langCache && S.langCache.key === langKey ? S.langCache.res : null;
     const langTasks = ranges.map(([a, b]) => ({
       label: `Sprache Z. ${a + 1}–${b}${zweit ? ' mit Zweitkorrektur' : ''}`,
@@ -7705,7 +7847,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
             const k = await KT.AI.json(KT.AI.pZweit(S, S.lines, a, b, forPrompt), { step: 'Zweitkorrektur', signal, cache: c, onText: streamNote(note, 'Zweitkorrektur') });
             add = (Array.isArray(k && k.ergaenzungen) ? k.ergaenzungen : []).filter((f) => f && typeof f === 'object').map((f) => Object.assign({}, f, { kind: 'sprache' }));
             zw = (Array.isArray(k && k.zweifel) ? k.zweifel : []).map((z) => ({ nr: Number(z.nr), grund: String(z.grund || '') })).filter((z) => z.nr >= 1 && z.nr <= first.length).map((z) => ({ raw: first[z.nr - 1], grund: z.grund }));
-          } catch (e) { if (e && e.code === 'cancelled') throw e; add = []; zw = []; zwFail = true; console.warn('Zweitkorrektur ausgefallen', e); }
+          } catch (e) { if (KT.stapelQuiet || (e && e.code === 'cancelled')) throw e; add = []; zw = []; zwFail = true; console.warn('Zweitkorrektur ausgefallen', e); }
         }
         return { first, add, zw, gend, zwFail, range: [a, b] };
       }
@@ -7718,7 +7860,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (runLang) {
       try {
         langRes = await runTasks($('#corrTasks'), langTasks, 'Sprachliche Korrektur', 3);
-        S.langCache = { key: langKey, res: langRes };
+        if (!langRes.some(r => r.zwFail)) S.langCache = { key: langKey, res: langRes };
       } catch (e) { if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err'); return; }
     }
     S.zweitFail = langRes.filter((r) => r.zwFail).map((r) => r.range);
@@ -8185,7 +8327,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const out = [];
     S.pages.forEach((p, pi) => {
       if (!geoOk(p)) return;
-      if (p.geo.mapKey !== p.geo.key) { p.geo.mapKey = p.geo.key; p.geo.mapped = []; p.geo.mapStats = null; p.geo.mapErr = ''; }
+      const planKey = JSON.stringify([p.geo.key, S.depth, KT.AI.AI.model, KT.AI.AI.pick, !!p.tr?.hard]);
+      if (p.geo.mapKey !== planKey) { p.geo.mapKey = planKey; p.geo.mapped = []; p.geo.mapStats = null; p.geo.mapErr = ''; }
       const done = new Set(p.geo.mapped || []);
       const rows = rowsOf(pi).filter((r) => !done.has(r.li) && (!only || only.has(r.li)));
       if (rows.length) out.push({ p, pi, rows });
@@ -8201,7 +8344,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           const st = await KT.LAYOUT.wordStrips(p.blob, geo, rows, S.lines, { maxImages: per });
           const askGroup = async (g, again) => {
             for (let attempt = 0; ; attempt++) {
-              try { return await KT.AI.json(KT.AI.pWoerter(S, g.lines, g.images.length, again), { step: 'Wörter im Foto finden', images: g.images, signal, timeout: 150000, effortCap: 'medium', cache: retry || again || attempt ? false : undefined, onText: streamNote(note, again ? 'prüft auffällige Zeilen' : 'ordnet zu') }); }
+              try { return await KT.AI.json(KT.AI.pWoerter(S, g.lines, g.images.length, again), { step: 'Wörter im Foto finden', images: g.images, signal, timeout: 300000, hard: again || retry || !!p.tr?.hard, effortCap: (again || retry || S.depth === 'intensiv') ? 'high' : 'medium', cache: retry || again || attempt ? false : undefined, onText: streamNote(note, again ? 'prüft auffällige Zeilen' : 'ordnet zu') }); }
               catch (e) {
                 if (e && e.code === 'cancelled') throw e;
                 if (attempt >= 1 || FATAL.includes(e && e.code)) throw e;
@@ -9414,6 +9557,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   // Arbeit leeren (Fach, Stufe, Erwartungshorizont bleiben)
   function clearExam() {
+    S.workId = (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'));
     for (const p of S.pages) { URL.revokeObjectURL(p.url); if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url); }
     S.pages = []; S.lines = []; S.pageLines = []; S.marks = []; S.unplaced = []; S.points = {}; S.reasons = {}; S.notAssessed = {}; S.gesamtsatz = ''; S.gsAdj = null; S.sel = null; UNDO.length = 0; S.feedback = null; S.fbAlt = null; S.fbPick = 0; S.corrected = false; S.stale = false; S.assign = null;
     S.suggested = {}; S.darBasis = {}; S.darStr = ''; S.checked = false; S.chkS = false; S.seen = { hinweise: false, hinweiseS: false, feedback: false, inhaltH: false }; S.pass = 'sprache'; S.pg = 0; S.roundUp = null; S.hints = null; S.darstFrei = []; S.korrModus = null; S.gsAlt = null; S.gsPick = 0; S.lrs = false; S.zweitFail = []; S.auffaellig = ''; S.langCache = null; S.abschn = []; S.kritOk = {};
@@ -9649,7 +9793,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     for (const [k, x] of Object.entries(v)) { const y = plain(x, d + 1); if (y !== undefined) o[k] = y; }
     return o;
   }
-  const EXAM_KEYS = ['darBasis', 'darStr', 'lines', 'pageLines', 'marks', 'unplaced', 'points', 'reasons', 'notAssessed', 'suggested', 'checked', 'chkS', 'lrs', 'zweitFail', 'auffaellig', 'langCache', 'gesamtsatz', 'gsAdj', 'feedback', 'fbAlt', 'fbPick', 'gsAlt', 'gsPick', 'seen', 'roundUp', 'corrected', 'stale', 'exported', 'view', 'korrModus', 'hints', 'darstFrei', 'pass', 'pg', 'abschn', 'kritOk', 'examNo'];
+  const EXAM_KEYS = ['workId', 'darBasis', 'darStr', 'lines', 'pageLines', 'marks', 'unplaced', 'points', 'reasons', 'notAssessed', 'suggested', 'checked', 'chkS', 'lrs', 'zweitFail', 'auffaellig', 'langCache', 'gesamtsatz', 'gsAdj', 'feedback', 'fbAlt', 'fbPick', 'gsAlt', 'gsPick', 'seen', 'roundUp', 'corrected', 'stale', 'exported', 'view', 'korrModus', 'hints', 'darstFrei', 'pass', 'pg', 'abschn', 'kritOk', 'examNo'];
   function snapshot() {
     const o = { pages: S.pages.map((p) => { const q = Object.assign({}, p); delete q.url; delete q.absNum; delete q.prev; return plain(q); }) };
     for (const k of EXAM_KEYS) if (S[k] !== undefined) o[k] = plain(S[k]);
@@ -9734,6 +9878,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   document.addEventListener('visibilitychange', () => { if (STAPEL.running && document.visibilityState === 'visible') wake(true); });
   const askYes = (title, text, okLabel) => new Promise((res) => openModal(title, h('p', null, text), [{ label: okLabel, cls: 'primary', onclick: () => res(true) }, { label: 'Abbrechen', cls: 'ghost', onclick: () => res(false) }]));
   // Gegenlesen im Stapel: gefundene stillschweigende Verbesserungen gleich zurücknehmen (die Lehrkraft sieht sie später als „übernommen“)
+  function uniqueHint(line, hint) {
+    const word = hint.abschrift, at = line.indexOf(word);
+    if (!word || at < 0 || at !== line.lastIndexOf(word) || !hint.original || hint.original.includes('[?]')) return false;
+    const letter = c => /[\p{L}\p{N}]/u.test(c || '');
+    return !(letter(word[0]) && letter(line[at-1])) && !(letter(word.at(-1)) && letter(line[at+word.length]));
+  }
   function autoApplyHints() {
     for (const p of S.pages) {
       if (!p.tr) continue;
@@ -9741,7 +9891,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       for (const hn of p.tr.hints || []) {
         if (hn.error || !hn.abschrift) continue;
         const i = hn.zeile - 1;
-        if (arr[i] !== undefined && arr[i].includes(hn.abschrift)) { arr[i] = arr[i].replace(hn.abschrift, hn.original); hn.auto = true; }
+        if (arr[i] !== undefined && uniqueHint(arr[i], hn) && p.tr.hints.filter(x => x.zeile === hn.zeile).length === 1 && !p.tr.unsure.some(u => u.zeile === hn.zeile)) { arr[i] = arr[i].replace(hn.abschrift, () => hn.original); hn.auto = true; }
       }
       p.text = arr.join('\n');
     }
@@ -9766,19 +9916,29 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         try {
           clearExam();
           S.examNo = r.examNo;
+          S.workId = r.id;
+          const cp = {data: r.partial || {}, pending: Promise.resolve()};
+          r.partial = cp.data;
+          cp.save = () => (cp.pending = cp.pending.then(() => stPut(r)).catch(() => { cp.failed = true; }));
+          KT.checkpoint = cp;
           await addPageFiles([new File([r.file], r.name, { type: 'application/pdf' })]);
-          if (!S.pages.length) throw new Error($('#pageMsg').textContent || 'keine Seiten in der PDF');
+          if (!S.pages.length || $('#pageMsg').dataset.kind === 'err') throw new Error($('#pageMsg').textContent || 'keine Seiten in der PDF');
           r.step = `Abschrift (${S.pages.length} ${S.pages.length === 1 ? 'Seite' : 'Seiten'})`; renderStapel();
           await RUN.tr();
-          if (!S.pages.every((p) => p.tr)) throw new Error($('#pageMsg').textContent || 'Abschrift fehlgeschlagen');
+          if (S.pages.some(p => !p.tr) || !S.pages.some(p => p.text.trim())) throw new Error($('#pageMsg').textContent || 'Leere oder fehlende Abschrift. Bitte PDF auf Leerseiten und Lesbarkeit prüfen.');
           autoApplyHints();
           r.step = 'Korrektur'; renderStapel();
           await RUN.corr();
           if (!S.corrected || S.stale) throw new Error($('#corrMsg').textContent || 'Korrektur fehlgeschlagen');
-          r.snap = snapshot(); r.status = 'fertig'; r.file = null; r.te = Date.now();
+          r.snap = snapshot(); r.status = 'fertig'; const source = r.file, saved = r.partial; r.file = null; delete r.partial; r.te = Date.now();
+          try { await stPut(r); } catch (e) { r.file = source; r.partial = saved; throw new Error('Speicher voll'); }
         } catch (e) { r.status = 'fehler'; r.err = String((e && e.message) || e).slice(0, 140); }
+        const checkpoint = KT.checkpoint;
+        KT.checkpoint = null;
+        if (checkpoint) await checkpoint.pending;
+        if (checkpoint?.failed && r.status === 'fehler') r.err += ' · Zwischenspeicher unvollständig';
         r.step = '';
-        try { await stPut(r); } catch (e) { if (r.status === 'fertig') { r.status = 'fehler'; r.err = 'Speicher voll'; } }
+        try { if (r.status !== 'fertig') await stPut(r); } catch (e) { r.err += ' · Speichern fehlgeschlagen'; }
         renderStapel();
       }
     } finally {
@@ -9980,7 +10140,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   $('#ewhInput').addEventListener('change', (e) => { addEwhFiles([...e.target.files]); e.target.value = ''; });
   $('#pageInput').addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; addPageFiles(fs); });
 
-  const RUN_BTNS = '#trRun, #corrRun, #recorrect';
+  const RUN_BTNS = '#trRun, #corrRun, #recorrect, #qualitySeg button, #stufeSel';
   RUN.tr = exclusive('lauf', RUN_BTNS, runTranscription);
   RUN.corr = exclusive('lauf', RUN_BTNS, runCorrection);
   $('#ewhRun').addEventListener('click', exclusive('ewh', '#ewhRun', runEwh));
