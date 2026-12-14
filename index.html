@@ -3035,7 +3035,7 @@ Object.assign(KT, {
     const expertStep = grade || !!o.hard;
     const model = expertStep ? expert : material && !o.retryMaterial ? small : normal;
     const auto = expertStep ? 'high' : model === small ? 'low'
-      : plus && ['Abschrift','Gegenlesen','Wörter im Foto finden','Sprache','Erwartungshorizont lesen'].includes(o.step) ? 'high' : 'medium';
+      : plus && ['Abschrift','Gegenlesen','Sprache','Erwartungshorizont lesen'].includes(o.step) ? 'high' : 'medium';
     const effort = auto;
     return {model, effort, managed:true};
   }
@@ -6029,6 +6029,17 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       row(`Diese Arbeit (Nr. ${S.examNo})`, cur.length ? `≈ ${eur(eurSum(cur))}` : '–'),
       row(`Im Schnitt je Arbeit (${perExam.length} ${perExam.length === 1 ? 'Arbeit' : 'Arbeiten'})`, perExam.length ? `≈ ${eur(avg)}` : '–'),
       row('Bisher insgesamt', `≈ ${eur(eurSum(all))}`, true))));
+    // Wo das Geld hingeht: größter Schritt und abgebrochene Aufrufe über alle Arbeiten
+    const work = all.filter((e) => !ONCE.has(e.step)), wsum = eurSum(work);
+    if (wsum > 0) {
+      const per = new Map();
+      for (const e of work) per.set(e.step, (per.get(e.step) || 0) + costOf(e));
+      const [top, tv] = [...per].sort((x, y) => y[1] - x[1])[0];
+      const lost = work.filter((e) => !e.ok), lostEur = eurSum(lost);
+      body.append(h('p', { class: 'tok-note' }, `Größter Posten: „${top}“ mit ${Math.round(100 * tv / wsum)} % der Kosten je Arbeit.`
+        + (lost.length ? ` ${lost.length} ${lost.length === 1 ? 'Aufruf wurde' : 'Aufrufe wurden'} abgebrochen (≈ ${eur(lostEur)}).` : '')
+        + (top === 'Wörter im Foto finden' ? ' Dieser Schritt ordnet nur Positionen zu und läuft deshalb immer mit dem normalen Modell auf mittlerem Aufwand; das große Modell nur beim zweiten Versuch einzelner Zeilen.' : '')));
+    }
     body.append(h('p', { class: 'tok-note' }, 'Schätzung zu Standardtarifen für Claude 5.5, GPT-6 Luna und GPT-6.2 Sol/Astra bzw. 6.3 Astra (1 $ ≈ 0,90 €). Unbekannte Modelle werden näherungsweise wie Sonnet berechnet. Frühere Sitzungen ohne eindeutige ID sind nach Nummer gruppiert.'
       + (KT.AI.AI.host ? ' Im Claude-Artefakt zahlst du über dein Abo, nicht je Aufruf – die Summe ist nur ein Vergleichswert.' : '')));
     if (cur.length) { const T = tokTable(cur); body.append(h('details', { class: 'tok-more' }, h('summary', null, 'Tokens dieser Arbeit je Schritt'), h('div', { class: 'tok-wrap' }, T.t),
@@ -7613,7 +7624,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
             const text = j.zeilen.join(' ');
             const uncertain = !text.trim() || text.includes('[?]') || (j.unsicher || []).length || (text.match(/~~/g)||[]).length >= 4;
             // Bei bereits vorhandenen Detailbildern reicht für einzelne Zweifel der ohnehin geplante zweite Durchgang.
-            const verifyOnly = detailed && check && text.trim() && !text.includes('[?]') && (j.unsicher || []).length <= 2;
+            // Intensiv: keine zweite Abschrift mit dem großen Modell (kostete je Arbeit etwa 0,75–1,10 €), stattdessen liest das große Modell gegen – die Bilder liegen schon im Zwischenspeicher.
+            const verifyOnly = detailed && check && text.trim();
             if (uncertain && verifyOnly) hard = true;
             if (!hard && uncertain && (maxC > 1 || KT.AI.route({step:'Abschrift'}).managed)) {
               hard = true;
@@ -8311,7 +8323,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const out = [];
     S.pages.forEach((p, pi) => {
       if (!geoOk(p)) return;
-      const planKey = JSON.stringify([p.geo.key, S.depth, KT.AI.AI.model, KT.AI.AI.pick.modell, ...[true,false].map(hard => KT.AI.route({step:'Wörter im Foto finden',hard})), !!p.tr?.hard]);
+      const planKey = JSON.stringify([p.geo.key, S.depth, KT.AI.AI.model, KT.AI.AI.pick.modell, ...[true,false].map(hard => KT.AI.route({step:'Wörter im Foto finden',hard}))]);
       if (p.geo.mapKey !== planKey) { p.geo.mapKey = planKey; p.geo.mapped = []; p.geo.mapStats = null; p.geo.mapErr = ''; }
       const done = new Set(p.geo.mapped || []);
       const rows = rowsOf(pi).filter((r) => !done.has(r.li) && (!only || only.has(r.li)));
@@ -8328,7 +8340,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           const st = await KT.LAYOUT.wordStrips(p.blob, geo, rows, S.lines, { maxImages: per });
           const askGroup = async (g, again) => {
             for (let attempt = 0; ; attempt++) {
-              try { return await KT.AI.json(KT.AI.pWoerter(S, g.lines, g.images.length, again), { step: 'Wörter im Foto finden', images: g.images, signal, timeout: 300000, hard: again || retry || !!p.tr?.hard, effortCap: (again || retry || S.depth === 'intensiv') ? 'high' : 'medium', cache: retry || again || attempt ? false : undefined, onText: streamNote(note, again ? 'prüft auffällige Zeilen' : 'ordnet zu') }); }
+              try { return await KT.AI.json(KT.AI.pWoerter(S, g.lines, g.images.length, again), { step: 'Wörter im Foto finden', images: g.images, signal, timeout: 300000, hard: again || retry, effortCap: (again || retry || S.depth === 'intensiv') ? 'high' : 'medium', cache: retry || again || attempt ? false : undefined, onText: streamNote(note, again ? 'prüft auffällige Zeilen' : 'ordnet zu') }); }
               catch (e) {
                 if (e && e.code === 'cancelled') throw e;
                 if (attempt >= 1 || FATAL.includes(e && e.code)) throw e;
