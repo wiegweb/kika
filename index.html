@@ -4930,6 +4930,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   // Wie gut passen die Wortbreiten zur Wortlänge? 0 = genau; über FIT_MAX ist eine Zuordnung auffällig
   // (an echten Fotos: richtige Zuordnungen bleiben klar darunter, um ein Wort verschobene meist deutlich darüber).
   const FIT_MAX = 0.5;
+  const LOCAL_OK = 0.3; // so gut muss die lokale Schätzung passen, damit keine zweite KI-Anfrage nötig ist
   function wordFit(words, text) {
     if (words.length < 2) return 0;
     const u = words.map((w) => Math.max(0.6, wOf(text, w.cs, w.ce))), r = words.map((w, i) => Math.max(1, w.x1 - w.x0) / u[i]);
@@ -4968,7 +4969,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       // „zeigt einen anderen Text“: erst nach zwei Meldungen glauben – dann lieber gar nicht ins Foto zeichnen als an die falsche Stelle
       if (!G.local) G.local = (G.words || []).map((w) => ({ cs: w.cs, ce: w.ce, x0: w.x0, x1: w.x1, ai: false }));
       if (fremd.get(it.idx) >= 2 || (fremd.get(it.idx) && resList.length > 1 && !cs.length)) { G.ok = false; G.fremd = true; lost.push(it.nr); continue; }
-      if (!cs.length) { G.sure = false; unsure++; nrs.push(it.nr); again.push(it.idx); continue; } // keine Antwort: lokale Schätzung bleibt
+      // Passt die lokale Schätzung (Lücken und Wortlängen) gut, lohnt keine zweite Anfrage – spart Kosten
+      const localOk = () => { const l = G.local; return !!l && l.length >= 1 && wordFit(l, text) <= LOCAL_OK; };
+      if (!cs.length) { G.sure = false; unsure++; nrs.push(it.nr); if (!localOk()) again.push(it.idx); continue; } // keine Antwort: lokale Schätzung bleibt
       let best = cs[0];
       const agree = cs.length > 1 && cs.every((c) => c.sig === cs[0].sig);
       if (!agree) for (const c of cs) if (c.assigned / Math.max(1, c.n) - c.fit > best.assigned / Math.max(1, best.n) - best.fit) best = c;
@@ -4981,7 +4984,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (!G.sure && cs.length > 1 && local.length === best.n && wordFit(local, text) < best.fit - 0.15) { G.words = local.map((w) => Object.assign({}, w)); unsure++; nrs.push(it.nr); continue; }
       G.words = best.words;
       if (!G.sure) { unsure++; nrs.push(it.nr); }
-      if (odd && cs.length < 2) again.push(it.idx);
+      if (odd && cs.length < 2 && !localOk()) again.push(it.idx);
       assigned += best.assigned;
     }
     return { total, assigned, unsure, unsureNr: nrs, again, lost };
