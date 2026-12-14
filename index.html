@@ -834,12 +834,12 @@ body[data-pass="inhalt"] #statsLine, body[data-pass="inhalt"] #densLine { displa
 .grade-total .gn.sug:not(.open) { color: #fff; font-weight: 700; }
 @media (prefers-contrast: more) { .grade-total .gn:not(.open) { background: #2E151B; } }
 /* Extrablatt: Begründungen vor dem Export bearbeiten */
-.begr-ed { display: grid; gap: 10px; margin: 4px 0 12px 30px; }
-.begr-ed .be-row { display: grid; gap: 6px; }
-.begr-ed .be-h { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
+.begr-ed { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 10px; margin: 4px 0 12px 30px; }
+.begr-ed .be-row { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 6px; }
+.begr-ed .be-h { min-width: 0; display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
 .begr-ed .be-h .kid { font-weight: 600; }
 .begr-ed .be-h .kid-c { padding: 1px 6px; border-radius: 6px; background: var(--kf); color: #1C3334; }
-.begr-ed .be-k { flex: 1; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.begr-ed .be-k { flex: 1; min-width: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .begr-ed .be-p { font-variant-numeric: tabular-nums; }
 .begr-ed .be-t { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 0; background: rgba(0, 0, 0, .18); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); color: #fff; font: 14.5px/1.4 var(--font); resize: vertical; }
 
@@ -901,7 +901,16 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
 .lref.schwach b { color: var(--pink); }
 .zref { background: none; border: 0; padding: 2px 0; color: inherit; font: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .hk-sum { margin-top: 14px; font-weight: 600; }
-.ptext.flash { animation: kaFlash 1.6s ease-out; }
+.hk.ok .hk-h .kid { color: #8FD9B6; }
+.hk-step { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.hk-step .icon-btn.sm { width: 36px; height: 36px; min-width: 36px; font-size: 18px; }
+.hk-step .icon-btn.sm:disabled { opacity: .35; }
+.hk-ki { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.hk-ok { min-height: 36px; margin-top: 6px; font-size: 14px; color: var(--muted); }
+.hk-prog { margin: 4px 0 6px; font-size: 14px; color: var(--muted); }
+.hk-prog.done { color: #8FD9B6; }
+.back-chip { position: fixed; z-index: 40; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .7); }
+.ptext.flash, .hk.flash { animation: kaFlash 1.6s ease-out; }
 @keyframes kaFlash { 0% { background: rgba(245, 170, 196, .45); } 100% { background: transparent; } }
 /* Stapel */
 .stapel { list-style: none; margin: 12px 0 0; padding: 0; }
@@ -958,6 +967,7 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
   <section class="card" id="secModus" aria-labelledby="hModus">
       <h2 id="hModus"><span class="ic" data-ic="korrektur"></span><span class="t">Was soll untersucht werden?</span></h2>
       <div class="seg wrap" id="modusSeg" role="group" aria-labelledby="hModus"><button data-v="sprache">nur Sprache &amp; Darstellung</button><button data-v="hinweise">Sprache, Darstellung &amp; Hinweise zum Inhalt</button><button data-v="voll">Vollkorrektur</button></div>
+      <label class="check" id="lblSparsam" hidden><input type="checkbox" id="optSparsam"> <span>sparsam – nur Abschrift<span class="check-sub">Korrektur nur in der Abschrift – günstiger</span></span></label>
       <p class="mhint" id="modusHint"></p>
     </section>
 
@@ -1184,14 +1194,14 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
             <option value="segoe">Segoe Print (Windows)</option>
           </select>
         </label>
-        <div class="field"><span class="lbl" id="lblFotoArt">Korrektur im Foto</span>
+        <div class="field" id="fldFotoArt"><span class="lbl" id="lblFotoArt">Korrektur im Foto</span>
           <div class="seg" id="fotoArtSeg" role="group" aria-labelledby="lblFotoArt"><button data-v="objekte">verschiebbar</button><button data-v="bild">fest im Bild</button></div>
         </div>
       </div>
       <div id="handPrev"></div>
       <p class="mhint" id="fotoArtHint"></p>
-      <label class="check"><input type="checkbox" id="optScan"> Fotos wie gescannt (schwarz-weiß, heller Hintergrund)</label>
-      <label class="check"><input type="checkbox" id="optAbschrift" checked> Abschrift mit Korrekturrand anhängen</label>
+      <label class="check" id="lblScan"><input type="checkbox" id="optScan"> Fotos wie gescannt (schwarz-weiß, heller Hintergrund)</label>
+      <label class="check" id="lblAbschrift"><input type="checkbox" id="optAbschrift" checked> Abschrift mit Korrekturrand anhängen</label>
       <label class="check" id="lblRueck"><input type="checkbox" id="optRueck" checked> Rückmeldung (Stärken und Tipps) aufnehmen</label>
       <label class="check" id="lblBegr"><input type="checkbox" id="optBegr"> Begründungen der Punkte als Extrablatt hinter der Bewertung</label>
       <div class="begr-ed" id="begrEd" hidden></div>
@@ -3032,9 +3042,11 @@ Object.assign(KT, {
     const [small, normal, expert] = models;
     const grade = ['Inhalt','Einschätzung'].includes(o.step);
     const material = o.step === 'Material lesen';
-    const expertStep = grade || !!o.hard;
+    // Wortzuordnung: auch der zweite Versuch läuft mit dem normalen Modell (nur mit hohem Aufwand) – das große Modell lohnt hier nicht
+    const wm = o.step === 'Wörter im Foto finden';
+    const expertStep = grade || (!!o.hard && !wm);
     const model = expertStep ? expert : material && !o.retryMaterial ? small : normal;
-    const auto = expertStep ? 'high' : model === small ? 'low'
+    const auto = expertStep || (wm && o.hard) ? 'high' : model === small ? 'low'
       : plus && ['Abschrift','Gegenlesen','Sprache','Erwartungshorizont lesen'].includes(o.step) ? 'high' : 'medium';
     const effort = auto;
     return {model, effort, managed:true};
@@ -4928,6 +4940,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   // Wie gut passen die Wortbreiten zur Wortlänge? 0 = genau; über FIT_MAX ist eine Zuordnung auffällig
   // (an echten Fotos: richtige Zuordnungen bleiben klar darunter, um ein Wort verschobene meist deutlich darüber).
   const FIT_MAX = 0.5;
+  const LOCAL_OK = 0.3; // so gut muss die lokale Schätzung passen, damit keine zweite KI-Anfrage nötig ist
   function wordFit(words, text) {
     if (words.length < 2) return 0;
     const u = words.map((w) => Math.max(0.6, wOf(text, w.cs, w.ce))), r = words.map((w, i) => Math.max(1, w.x1 - w.x0) / u[i]);
@@ -4966,7 +4979,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       // „zeigt einen anderen Text“: erst nach zwei Meldungen glauben – dann lieber gar nicht ins Foto zeichnen als an die falsche Stelle
       if (!G.local) G.local = (G.words || []).map((w) => ({ cs: w.cs, ce: w.ce, x0: w.x0, x1: w.x1, ai: false }));
       if (fremd.get(it.idx) >= 2 || (fremd.get(it.idx) && resList.length > 1 && !cs.length)) { G.ok = false; G.fremd = true; lost.push(it.nr); continue; }
-      if (!cs.length) { G.sure = false; unsure++; nrs.push(it.nr); again.push(it.idx); continue; } // keine Antwort: lokale Schätzung bleibt
+      // Passt die lokale Schätzung (Lücken und Wortlängen) gut, lohnt keine zweite Anfrage – spart Kosten
+      const localOk = () => { const l = G.local; return !!l && l.length >= 1 && wordFit(l, text) <= LOCAL_OK; };
+      if (!cs.length) { G.sure = false; unsure++; nrs.push(it.nr); if (!localOk()) again.push(it.idx); continue; } // keine Antwort: lokale Schätzung bleibt
       let best = cs[0];
       const agree = cs.length > 1 && cs.every((c) => c.sig === cs[0].sig);
       if (!agree) for (const c of cs) if (c.assigned / Math.max(1, c.n) - c.fit > best.assigned / Math.max(1, best.n) - best.fit) best = c;
@@ -4979,7 +4994,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (!G.sure && cs.length > 1 && local.length === best.n && wordFit(local, text) < best.fit - 0.15) { G.words = local.map((w) => Object.assign({}, w)); unsure++; nrs.push(it.nr); continue; }
       G.words = best.words;
       if (!G.sure) { unsure++; nrs.push(it.nr); }
-      if (odd && cs.length < 2) again.push(it.idx);
+      if (odd && cs.length < 2 && !localOk()) again.push(it.idx);
       assigned += best.assigned;
     }
     return { total, assigned, unsure, unsureNr: nrs, again, lost };
@@ -5764,13 +5779,16 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     gesamtsatz: '', gsAdj: null, sel: null, fotoArt: 'objekte', feedback: null, fbAlt: null, fbPick: 0, gsAlt: null, gsPick: 0, seen: { hinweise: false, feedback: false }, roundUp: null, corrected: false, stale: false, assign: null,
     depth: 'standard', workId: (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')),
     examNo: 1, exported: false, view: 'foto',
-    modus: 'voll', korrModus: null, hints: null, darstFrei: []
+    modus: 'voll', korrModus: null, sparsam: false, korrSparsam: false, hints: null, darstFrei: []
   });
   // Korrekturumfang: 'sprache' (Sprache & Darstellung) · 'hinweise' (dazu Hinweise zum Inhalt) · 'voll' (Vollkorrektur).
   // Nach dem Korrigieren gilt der Umfang, mit dem korrigiert wurde.
   const MODI = { sprache: 'Sprache & Darstellung', hinweise: 'Sprache, Darstellung & Hinweise zum Inhalt', voll: 'Vollkorrektur' };
   const curMod = () => (S.corrected && S.korrModus) || S.modus || 'voll';
   const isLight = () => curMod() !== 'voll';
+  // sparsam: beim Korrigieren gilt die Einstellung, danach die, mit der korrigiert wurde
+  const sparNow = () => S.modus !== 'sprache' && !!S.sparsam;
+  const isSparsam = () => curMod() !== 'sprache' && (S.corrected ? !!S.korrSparsam : sparNow());
   Object.defineProperty(S, 'stufeLabel', { get() { return isSek1(S.stufe) ? `Klasse ${S.stufe}` : S.stufe; } });
   // Anrede wählt die Lehrkraft (Vorgabe: du)
 
@@ -5805,12 +5823,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   const SETUP_KEY = 'kt-einrichtung-v1';
   let setupTimer = null;
   function saveSetup() {
-    try { localStorage.setItem(SETUP_KEY, JSON.stringify({ strenge: S.strenge, modus: S.modus, fach: S.fach, stufe: S.stufe, depth: S.depth, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra })); } catch (e) { /* egal */ }
+    try { localStorage.setItem(SETUP_KEY, JSON.stringify({ strenge: S.strenge, modus: S.modus, sparsam: !!S.sparsam, fach: S.fach, stufe: S.stufe, depth: S.depth, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra })); } catch (e) { /* egal */ }
   }
   function saveSetupSoon() { clearTimeout(setupTimer); setupTimer = setTimeout(saveSetup, 400); }
   function applySetup(j) {
     if (!j || typeof j !== 'object') return;
     if (MODI[j.modus]) S.modus = j.modus;
+    if (typeof j.sparsam === 'boolean') S.sparsam = j.sparsam;
     if (j.fach === 'Deutsch' || j.fach === 'Englisch') S.fach = j.fach;
     if (['5', '6', '7', '8', '9', '10', 'EF', 'Q1', 'Q2'].includes(j.stufe)) S.stufe = j.stufe;
     S.depth = j.depth === 'intensiv' ? 'intensiv' : 'standard';
@@ -6038,7 +6057,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const lost = work.filter((e) => !e.ok), lostEur = eurSum(lost);
       body.append(h('p', { class: 'tok-note' }, `Größter Posten: „${top}“ mit ${Math.round(100 * tv / wsum)} % der Kosten je Arbeit.`
         + (lost.length ? ` ${lost.length} ${lost.length === 1 ? 'Aufruf wurde' : 'Aufrufe wurden'} abgebrochen (≈ ${eur(lostEur)}).` : '')
-        + (top === 'Wörter im Foto finden' ? ' Dieser Schritt ordnet nur Positionen zu und läuft deshalb immer mit dem normalen Modell auf mittlerem Aufwand; das große Modell nur beim zweiten Versuch einzelner Zeilen.' : '')));
+        + (top === 'Wörter im Foto finden' ? ' Dieser Schritt ordnet nur Positionen zu und läuft deshalb mit dem normalen Modell: auf mittlerem Aufwand, beim zweiten Versuch einzelner Zeilen auf hohem.' : '')));
     }
     body.append(h('p', { class: 'tok-note' }, 'Schätzung zu Standardtarifen für Claude 5.5, GPT-6 Luna und GPT-6.2 Sol/Astra bzw. 6.3 Astra (1 $ ≈ 0,90 €). Unbekannte Modelle werden näherungsweise wie Sonnet berechnet. Frühere Sitzungen ohne eindeutige ID sind nach Nummer gruppiert.'
       + (KT.AI.AI.host ? ' Im Claude-Artefakt zahlst du über dein Abo, nicht je Aufruf – die Summe ist nur ein Vergleichswert.' : '')));
@@ -6386,7 +6405,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const todo = light ? steps.filter(([v]) => v !== 'export' && !d[v]).map(([, n]) => n)
       : [...STEPS_OF.sprache.filter(([v]) => !stepDone('sprache')[v]).map(([, n]) => `${n} (Sprache)`), ...STEPS.slice(0, 3).filter(([v]) => !stepDone('inhalt')[v]).map(([, n]) => n)], et = $('#exportTodo');
     // Export in den leichten Modi: nur Seiten, keine Bewertung
-    $('#exportLight').hidden = !light;
+    const spar = isSparsam(), eL = $('#exportLight');
+    if (!eL.dataset.orig) eL.dataset.orig = eL.textContent;
+    eL.textContent = spar ? 'Die Word-Datei enthält die Abschrift mit den Korrekturzeichen, aber keine Bewertung – zum Weiterkorrigieren. Punktvorschläge, Hinweise und grobe Note bleiben hier am Bildschirm.' : eL.dataset.orig;
+    eL.hidden = !light;
+    for (const id of ['#fldFotoArt', '#fotoArtHint', '#lblScan', '#lblAbschrift']) $(id).hidden = spar;
     $('#lblRueck').hidden = light; $('#lblBegr').hidden = light;
     updExportFazit();
     if (light) $('#begrEd').hidden = true;
@@ -6463,7 +6486,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     return {
       app: 'KI-KA', format: 1, version: KT.VERSION, datum: new Date().toISOString().slice(0, 10),
       zeichen: KT.SIGN_STATE, positiv: KT.FIX_STATE, profil: profileStore,
-      einrichtung: { modus: S.modus, fach: S.fach, stufe: S.stufe, depth: S.depth, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra },
+      einrichtung: { modus: S.modus, sparsam: !!S.sparsam, fach: S.fach, stufe: S.stufe, depth: S.depth, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra },
       word: wordState(), abgleich: loadLog(), abgleichNutzen: logUse(), ki: KT.AI.pickLoad()
     };
   }
@@ -6654,7 +6677,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     openModal('Einstellungen', h('div', { class: 'set' }, help, ki, word, reset), [{ label: 'Fertig', cls: 'primary' }], { wide: true });
   }
   $('#aiStatus').addEventListener('click', () => openSettings());
-  KT._t = { paperRect, setPass: (v) => setPass(v), showPage: (i, d) => showPage(i, d), goPage: (d) => goPage(d), applyRoundUp: (h2) => applyRoundUp(h2), nextGrade: () => nextGrade(), renderGrading: () => renderGrading(), renderFeedback: () => renderFeedback(), wordMapTasks: () => wordMapTasks(), hlSegs: (o) => hlSegs(o), composeOpt: (pi, w) => composeOpt(pi, w), stepTo: (x) => stepTo(x), openKrit: (k) => openKrit(k) };
+  KT._t = { paperRect, setPass: (v) => setPass(v), showPage: (i, d) => showPage(i, d), goPage: (d) => goPage(d), applyRoundUp: (h2) => applyRoundUp(h2), nextGrade: () => nextGrade(), renderGrading: () => renderGrading(), renderFeedback: () => renderFeedback(), renderHints: () => renderHints(), wordMapTasks: () => wordMapTasks(), hlSegs: (o) => hlSegs(o), composeOpt: (pi, w) => composeOpt(pi, w), stepTo: (x) => stepTo(x), openKrit: (k) => openKrit(k) };
 
   /* ---------- Schritt 1: Fach, Stufe ---------- */
   function seg(el, value, onPick) {
@@ -6666,9 +6689,15 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   function defaultFbLang() { return S.fach === 'Englisch' && S.stufe && !['5', '6', '7'].includes(S.stufe) ? 'en' : 'de'; }
   const MODUS_HINT = {
-    sprache: 'Korrekturzeichen zur Sprache am Rand\n+ Punktvorschläge zur Darstellungsleistung\nExport: Seiten der Arbeit mit Korrekturzeichen zum Weiterkorrigieren',
+    sprache: 'Originalbögen mit Korrekturzeichen zur Sprache am Rand\n+ Punktvorschläge zur Darstellungsleistung\nExport: Seiten der Arbeit mit Korrekturzeichen für die inhaltliche Weiterkorrektur',
     hinweise: 'Wie „nur Sprache & Darstellung“\n+ Punktvorschlag mit Begründung je Inhaltskriterium, Vorschlag für ein abschließendes Feedback und grobe Note – nur am Bildschirm\nExport: Seiten der Arbeit mit Korrekturzeichen zum Weiterkorrigieren',
     voll: 'Korrekturzeichen zu Sprache und Anmerkungen zum Inhalt am Rand\n+ Vorschlag für Punkte, Note und Rückmeldung\nExport: Seiten der Arbeit mit Bewertung im Erwartungshorizont und Rückmeldung'
+  };
+  // „sparsam – nur Abschrift“ (nur bei Hinweisen und Vollkorrektur): Korrektur nur in der Abschrift, keine Wortzuordnung im Foto
+  const SPAR_VORGEHEN = 'Grundsätzlich gleiches Vorgehen, aber Unterstreichungen, Korrekturzeichen und Anmerkungen stehen in der Abschrift (genau je Wort und Zeile) statt auf den Originalbögen. Die Wörter werden nicht im Foto gesucht – das spart Kosten.';
+  const MODUS_HINT_SPAR = {
+    hinweise: SPAR_VORGEHEN + '\n+ Punktvorschlag mit Begründung je Inhaltskriterium, Vorschlag für ein abschließendes Feedback und grobe Note am Bildschirm\nExport: Abschrift mit Korrekturzeichen für die inhaltliche Weiterkorrektur',
+    voll: SPAR_VORGEHEN + '\n+ Vorschlag für Punkte, Note und Rückmeldung\nExport: Abschrift mit Korrekturzeichen und Anmerkungen + Bewertung im Erwartungshorizont, knapp begründete Punkte je Kriterium und Rückmeldung'
   };
   function paintDepth() {
     seg($('#qualitySeg'), S.depth, (v) => {
@@ -6686,16 +6715,19 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     $('#qualityHint').textContent = (plus ? 'Alle Seiten mit vier Detailbildern. Für komplexe Arbeiten und schwierige Handschrift. Höhere Kosten.' :
       'Detailbilder bei Bedarf.' + (senior ? ' Bei langen Klausuren ab Klasse 10 empfehlen wir Intensiv.' : ' Für gut lesbare Arbeiten.')) +
       (KT.AI.AI.mode === 'schluessel' ? (plan({step:'Inhalt'}).managed ?
-        ' Wortpositionen: '+label('Wörter im Foto finden')+' · schwierige Stellen und Bewertung: '+label('Inhalt')+' · Druckmaterial: '+label('Material lesen')+'.'
+        (sparNow() ? ' Sparsam: keine Wortpositionen im Foto' : ' Wortpositionen: '+label('Wörter im Foto finden'))+' · schwierige Stellen und Bewertung: '+label('Inhalt')+' · Druckmaterial: '+label('Material lesen')+'.'
         : ' Festes Modell: '+label('Inhalt')+'.') : '');
   }
+  $('#optSparsam').addEventListener('change', (e) => { S.sparsam = e.target.checked; saveSetup(); renderSettings(); });
   function renderSettings() {
     seg($('#modusSeg'), S.modus, (v) => {
       if (v === S.modus) return;
       S.modus = v; saveSetup(); renderSettings();
       if (S.corrected && v !== S.korrModus) markStale(`Der Korrekturumfang ist jetzt „${MODI[v]}“.`);
     });
-    $('#modusHint').textContent = MODUS_HINT[S.modus] || '';
+    $('#lblSparsam').hidden = S.modus === 'sprache';
+    $('#optSparsam').checked = !!S.sparsam;
+    $('#modusHint').textContent = (S.modus !== 'sprache' && S.sparsam ? MODUS_HINT_SPAR[S.modus] : MODUS_HINT[S.modus]) || '';
     seg($('#fachSeg'), S.fach, (v) => { if (v === S.fach) return; S.fach = v; if (!S.touched.fbLang) S.fbLang = defaultFbLang(); changed(); });
     seg($('#fbLangSeg'), S.fbLang, (v) => { S.fbLang = v; S.touched.fbLang = true; changed(); });
     seg($('#anredeSeg'), S.anrede, (v) => { if (v === S.anrede) return; S.anrede = v; saveSetup(); renderSettings(); if (S.corrected) markStale('Anrede wurde geändert – Rückmeldung bitte neu erstellen lassen.'); });
@@ -7881,7 +7913,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         + (S.lrs ? ' NACHTEILSAUSGLEICH: Rechtschreibfehler (R) sind markiert, werden bei dieser Arbeit aber NICHT gewertet und sind in der Fehlerdichte nicht enthalten. Beurteile die sprachliche Richtigkeit nur nach Zeichensetzung und Grammatik; nenne Rechtschreibung weder als Baustelle noch im Gesamtsatz.' : '');
     if (S.modus !== 'voll') return finishLight(marks, unplaced, statsLine, msg);
     // Inhalt + Bewertung; parallel dazu Wörter im Foto – nur in Zeilen mit Markierungen, übrige Zeilen behalten die lokale Schätzung
-    const mapTasks = wordMapTasks(linesOfMarks(marks));
+    const mapTasks = (sparNow() ? [] : wordMapTasks(linesOfMarks(marks)));
     let cRes;
     try {
       [cRes] = await runTasks($('#corrTasks'), [{
@@ -7895,7 +7927,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     unplaced.push(...P3.unplaced);
     for (const m of KT.illegibleMarks(S.lines, S.fach)) if (!marks.some((x) => KT.overlaps(x, m))) marks.push(m);
     // Zeilen, die erst durch den Inhalt Markierungen bekommen haben, noch zuordnen
-    const mapMore = wordMapTasks(linesOfMarks(marks));
+    const mapMore = (sparNow() ? [] : wordMapTasks(linesOfMarks(marks)));
     if (mapMore.length) {
       try { await runTasks($('#corrTasks'), mapMore, 'Wörter im Foto', 3); }
       catch (e) { if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err'); return; }
@@ -7933,7 +7965,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.fbPick = 0;
     S.feedback = S.fbAlt[0];
     S.hints = null; S.darstFrei = [];
-    S.view = S.pages.some(geoOk) ? 'foto' : 'text';
+    S.view = S.pages.some(geoOk) && !sparNow() ? 'foto' : 'text';
+    S.korrSparsam = sparNow();
+    if (S.korrSparsam) $('#optBegr').checked = true; // sparsam: knapp begründete Punkte gehören in den Export
     S.corrected = true; S.korrModus = 'voll';
     S.stale = false;
     $('#sec5').hidden = false;
@@ -7948,7 +7982,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   async function finishLight(marks, unplaced, statsLine, msg) {
     const md = S.modus, mitInhalt = md === 'hinweise';
     for (const m of KT.illegibleMarks(S.lines, S.fach)) if (!marks.some((x) => KT.overlaps(x, m))) marks.push(m);
-    const mapTasks = wordMapTasks(linesOfMarks(marks)); // Wörter im Foto nur in Zeilen mit Markierungen
+    const mapTasks = (sparNow() ? [] : wordMapTasks(linesOfMarks(marks))); // Wörter im Foto nur in Zeilen mit Markierungen
     let eRes;
     try {
       [eRes] = await runTasks($('#corrTasks'), [{
@@ -7982,7 +8016,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.abschn = []; S.kritOk = {}; S.roundUp = null;
     S.gsAlt = []; S.gsPick = 0; S.gesamtsatz = '';
     S.fbAlt = null; S.fbPick = 0; S.feedback = null;
-    S.view = S.pages.some(geoOk) ? 'foto' : 'text';
+    S.view = S.pages.some(geoOk) && !sparNow() ? 'foto' : 'text';
+    S.korrSparsam = sparNow();
     S.corrected = true; S.korrModus = md;
     S.stale = false;
     $('#sec5').hidden = false;
@@ -8024,6 +8059,21 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
     }
   }
+  // aus den Hinweisen zum Inhalt in den Text springen; steht die Auswertung nicht daneben, führt ein Knopf zurück zum Kriterium
+  let backChip = null, backTimer = 0;
+  function jumpFromHint(z, kid) {
+    goLine(z);
+    if (sideBySide()) return;
+    if (backChip) backChip.remove();
+    clearTimeout(backTimer);
+    backChip = h('button', { class: 'btn primary back-chip', type: 'button', onclick: () => {
+      const c = $(`#inhaltHints .hk[data-k="${CSS.escape(String(kid))}"]`);
+      if (c) { c.scrollIntoView({ block: 'center', behavior: smooth() }); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
+      backChip.remove(); backChip = null;
+    } }, `Zurück zu ${kid}`);
+    document.body.append(backChip);
+    backTimer = setTimeout(() => { if (backChip) { backChip.remove(); backChip = null; } }, 20000);
+  }
   // „Z. 12“ im Text antippbar machen
   function withRefs(text) {
     const out = [];
@@ -8049,13 +8099,32 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (H.note) box.append(h('div', { class: 'hint-sum' },
       h('div', { class: 'hs-note' }, h('span', { class: 'lbl' }, 'Grobe Einschätzung'), h('strong', null, H.note), H.noteGrund ? h('p', null, ...withRefs(H.noteGrund)) : null)));
     if (!H.items.length) box.append(h('p', { class: 'mhint' }, 'Der Erwartungshorizont enthält keine Inhaltskriterien – deshalb keine Hinweise je Kriterium.'));
+    // Fortschritt: abgehakte Kriterien
+    const nOk = H.items.filter((it) => it.ok).length;
+    if (H.items.length) box.append(h('p', { class: 'hk-prog' + (nOk === H.items.length ? ' done' : '') }, `${nOk} von ${H.items.length} Kriterien geprüft`));
     for (const it of H.items) {
-      box.append(h('div', { class: 'hk' },
+      if (it.ptsKi === undefined) it.ptsKi = it.pts;
+      const mxT = it.zusatz ? '(' + KT.fmtNum(it.max) + ')' : KT.fmtNum(it.max);
+      // Punkte hier anpassen: der Vorschlag bleibt sichtbar, die Summe rechnet mit
+      const setPts = (d) => {
+        const cur = isFinite(it.pts) ? it.pts : (isFinite(it.ptsKi) ? it.ptsKi : 0);
+        it.pts = Math.max(0, Math.min(isFinite(it.max) ? it.max : Infinity, cur + d));
+        dirty(); renderHints();
+        const b = $(`#inhaltHints .hk[data-k="${CSS.escape(String(it.id))}"] .hk-p`); if (b) b.focus();
+      };
+      const changed = isFinite(it.ptsKi) && it.pts !== it.ptsKi;
+      const card = h('div', { class: 'hk' + (it.ok ? ' ok' : ''), 'data-k': String(it.id) },
         h('div', { class: 'hk-h' }, h('span', { class: 'kid' }, it.id), h('span', { class: 'hk-t' }, it.text),
-          h('span', { class: 'hk-p' }, `${isFinite(it.pts) ? KT.fmtNum(it.pts) : '–'} / ${it.zusatz ? '(' + KT.fmtNum(it.max) + ')' : KT.fmtNum(it.max)}`)),
+          h('span', { class: 'hk-step' },
+            h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `${it.id}: einen Punkt weniger`, disabled: !(isFinite(it.pts) ? it.pts > 0 : true), onclick: () => setPts(-1) }, '−'),
+            h('span', { class: 'hk-p', tabindex: '-1', 'aria-live': 'polite' }, `${isFinite(it.pts) ? KT.fmtNum(it.pts) : '–'} / ${mxT}`),
+            h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `${it.id}: einen Punkt mehr`, disabled: isFinite(it.pts) && isFinite(it.max) && it.pts >= it.max, onclick: () => setPts(1) }, '+'))),
+        changed ? h('p', { class: 'hk-ki' }, `Vorschlag der KI: ${KT.fmtNum(it.ptsKi)} · `, h('button', { class: 'linkbtn', type: 'button', onclick: () => { it.pts = it.ptsKi; dirty(); renderHints(); } }, 'zurücksetzen')) : null,
         it.begr ? h('p', { class: 'hk-b' }, ...withRefs(it.begr)) : null,
-        it.stellen.length ? h('div', { class: 'hk-s' }, ...it.stellen.map((x) => h('button', { class: 'lref ' + x.art, type: 'button', onclick: () => goLine(x.z), 'aria-label': `${x.art === 'stark' ? 'Gelungen' : 'Schwach'}: ${zLabel(x.z)} – ${x.hinweis}` },
-          h('b', null, `${x.art === 'stark' ? '+' : '−'} ${zLabel(x.z)}`), x.hinweis))) : null));
+        it.stellen.length ? h('div', { class: 'hk-s' }, ...it.stellen.map((x) => h('button', { class: 'lref ' + x.art, type: 'button', onclick: () => jumpFromHint(x.z, it.id), 'aria-label': `${x.art === 'stark' ? 'Gelungen' : 'Schwach'}: ${zLabel(x.z)} – ${x.hinweis}` },
+          h('b', null, `${x.art === 'stark' ? '+' : '−'} ${zLabel(x.z)}`), x.hinweis))) : null,
+        h('label', { class: 'check hk-ok' }, h('input', { type: 'checkbox', checked: !!it.ok, onchange: (e) => { it.ok = e.target.checked; dirty(); renderHints(); } }), 'geprüft'));
+      box.append(card);
     }
     const base = H.items.filter((it) => !it.zusatz);
     if (base.length) {
@@ -8063,7 +8132,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const darK = ((S.ewh && S.ewh.kriterien) || []).filter((k) => k.bereich === 'Darstellung' && !k.zusatz);
       const dP = darK.reduce((a, k) => a + (isFinite(KT.num(S.points[k.id])) ? KT.num(S.points[k.id]) : 0), 0), dM = darK.reduce((a, k) => a + (isFinite(KT.num(k.max)) ? KT.num(k.max) : 0), 0);
       const add = H.items.filter((it) => it.zusatz && isFinite(it.pts)).reduce((a, it) => a + it.pts, 0);
-      box.append(h('p', { class: 'hk-sum' }, `Summe der Vorschläge Inhalt: ${KT.fmtNum(pts(base) + add)} / ${KT.fmtNum(mx)}` + (darK.length ? ` · mit Darstellung: ${KT.fmtNum(pts(base) + add + dP)} / ${KT.fmtNum(mx + dM)}` : '')));
+      box.append(h('p', { class: 'hk-sum' }, `Summe Inhalt: ${KT.fmtNum(pts(base) + add)} / ${KT.fmtNum(mx)}` + (darK.length ? ` · mit Darstellung: ${KT.fmtNum(pts(base) + add + dP)} / ${KT.fmtNum(mx + dM)}` : '')));
     }
     // Abschließendes Feedback: am Ende, nach den Kriterien; hier änderbar, beim Export auf Wunsch in der Word-Datei
     if (H.fazit !== undefined && (H.fazit || H.fazitKi)) {
@@ -8499,6 +8568,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const notes = [];
     let warn = false;
     const nz = (n, eins, viele) => (n === 1 ? eins : `${n} ${viele}`);
+    if (S.corrected && S.korrSparsam) notes.push('Sparsam korrigiert: Maßgeblich ist die Ansicht „Abschrift“. Im Foto ist die Lage der Markierungen nur geschätzt.');
     if (!geoOk(p)) { notes.push('Die Zeilen wurden in diesem Foto nicht sicher gefunden. Die Korrektur steht deshalb nur in der Ansicht „Abschrift“.'); warn = true; }
     else {
       const ms = p.geo.mapStats, miss = q.total - q.matched;
@@ -9487,7 +9557,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     // Fotos der Seiten: Korrektur als verschiebbare Objekte (Blatt ohne Rotstift + Liste der Korrekturen) oder fest eingezeichnet
     const objekte = S.fotoArt !== 'bild';
     const photos = [];
-    if (S.pages.some(geoOk)) {
+    const spar = isSparsam();
+    if (S.pages.some(geoOk) && !spar) { // sparsam: keine Fotos, die Abschrift ist das Dokument
       try { await document.fonts.load('20px "Korrektur Hand"'); } catch (e) { /* Ersatzschrift */ }
       for (let pi = 0; pi < S.pages.length; pi++) {
         const p = S.pages[pi];
@@ -9498,7 +9569,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         KT.AI.free(r.canvas);
       }
     }
-    const missing = S.pages.some((p) => !geoOk(p));
+    const missing = !spar && S.pages.some((p) => !geoOk(p));
     const transcript = !photos.length || $('#optAbschrift').checked || missing;
     const light = isLight();
     const out = await KT.DOCX.build({
@@ -9568,7 +9639,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     ph.replaceChildren();
     say($('#exportMsg'), '');
     setBig(false);
-    S.hints = null; S.darstFrei = []; S.korrModus = null; S.stapelId = null; S.exported = false;
+    S.hints = null; S.darstFrei = []; S.korrModus = null; S.korrSparsam = false; S.stapelId = null; S.exported = false;
   }
   function stapelBack() { const b = $('#backStapelBtn'); if (b) b.hidden = !S.stapelId; }
   async function backToStapel() {
@@ -9789,7 +9860,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     for (const [k, x] of Object.entries(v)) { const y = plain(x, d + 1); if (y !== undefined) o[k] = y; }
     return o;
   }
-  const EXAM_KEYS = ['workId', 'darBasis', 'darStr', 'lines', 'pageLines', 'marks', 'unplaced', 'points', 'reasons', 'notAssessed', 'suggested', 'checked', 'chkS', 'lrs', 'zweitFail', 'auffaellig', 'langCache', 'gesamtsatz', 'gsAdj', 'feedback', 'fbAlt', 'fbPick', 'gsAlt', 'gsPick', 'seen', 'roundUp', 'corrected', 'stale', 'exported', 'view', 'korrModus', 'hints', 'darstFrei', 'pass', 'pg', 'abschn', 'kritOk', 'examNo'];
+  const EXAM_KEYS = ['workId', 'darBasis', 'darStr', 'lines', 'pageLines', 'marks', 'unplaced', 'points', 'reasons', 'notAssessed', 'suggested', 'checked', 'chkS', 'lrs', 'zweitFail', 'auffaellig', 'langCache', 'gesamtsatz', 'gsAdj', 'feedback', 'fbAlt', 'fbPick', 'gsAlt', 'gsPick', 'seen', 'roundUp', 'corrected', 'stale', 'exported', 'view', 'korrModus', 'korrSparsam', 'hints', 'darstFrei', 'pass', 'pg', 'abschn', 'kritOk', 'examNo'];
   function snapshot() {
     const o = { pages: S.pages.map((p) => { const q = Object.assign({}, p); delete q.url; delete q.absNum; delete q.prev; return plain(q); }) };
     for (const k of EXAM_KEYS) if (S[k] !== undefined) o[k] = plain(S[k]);
