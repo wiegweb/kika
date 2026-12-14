@@ -6695,10 +6695,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     voll: 'Korrekturzeichen zu Sprache und Anmerkungen zum Inhalt am Rand\n+ Vorschlag für Punkte, Note und Rückmeldung\nExport: Seiten der Arbeit mit Bewertung im Erwartungshorizont und Rückmeldung'
   };
   // „sparsam – nur Abschrift“ (nur bei Hinweisen und Vollkorrektur): Korrektur nur in der Abschrift, keine Wortzuordnung im Foto
-  const SPAR_VORGEHEN = 'Grundsätzlich gleiches Vorgehen, aber Unterstreichungen, Korrekturzeichen und Anmerkungen stehen in der Abschrift (genau je Wort und Zeile) statt auf den Originalbögen. Die Wörter werden nicht im Foto gesucht – das spart Kosten.';
+  const SPAR_VORGEHEN = 'Grundsätzlich gleiches Vorgehen, aber Unterstreichungen, Korrekturzeichen und Anmerkungen stehen lediglich in einer Abschrift (genau je Wort und Zeile) statt auf den Originalbögen. Die Wörter werden nicht im Foto gesucht – das spart Kosten.\n\n';
   const MODUS_HINT_SPAR = {
-    hinweise: SPAR_VORGEHEN + '\n+ Punktvorschlag mit Begründung je Inhaltskriterium, Vorschlag für ein abschließendes Feedback und grobe Note am Bildschirm\nExport: Abschrift mit Korrekturzeichen für die inhaltliche Weiterkorrektur',
-    voll: SPAR_VORGEHEN + '\n+ Vorschlag für Punkte, Note und Rückmeldung\nExport: Abschrift mit Korrekturzeichen und Anmerkungen + Bewertung im Erwartungshorizont, knapp begründete Punkte je Kriterium und Rückmeldung'
+    hinweise: SPAR_VORGEHEN + 'Ansonsten wie „nur Sprache & Darstellung“,\naber zusätzlich Punktvorschlag mit Begründung je Inhaltskriterium, Vorschlag für ein abschließendes Feedback und grobe Note am Bildschirm\nExport: Abschrift mit Korrekturzeichen für die inhaltliche Weiterkorrektur',
+    voll: SPAR_VORGEHEN + 'Ansonsten wie die Vollkorrektur: Korrekturzeichen zur Sprache und Anmerkungen zum Inhalt,\ndazu Vorschlag für Punkte, Note und Rückmeldung\nExport: Abschrift mit Korrekturzeichen und Anmerkungen + Bewertung im Erwartungshorizont, knapp begründete Punkte je Kriterium und Rückmeldung'
   };
   function paintDepth() {
     seg($('#qualitySeg'), S.depth, (v) => {
