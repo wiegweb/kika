@@ -155,6 +155,7 @@ select option { background: var(--card); color: #fff; }
 .hand-sample { display: block; color: #C8102E; font-size: 22px; line-height: 1.35; }
 .hand-miss { display: block; color: #5B6670; font-size: 13px; line-height: 1.35; }
 .hand-miss:empty { display: none; }
+.check-inl { font-size: 13px; font-style: italic; color: var(--muted); }
 .check-sub { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; margin-top: 2px; }
 /* Auswahlkästchen: Petrol mit weißem Haken */
 input[type="checkbox"] { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; flex: none; margin: 0; border: 1.5px solid rgba(255, 255, 255, .62); border-radius: 8px; background: var(--well) center / 16px 16px no-repeat; cursor: pointer; transition: background-color .12s ease-out, border-color .12s ease-out; }
@@ -967,7 +968,7 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
   <section class="card" id="secModus" aria-labelledby="hModus">
       <h2 id="hModus"><span class="ic" data-ic="korrektur"></span><span class="t">Was soll untersucht werden?</span></h2>
       <div class="seg wrap" id="modusSeg" role="group" aria-labelledby="hModus"><button data-v="sprache">nur Sprache &amp; Darstellung</button><button data-v="hinweise">Sprache, Darstellung &amp; Hinweise zum Inhalt</button><button data-v="voll">Vollkorrektur</button></div>
-      <label class="check" id="lblSparsam" hidden><input type="checkbox" id="optSparsam"> <span>sparsam – nur Abschrift<span class="check-sub">Korrektur nur in der Abschrift – günstiger</span></span></label>
+      <label class="check" id="lblSparsam" hidden><input type="checkbox" id="optSparsam"> <span>sparsam – <span class="check-inl">Korrektur nur in der Abschrift – günstiger</span></span></label>
       <p class="mhint" id="modusHint"></p>
     </section>
 
