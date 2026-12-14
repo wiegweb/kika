@@ -901,7 +901,16 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
 .lref.schwach b { color: var(--pink); }
 .zref { background: none; border: 0; padding: 2px 0; color: inherit; font: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .hk-sum { margin-top: 14px; font-weight: 600; }
-.ptext.flash { animation: kaFlash 1.6s ease-out; }
+.hk.ok .hk-h .kid { color: #8FD9B6; }
+.hk-step { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.hk-step .icon-btn.sm { width: 36px; height: 36px; min-width: 36px; font-size: 18px; }
+.hk-step .icon-btn.sm:disabled { opacity: .35; }
+.hk-ki { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.hk-ok { min-height: 36px; margin-top: 6px; font-size: 14px; color: var(--muted); }
+.hk-prog { margin: 4px 0 6px; font-size: 14px; color: var(--muted); }
+.hk-prog.done { color: #8FD9B6; }
+.back-chip { position: fixed; z-index: 40; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .7); }
+.ptext.flash, .hk.flash { animation: kaFlash 1.6s ease-out; }
 @keyframes kaFlash { 0% { background: rgba(245, 170, 196, .45); } 100% { background: transparent; } }
 /* Stapel */
 .stapel { list-style: none; margin: 12px 0 0; padding: 0; }
@@ -1196,7 +1205,6 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <label class="check" id="lblRueck"><input type="checkbox" id="optRueck" checked> Rückmeldung (Stärken und Tipps) aufnehmen</label>
       <label class="check" id="lblBegr"><input type="checkbox" id="optBegr"> Begründungen der Punkte als Extrablatt hinter der Bewertung</label>
       <div class="begr-ed" id="begrEd" hidden></div>
-      <label class="check" id="lblHintDoc" hidden><input type="checkbox" id="optHintDoc" checked> <span>Punktvorschläge mit kurzer Begründung je Kriterium anhängen<span class="check-sub">Vorschläge zu Inhalt und Darstellung, mit Anmerkungen zu einzelnen Zeilen – zum Weiterkorrigieren</span></span></label>
       <label class="check" id="lblFazit" hidden><input type="checkbox" id="optFazit" checked> Abschließendes Feedback anhängen</label>
       <label class="check"><input type="checkbox" id="optBericht" checked> <span>Berichtigungsauftrag anfügen<span class="check-sub">Liste für die Schülerin oder den Schüler: je Fehlerart die Zeilen zum Verbessern, aus den Korrekturzeichen erzeugt</span></span></label>
       <label class="check"><input type="checkbox" id="optKiNote" checked> Transparenzhinweis zur KI (Fußzeile und letzte Seite)</label>
@@ -2865,8 +2873,7 @@ Object.assign(KT, {
     // Extrablatt: Begründung der Punkte je Kriterium (nur auf Wunsch)
     const bg = (D.begruendung || []).filter((x) => x && x.id);
     if (bg.length) {
-      body += para(run(D.begrTitel || (en ? 'Reasons for the marks' : 'Begründung der Bewertung'), { font: 'Arial', sz: 26, b: true }), { pageBreakBefore: true, after: D.begrSub ? 60 : 160, keepNext: true });
-      if (D.begrSub) body += para(run(D.begrSub, { font: 'Arial', sz: 18, color: GREY }), { after: 160, keepNext: true });
+      body += para(run(en ? 'Reasons for the marks' : 'Begründung der Bewertung', { font: 'Arial', sz: 26, b: true }), { pageBreakBefore: true, after: 160, keepNext: true });
       const cw = [1400, 6936, 1700], bd = '<w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="BFC6CF"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="BFC6CF"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="DCE0E5"/><w:left w:val="nil"/><w:right w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>';
       const tc = (w, inner, shade) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${shade ? `<w:shd w:val="clear" w:color="auto" w:fill="${shade}"/>` : ''}<w:tcMar><w:top w:w="80" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tcMar></w:tcPr>${inner}</w:tc>`;
       const tp = (s, o, po) => para(run(s, Object.assign({ font: 'Arial', sz: 19 }, o)), Object.assign({ before: 0, after: 0, line: 264 }, po));
@@ -6400,10 +6407,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     // Export in den leichten Modi: nur Seiten, keine Bewertung
     const spar = isSparsam(), eL = $('#exportLight');
     if (!eL.dataset.orig) eL.dataset.orig = eL.textContent;
-    eL.textContent = spar ? 'Die Word-Datei enthält die Abschrift mit den Korrekturzeichen zum Weiterkorrigieren, auf Wunsch mit den Punktvorschlägen und Anmerkungen je Kriterium. Grobe Note und Hinweise bleiben hier am Bildschirm.' : eL.dataset.orig;
+    eL.textContent = spar ? 'Die Word-Datei enthält die Abschrift mit den Korrekturzeichen, aber keine Bewertung – zum Weiterkorrigieren. Punktvorschläge, Hinweise und grobe Note bleiben hier am Bildschirm.' : eL.dataset.orig;
     eL.hidden = !light;
     for (const id of ['#fldFotoArt', '#fotoArtHint', '#lblScan', '#lblAbschrift']) $(id).hidden = spar;
-    $('#lblHintDoc').hidden = !(spar && curMod() === 'hinweise');
     $('#lblRueck').hidden = light; $('#lblBegr').hidden = light;
     updExportFazit();
     if (light) $('#begrEd').hidden = true;
@@ -6671,7 +6677,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     openModal('Einstellungen', h('div', { class: 'set' }, help, ki, word, reset), [{ label: 'Fertig', cls: 'primary' }], { wide: true });
   }
   $('#aiStatus').addEventListener('click', () => openSettings());
-  KT._t = { paperRect, setPass: (v) => setPass(v), showPage: (i, d) => showPage(i, d), goPage: (d) => goPage(d), applyRoundUp: (h2) => applyRoundUp(h2), nextGrade: () => nextGrade(), renderGrading: () => renderGrading(), renderFeedback: () => renderFeedback(), wordMapTasks: () => wordMapTasks(), hlSegs: (o) => hlSegs(o), composeOpt: (pi, w) => composeOpt(pi, w), stepTo: (x) => stepTo(x), openKrit: (k) => openKrit(k) };
+  KT._t = { paperRect, setPass: (v) => setPass(v), showPage: (i, d) => showPage(i, d), goPage: (d) => goPage(d), applyRoundUp: (h2) => applyRoundUp(h2), nextGrade: () => nextGrade(), renderGrading: () => renderGrading(), renderFeedback: () => renderFeedback(), renderHints: () => renderHints(), wordMapTasks: () => wordMapTasks(), hlSegs: (o) => hlSegs(o), composeOpt: (pi, w) => composeOpt(pi, w), stepTo: (x) => stepTo(x), openKrit: (k) => openKrit(k) };
 
   /* ---------- Schritt 1: Fach, Stufe ---------- */
   function seg(el, value, onPick) {
@@ -6690,7 +6696,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   // „sparsam – nur Abschrift“ (nur bei Hinweisen und Vollkorrektur): Korrektur nur in der Abschrift, keine Wortzuordnung im Foto
   const SPAR_VORGEHEN = 'Grundsätzlich gleiches Vorgehen, aber Unterstreichungen, Korrekturzeichen und Anmerkungen stehen in der Abschrift (genau je Wort und Zeile) statt auf den Originalbögen. Die Wörter werden nicht im Foto gesucht – das spart Kosten.';
   const MODUS_HINT_SPAR = {
-    hinweise: SPAR_VORGEHEN + '\n+ Punktvorschlag mit Begründung je Inhaltskriterium, Vorschlag für ein abschließendes Feedback und grobe Note am Bildschirm\nExport: Abschrift mit Korrekturzeichen für die inhaltliche Weiterkorrektur + knapp begründete Punktvorschläge und Anmerkungen je Bewertungskriterium',
+    hinweise: SPAR_VORGEHEN + '\n+ Punktvorschlag mit Begründung je Inhaltskriterium, Vorschlag für ein abschließendes Feedback und grobe Note am Bildschirm\nExport: Abschrift mit Korrekturzeichen für die inhaltliche Weiterkorrektur',
     voll: SPAR_VORGEHEN + '\n+ Vorschlag für Punkte, Note und Rückmeldung\nExport: Abschrift mit Korrekturzeichen und Anmerkungen + Bewertung im Erwartungshorizont, knapp begründete Punkte je Kriterium und Rückmeldung'
   };
   function paintDepth() {
@@ -8053,6 +8059,21 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
     }
   }
+  // aus den Hinweisen zum Inhalt in den Text springen; steht die Auswertung nicht daneben, führt ein Knopf zurück zum Kriterium
+  let backChip = null, backTimer = 0;
+  function jumpFromHint(z, kid) {
+    goLine(z);
+    if (sideBySide()) return;
+    if (backChip) backChip.remove();
+    clearTimeout(backTimer);
+    backChip = h('button', { class: 'btn primary back-chip', type: 'button', onclick: () => {
+      const c = $(`#inhaltHints .hk[data-k="${CSS.escape(String(kid))}"]`);
+      if (c) { c.scrollIntoView({ block: 'center', behavior: smooth() }); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
+      backChip.remove(); backChip = null;
+    } }, `Zurück zu ${kid}`);
+    document.body.append(backChip);
+    backTimer = setTimeout(() => { if (backChip) { backChip.remove(); backChip = null; } }, 20000);
+  }
   // „Z. 12“ im Text antippbar machen
   function withRefs(text) {
     const out = [];
@@ -8078,13 +8099,32 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (H.note) box.append(h('div', { class: 'hint-sum' },
       h('div', { class: 'hs-note' }, h('span', { class: 'lbl' }, 'Grobe Einschätzung'), h('strong', null, H.note), H.noteGrund ? h('p', null, ...withRefs(H.noteGrund)) : null)));
     if (!H.items.length) box.append(h('p', { class: 'mhint' }, 'Der Erwartungshorizont enthält keine Inhaltskriterien – deshalb keine Hinweise je Kriterium.'));
+    // Fortschritt: abgehakte Kriterien
+    const nOk = H.items.filter((it) => it.ok).length;
+    if (H.items.length) box.append(h('p', { class: 'hk-prog' + (nOk === H.items.length ? ' done' : '') }, `${nOk} von ${H.items.length} Kriterien geprüft`));
     for (const it of H.items) {
-      box.append(h('div', { class: 'hk' },
+      if (it.ptsKi === undefined) it.ptsKi = it.pts;
+      const mxT = it.zusatz ? '(' + KT.fmtNum(it.max) + ')' : KT.fmtNum(it.max);
+      // Punkte hier anpassen: der Vorschlag bleibt sichtbar, die Summe rechnet mit
+      const setPts = (d) => {
+        const cur = isFinite(it.pts) ? it.pts : (isFinite(it.ptsKi) ? it.ptsKi : 0);
+        it.pts = Math.max(0, Math.min(isFinite(it.max) ? it.max : Infinity, cur + d));
+        dirty(); renderHints();
+        const b = $(`#inhaltHints .hk[data-k="${CSS.escape(String(it.id))}"] .hk-p`); if (b) b.focus();
+      };
+      const changed = isFinite(it.ptsKi) && it.pts !== it.ptsKi;
+      const card = h('div', { class: 'hk' + (it.ok ? ' ok' : ''), 'data-k': String(it.id) },
         h('div', { class: 'hk-h' }, h('span', { class: 'kid' }, it.id), h('span', { class: 'hk-t' }, it.text),
-          h('span', { class: 'hk-p' }, `${isFinite(it.pts) ? KT.fmtNum(it.pts) : '–'} / ${it.zusatz ? '(' + KT.fmtNum(it.max) + ')' : KT.fmtNum(it.max)}`)),
+          h('span', { class: 'hk-step' },
+            h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `${it.id}: einen Punkt weniger`, disabled: !(isFinite(it.pts) ? it.pts > 0 : true), onclick: () => setPts(-1) }, '−'),
+            h('span', { class: 'hk-p', tabindex: '-1', 'aria-live': 'polite' }, `${isFinite(it.pts) ? KT.fmtNum(it.pts) : '–'} / ${mxT}`),
+            h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `${it.id}: einen Punkt mehr`, disabled: isFinite(it.pts) && isFinite(it.max) && it.pts >= it.max, onclick: () => setPts(1) }, '+'))),
+        changed ? h('p', { class: 'hk-ki' }, `Vorschlag der KI: ${KT.fmtNum(it.ptsKi)} · `, h('button', { class: 'linkbtn', type: 'button', onclick: () => { it.pts = it.ptsKi; dirty(); renderHints(); } }, 'zurücksetzen')) : null,
         it.begr ? h('p', { class: 'hk-b' }, ...withRefs(it.begr)) : null,
-        it.stellen.length ? h('div', { class: 'hk-s' }, ...it.stellen.map((x) => h('button', { class: 'lref ' + x.art, type: 'button', onclick: () => goLine(x.z), 'aria-label': `${x.art === 'stark' ? 'Gelungen' : 'Schwach'}: ${zLabel(x.z)} – ${x.hinweis}` },
-          h('b', null, `${x.art === 'stark' ? '+' : '−'} ${zLabel(x.z)}`), x.hinweis))) : null));
+        it.stellen.length ? h('div', { class: 'hk-s' }, ...it.stellen.map((x) => h('button', { class: 'lref ' + x.art, type: 'button', onclick: () => jumpFromHint(x.z, it.id), 'aria-label': `${x.art === 'stark' ? 'Gelungen' : 'Schwach'}: ${zLabel(x.z)} – ${x.hinweis}` },
+          h('b', null, `${x.art === 'stark' ? '+' : '−'} ${zLabel(x.z)}`), x.hinweis))) : null,
+        h('label', { class: 'check hk-ok' }, h('input', { type: 'checkbox', checked: !!it.ok, onchange: (e) => { it.ok = e.target.checked; dirty(); renderHints(); } }), 'geprüft'));
+      box.append(card);
     }
     const base = H.items.filter((it) => !it.zusatz);
     if (base.length) {
@@ -8092,7 +8132,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const darK = ((S.ewh && S.ewh.kriterien) || []).filter((k) => k.bereich === 'Darstellung' && !k.zusatz);
       const dP = darK.reduce((a, k) => a + (isFinite(KT.num(S.points[k.id])) ? KT.num(S.points[k.id]) : 0), 0), dM = darK.reduce((a, k) => a + (isFinite(KT.num(k.max)) ? KT.num(k.max) : 0), 0);
       const add = H.items.filter((it) => it.zusatz && isFinite(it.pts)).reduce((a, it) => a + it.pts, 0);
-      box.append(h('p', { class: 'hk-sum' }, `Summe der Vorschläge Inhalt: ${KT.fmtNum(pts(base) + add)} / ${KT.fmtNum(mx)}` + (darK.length ? ` · mit Darstellung: ${KT.fmtNum(pts(base) + add + dP)} / ${KT.fmtNum(mx + dM)}` : '')));
+      box.append(h('p', { class: 'hk-sum' }, `Summe Inhalt: ${KT.fmtNum(pts(base) + add)} / ${KT.fmtNum(mx)}` + (darK.length ? ` · mit Darstellung: ${KT.fmtNum(pts(base) + add + dP)} / ${KT.fmtNum(mx + dM)}` : '')));
     }
     // Abschließendes Feedback: am Ende, nach den Kriterien; hier änderbar, beim Export auf Wunsch in der Word-Datei
     if (H.fazit !== undefined && (H.fazit || H.fazitKi)) {
@@ -9496,11 +9536,6 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   // Extrablatt: Begründung je Kriterium (Reihenfolge des Erwartungshorizonts, nur Kriterien mit Begründung oder Punkten)
   const begrList = () => ((S.ewh && S.ewh.kriterien) || []).filter((k) => !k.zusatz && (String(S.reasons[k.id] || '').trim() || isFinite(KT.num(S.points[k.id]))))
     .map((k) => ({ id: k.id, text: k.text, bereich: k.bereich === 'Darstellung' ? 'Darstellung' : 'Inhalt', max: KT.num(k.max), pts: KT.num(S.points[k.id]), begr: String(S.reasons[k.id] || '').trim() }));
-  // sparsam mit Hinweisen: Punktvorschläge je Inhaltskriterium (mit Anmerkungen zu Zeilen), dann Darstellung
-  const hintList = () => (((S.hints && S.hints.items) || []).filter((it) => !it.zusatz && (it.begr || isFinite(it.pts) || (it.stellen || []).length))
-    .map((it) => ({ id: it.id, text: it.text, bereich: 'Inhalt', max: it.max, pts: it.pts,
-      begr: [it.begr].concat((it.stellen || []).map((x) => `${zLabel(x.z)}: ${x.hinweis}`)).filter(Boolean).join(' · ') })))
-    .concat(begrList().filter((x) => x.bereich === 'Darstellung'));
   function renderBegrEd() {
     const box = $('#begrEd');
     if (!box) return;
@@ -9537,7 +9572,6 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const missing = !spar && S.pages.some((p) => !geoOk(p));
     const transcript = !photos.length || $('#optAbschrift').checked || missing;
     const light = isLight();
-    const hintDoc = spar && curMod() === 'hinweise' && $('#optHintDoc').checked && !!S.hints;
     const out = await KT.DOCX.build({
       fach: S.fach, stufeLabel: S.stufeLabel, titel: (S.ewh && S.ewh.titel) || defaultTitle(),
       lines: S.lines, marks: live, pagesOfLines: S.pageLines, grading: light ? null : gradingModel(), ohneBewertung: light,
@@ -9546,9 +9580,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       abschluss: light && !$('#lblFazit').hidden && $('#optFazit').checked ? String(S.hints.fazit || '').trim() : '',
       berichtigung: $('#optBericht').checked ? KT.berichtigung(live, S.lines, S.fach, { anrede: S.anrede, lang: S.fbLang, ohneR: S.lrs }) : [],
       kiNote: $('#optKiNote').checked,
-      begruendung: !light && $('#optBegr').checked ? begrList() : hintDoc ? hintList() : [],
-      begrTitel: hintDoc ? (S.fbLang === 'en' ? 'Suggested marks' : 'Punktvorschläge zur Bewertung') : '',
-      begrSub: hintDoc ? (S.fbLang === 'en' ? 'Suggestions for further marking – the teacher decides.' : 'Vorschläge zum Weiterkorrigieren – die Bewertung trifft die Lehrkraft.') : ''
+      begruendung: !light && $('#optBegr').checked ? begrList() : []
     });
     out.forcedTranscript = transcript && photos.length > 0 && !$('#optAbschrift').checked;
     return out;
