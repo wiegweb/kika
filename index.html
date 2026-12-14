@@ -3032,9 +3032,11 @@ Object.assign(KT, {
     const [small, normal, expert] = models;
     const grade = ['Inhalt','Einschätzung'].includes(o.step);
     const material = o.step === 'Material lesen';
-    const expertStep = grade || !!o.hard;
+    // Wortzuordnung: auch der zweite Versuch läuft mit dem normalen Modell (nur mit hohem Aufwand) – das große Modell lohnt hier nicht
+    const wm = o.step === 'Wörter im Foto finden';
+    const expertStep = grade || (!!o.hard && !wm);
     const model = expertStep ? expert : material && !o.retryMaterial ? small : normal;
-    const auto = expertStep ? 'high' : model === small ? 'low'
+    const auto = expertStep || (wm && o.hard) ? 'high' : model === small ? 'low'
       : plus && ['Abschrift','Gegenlesen','Sprache','Erwartungshorizont lesen'].includes(o.step) ? 'high' : 'medium';
     const effort = auto;
     return {model, effort, managed:true};
@@ -6038,7 +6040,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const lost = work.filter((e) => !e.ok), lostEur = eurSum(lost);
       body.append(h('p', { class: 'tok-note' }, `Größter Posten: „${top}“ mit ${Math.round(100 * tv / wsum)} % der Kosten je Arbeit.`
         + (lost.length ? ` ${lost.length} ${lost.length === 1 ? 'Aufruf wurde' : 'Aufrufe wurden'} abgebrochen (≈ ${eur(lostEur)}).` : '')
-        + (top === 'Wörter im Foto finden' ? ' Dieser Schritt ordnet nur Positionen zu und läuft deshalb immer mit dem normalen Modell auf mittlerem Aufwand; das große Modell nur beim zweiten Versuch einzelner Zeilen.' : '')));
+        + (top === 'Wörter im Foto finden' ? ' Dieser Schritt ordnet nur Positionen zu und läuft deshalb mit dem normalen Modell: auf mittlerem Aufwand, beim zweiten Versuch einzelner Zeilen auf hohem.' : '')));
     }
     body.append(h('p', { class: 'tok-note' }, 'Schätzung zu Standardtarifen für Claude 5.5, GPT-6 Luna und GPT-6.2 Sol/Astra bzw. 6.3 Astra (1 $ ≈ 0,90 €). Unbekannte Modelle werden näherungsweise wie Sonnet berechnet. Frühere Sitzungen ohne eindeutige ID sind nach Nummer gruppiert.'
       + (KT.AI.AI.host ? ' Im Claude-Artefakt zahlst du über dein Abo, nicht je Aufruf – die Summe ist nur ein Vergleichswert.' : '')));
