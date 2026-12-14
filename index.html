@@ -834,12 +834,12 @@ body[data-pass="inhalt"] #statsLine, body[data-pass="inhalt"] #densLine { displa
 .grade-total .gn.sug:not(.open) { color: #fff; font-weight: 700; }
 @media (prefers-contrast: more) { .grade-total .gn:not(.open) { background: #2E151B; } }
 /* Extrablatt: Begründungen vor dem Export bearbeiten */
-.begr-ed { display: grid; gap: 10px; margin: 4px 0 12px 30px; }
-.begr-ed .be-row { display: grid; gap: 6px; }
-.begr-ed .be-h { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
+.begr-ed { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 10px; margin: 4px 0 12px 30px; }
+.begr-ed .be-row { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 6px; }
+.begr-ed .be-h { min-width: 0; display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
 .begr-ed .be-h .kid { font-weight: 600; }
 .begr-ed .be-h .kid-c { padding: 1px 6px; border-radius: 6px; background: var(--kf); color: #1C3334; }
-.begr-ed .be-k { flex: 1; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.begr-ed .be-k { flex: 1; min-width: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .begr-ed .be-p { font-variant-numeric: tabular-nums; }
 .begr-ed .be-t { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 0; background: rgba(0, 0, 0, .18); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); color: #fff; font: 14.5px/1.4 var(--font); resize: vertical; }
 
