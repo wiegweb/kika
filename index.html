@@ -6057,7 +6057,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.2';
+  KT.VERSION = '10.3';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -8884,7 +8884,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     $('#lblBew').hidden = md === 'sprache';
     const nurEwh = b === 'keine';
     $('#optBew').disabled = !bewAvail() || nurEwh;
-    if (nurEwh) $('#optBew').checked = true;
+    const ob = $('#optBew');
+    if (nurEwh) { if (ob.dataset.prev === undefined) ob.dataset.prev = ob.checked ? '1' : '0'; ob.checked = true; }
+    else if (ob.dataset.prev !== undefined) { ob.checked = ob.dataset.prev === '1'; delete ob.dataset.prev; } // eigene Wahl zurück
     $('#bewSub').textContent = !bewAvail() ? 'erst wenn unter „Inhalt“ alle Kriterien als geprüft abgehakt sind'
       : (light ? 'deine geprüften Punkte je Kriterium, Note, Unterschrift' : 'Punkte je Kriterium, Note, Unterschrift') + (nurEwh ? ' – bei „nur Erwartungshorizont“ immer enthalten' : '');
     $('#lblBegr').hidden = light || !bewOn();
@@ -9264,10 +9266,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   // Foto und Abschrift passen nicht zusammen, im Foto nicht gefunden. Leer oder ausgefallen: beim nächsten Export noch einmal,
   // höchstens zweimal je Zeile („Erneut zuordnen“ fängt von vorn an).
   const MAP_FINAL = ['ki', 'unsicher', 'lokal', 'fremd', 'nicht im Foto'];
-  function setLineSt(p, rows, f) {
+  // Ausfälle ohne verwertbare Antwort des Modells (keine Verbindung, Limit, Schlüssel) zählen nicht als Versuch
+  const mapZaehlt = (e) => !(e && (FATAL.includes(e.code) || ['network', 'rate_limited', 'overloaded', 'cancelled'].includes(e.code)));
+  function setLineSt(p, rows, f, zaehlt = () => 1) {
     const L = p.geo.lineSt || (p.geo.lineSt = {}), done = new Set(p.geo.mapped || []);
     for (const r of rows) {
-      const s2 = f(r.li), n = ((L[r.li] && L[r.li].n) || 0) + 1;
+      const s2 = f(r.li), n = ((L[r.li] && L[r.li].n) || 0) + (MAP_FINAL.includes(s2) ? 1 : +zaehlt(r.li));
       L[r.li] = { s: s2, n };
       if (MAP_FINAL.includes(s2) || n >= 2) done.add(r.li);
     }
@@ -9302,6 +9306,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       label: `Seite ${pi + 1}: Wörter im Foto zuordnen (${rows.length === 1 ? '1 Zeile' : rows.length + ' Zeilen'})`,
       run: async ({ signal, retry, note }) => {
         const geo = p.geo.geo;
+        // zweiter Versuch für Zeilen ohne verwertbare Antwort: wirklich neu fragen, nicht die gemerkte leere Antwort nehmen
+        const reask = !!retry || rows.some((r) => p.geo.lineSt && p.geo.lineSt[r.li]);
         let fail = null, okGroups = 0;
         const okLis = new Set(); // Zeilen aus Anfragen mit verwertbarer Antwort – Teilerfolge bleiben auch nach einem Ausfall
         try {
@@ -9309,7 +9315,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           const st = await KT.LAYOUT.wordStrips(p.blob, geo, rows, S.lines, { maxImages: per });
           const askGroup = async (g, again) => {
             for (let attempt = 0; ; attempt++) {
-              try { return await KT.AI.json(KT.AI.pWoerter(S, g.lines, g.images.length, again), { step: 'Wörter im Foto finden', images: g.images, signal, timeout: 300000, hard: again, fresh: !!retry, cache: retry || again || attempt ? false : undefined, onText: streamNote(note, again ? 'prüft auffällige Zeilen' : 'ordnet zu') }); }
+              try { return await KT.AI.json(KT.AI.pWoerter(S, g.lines, g.images.length, again), { step: 'Wörter im Foto finden', images: g.images, signal, timeout: 300000, hard: again, fresh: reask, cache: retry || again || attempt ? false : undefined, onText: streamNote(note, again ? 'prüft auffällige Zeilen' : 'ordnet zu') }); }
               catch (e) {
                 if (e && e.code === 'cancelled') throw e;
                 if (attempt >= 1 || FATAL.includes(e && e.code)) throw e;
@@ -9336,24 +9342,25 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           const first = await ask(st, false);
           if (!okGroups) throw fail || { code: 'empty_completion' };
           let stats = KT.LAYOUT.applyWordMap(geo, st.lines, S.lines, [first]);
+          const zweimal = new Set(); // Zeilen, die in diesem Lauf schon zweimal gefragt wurden
           // auffällige Zeilen (unplausible Wortbreiten, fehlende Wörter, „anderer Text“) ein zweites Mal fragen – nur diese Zeilen, größer
           if (stats.again.length && !fail) {
             try {
               const st2 = await KT.LAYOUT.wordStrips(p.blob, geo, rows, S.lines, { maxImages: per, only: new Set(stats.again), perImg: 3 });
-              if (st2.groups.length) stats = KT.LAYOUT.applyWordMap(geo, st.lines, S.lines, [first, await ask(st2, true)]);
+              if (st2.groups.length) { stats = KT.LAYOUT.applyWordMap(geo, st.lines, S.lines, [first, await ask(st2, true)]); for (const x of st2.lines) zweimal.add(x.li); }
             } catch (e) { if (e && e.code === 'cancelled') throw e; console.warn('Zweite Wortzuordnung fehlgeschlagen', e); }
           }
           stats.fail = fail ? (fail.code || 'fehler') : '';
           p.geo.mapStats = mergeMapStats(p.geo.mapStats, stats);
           const asked = new Set(st.lines.map((x) => x.li));
-          setLineSt(p, rows, (li) => (!asked.has(li) ? 'nicht im Foto' : okLis.has(li) ? stats.st[li] || 'leer' : 'fehlgeschlagen'));
+          setLineSt(p, rows, (li) => (!asked.has(li) ? 'nicht im Foto' : okLis.has(li) ? stats.st[li] || 'leer' : 'fehlgeschlagen'), (li) => (zweimal.has(li) ? 2 : okLis.has(li) || mapZaehlt(fail) ? 1 : 0));
           p.geo.mapErr = '';
           return stats;
         } catch (e) {
           if (e && e.code === 'cancelled') throw e;
           console.warn('Wortzuordnung fehlgeschlagen', e);
           p.geo.mapErr = (e && e.code) || 'fehler';
-          setLineSt(p, rows, () => 'fehlgeschlagen');
+          setLineSt(p, rows, () => 'fehlgeschlagen', () => (mapZaehlt(e) ? 1 : 0));
           return null;
         }
       }
