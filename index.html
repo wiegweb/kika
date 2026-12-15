@@ -816,6 +816,22 @@ body:not([data-all])[data-tab]:not([data-tab="setup"]) .top .wm { max-width: 120
 .photo-wrap > .krit-chip .kc-p::after { content: " P."; }
 .photo-wrap > .krit-chip .kc-more::before { content: "Begründung "; font-size: 13px; }
 .krit-chip .kc-more { opacity: .7; font-weight: 500; }
+/* Lupe: zu den Textstellen eines Kriteriums springen */
+.klupe { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: 6px; padding: 0; border: 0; border-radius: 999px; vertical-align: middle;
+  background: var(--kf, var(--raise)); color: #1C3334; box-shadow: inset 0 0 0 1.5px var(--kc, var(--line)); cursor: pointer; transition: transform .1s ease-out; }
+.klupe:active { transform: scale(.92); transition-duration: 0s; }
+.klupe svg { width: 17px; height: 17px; }
+.ptext.hl-f { background: color-mix(in srgb, var(--kf) 88%, transparent); box-shadow: inset 3px 0 0 var(--kc); border-radius: 4px; }
+.ptext.kflash { animation: kFlash 1.5s ease-out; }
+@keyframes kFlash { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--kc) 60%, transparent), inset 3px 0 0 var(--kc); }
+  100% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--kc) 0%, transparent), inset 3px 0 0 var(--kc); } }
+@media (prefers-reduced-motion: reduce) { .ptext.kflash { animation: none; } }
+.kfnav { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; gap: 4px; width: fit-content; margin: 14px auto 0; padding: 4px;
+  border-radius: 999px; background: #fff; color: #1C3334; box-shadow: inset 0 0 0 1.5px var(--kc), 0 6px 18px -6px rgba(0, 0, 0, .45); font: 600 13px/1 var(--font); }
+.kfnav .kf-t { padding: 0 8px; white-space: nowrap; }
+.kfnav .kf-t b { color: var(--kc); }
+.kfnav button { min-width: 36px; height: 32px; border: 0; border-radius: 999px; background: var(--kf); color: #1C3334; font: 600 17px/1 var(--font); cursor: pointer; }
+.kfnav button.kf-x { background: transparent; font-size: 15px; }
 .ptext.hl { background: color-mix(in srgb, var(--kf) 70%, transparent); border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .ptext .krit-chip { height: 22px; margin-left: 2px; }
 .hl-chip .hl-sw { width: 12px; height: 12px; border-radius: 3px; background: linear-gradient(135deg, #F6C6D3 0 33%, #BFE3DE 33% 66%, #F7E2A6 66%); }
@@ -6074,7 +6090,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.3.1';
+  KT.VERSION = '10.3.2';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -6866,10 +6882,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const hd = j.hand === 'embed' && !j.hand2 ? 'bradley' : j.hand;
     if ([...$('#handSel').options].some((o) => o.value === hd)) { $('#handSel').value = hd; if ($('#handSel')._paint) $('#handSel')._paint(); }
     for (const [k, id] of [['abschrift', '#optAbschrift'], ['bericht', '#optBericht'], ['kiNote', '#optKiNote'], ['scan', '#optScan'], ['fazit', '#optFazit'], ['gs', '#optGs'], ['rueck', '#optRueck']]) if (typeof j[k] === 'boolean') $(id).checked = j[k];
-    if (['foto', 'abschrift', 'keine'].includes(j.basis)) S.basis = j.basis;
+    // die Grundlage wird nicht übernommen: jede Arbeit startet mit „Abschrift“ (Fotos kosten zusätzliche KI-Aufrufe)
   }
   function loadWord() { try { applyWord(JSON.parse(localStorage.getItem(WORD_KEY) || 'null')); } catch (e) { /* Vorgabe */ } }
-  S.basis = 'foto';
+  S.basis = 'abschrift';
   for (const id of ['#handSel', '#optAbschrift', '#optBericht', '#optKiNote', '#optScan', '#optFazit', '#optGs', '#optRueck']) $(id).addEventListener('change', saveWord);
   loadWord();
   $('#handPrev').replaceWith(handPreview($('#handSel')));
@@ -8880,7 +8896,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   // „nur Erwartungshorizont“ ohne den ausgefüllten Erwartungshorizont wäre ein leeres Dokument: dort immer enthalten
   function bewOn() { return bewAvail() && ($('#optBew').checked || exportBasis() === 'keine'); }
   function basisOk(v) { return v !== 'keine' || bewAvail(); }
-  function exportBasis() { return basisOk(S.basis) ? S.basis : 'foto'; }
+  function exportBasis() { return basisOk(S.basis) ? S.basis : 'abschrift'; }
   function gsExportOn() { return curMod() === 'voll' && gesamtsatzOn() && $('#optGs').checked; }
   // Punkte für den Erwartungshorizont: bei Vorschlägen die geprüften Punkte aus „Inhalt“
   function exportPoints() { return curMod() === 'voll' ? S.points : Object.assign({}, S.points, Object.fromEntries(((S.hints && S.hints.items) || []).filter((it) => isFinite(it.pts)).map((it) => [it.id, it.pts]))); }
@@ -8890,7 +8906,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     seg($('#basisSeg'), b, (v) => { if (!basisOk(v)) return; S.basis = v; saveWord(); updExport(); });
     $('#basisSeg button[data-v="keine"]').hidden = md === 'sprache';
     $('#basisSeg button[data-v="keine"]').disabled = !bewAvail();
-    $('#basisHint').textContent = foto ? 'Fotos der Seiten mit den Korrekturzeichen.' + (S.corrected && mapsOpen() ? ' Vor dem Speichern ordnet die KI die markierten Wörter im Foto genau zu – das dauert ein bis drei Minuten.' : '')
+    $('#basisHint').textContent = foto ? 'Fotos der Seiten mit den Korrekturzeichen.' + (S.corrected && mapsOpen() ? ' Höhere Kosten: Vor dem Speichern ordnet die KI die markierten Wörter im Foto genau zu – zusätzliche KI-Aufrufe, das dauert ein bis drei Minuten.' : '')
       : b === 'abschrift' ? 'Abschrift mit Korrekturrand (genau je Wort und Zeile), ohne Fotos.'
       : 'Ohne Seiten der Arbeit: nur der ausgefüllte Erwartungshorizont und was unten angehakt ist.';
     for (const id of ['#fldFotoArt', '#fotoArtHint', '#lblScan', '#lblAbschrift']) $(id).hidden = !foto;
@@ -9037,6 +9053,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const paper = $('#paper');
     paper.innerHTML = '';
     const inner = h('div', { class: 'paper-inner' });
+    const fG = kFocus && S.pass === 'inhalt' ? kritStellen(kFocus.kid) : [];
+    if (kFocus && !fG.length) kFocus = null;
     S.pageLines.forEach((lis, pi) => {
       if (!lis.length) return;
       inner.append(h('div', { class: 'ppage' }, `Seite ${pi + 1}`));
@@ -9049,9 +9067,22 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           t.style.setProperty('--kf', kritCol(mine[0].kid).fill);
           for (const g of mine) if (g.end) t.append(' ', kritChip(g.kid));
         }
+        if (fG.some((g) => li >= g.a && li <= g.b)) {
+          const t = $('.ptext', el), c = kritCol(kFocus.kid);
+          t.classList.add('hl-f');
+          t.style.setProperty('--kf', c.fill); t.style.setProperty('--kc', c.ink);
+        }
         inner.append(el);
       }
     });
+    if (fG.length) {
+      const c = kritCol(kFocus.kid), kid = kFocus.kid, i = kFocus.i, n = fG.length;
+      inner.append(h('div', { class: 'kfnav', style: `--kc:${c.ink};--kf:${c.fill}`, role: 'group', 'aria-label': `Textstellen zu Kriterium ${kid}` },
+        n > 1 ? h('button', { type: 'button', 'aria-label': 'vorige Textstelle', onclick: () => focusKrit(kid, i - 1, true) }, '‹') : null,
+        h('span', { class: 'kf-t' }, h('b', null, kid), n > 1 ? ` · Stelle ${i + 1} von ${n}` : ' · Textstelle'),
+        n > 1 ? h('button', { type: 'button', 'aria-label': 'nächste Textstelle', onclick: () => focusKrit(kid, i + 1, true) }, '›') : null,
+        h('button', { class: 'kf-x', type: 'button', 'aria-label': 'Markierung aufheben', onclick: () => { kFocus = null; refresh(); } }, '✕')));
+    }
     if (gesamtsatzOn() && S.pass === 'inhalt') inner.append(h('div', { class: 'pgesamt' }, S.gesamtsatz));
     paper.append(inner);
     renderReviewBar();
@@ -9143,6 +9174,52 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       onclick: (e) => { e.stopPropagation(); openKrit(kid); } }, attrs || null),
       h('span', { class: 'kc-id' }, kid), h('span', { class: 'kc-p' }, ptsTxt(kid)), ok ? h('span', { class: 'kc-ok', 'aria-hidden': 'true' }, '✓') : null, h('span', { class: 'kc-more', 'aria-hidden': 'true' }, '›'));
   }
+  // Textstellen eines Kriteriums: Abschnitte (Randzeichen zum Inhalt) oder Belegstellen; zusammenhängende Zeilen als eine Stelle
+  function kritStellen(kid) {
+    kid = String(kid);
+    let g = (S.abschn || []).filter((x) => x.kid === kid).map((x) => ({ a: x.a.li, b: x.b.li }));
+    if (!g.length) g = ((S.stellen || {})[kid] || []).map((x) => ({ a: x.z - 1, b: x.z - 1 }));
+    g = g.filter((x) => S.lines[x.a] && S.lines[x.b] && x.b >= x.a).sort((p, q) => p.a - q.a);
+    const out = [];
+    for (const x of g) { const l = out[out.length - 1]; if (l && x.a <= l.b + 1) l.b = Math.max(l.b, x.b); else out.push({ a: x.a, b: x.b }); }
+    return out;
+  }
+  let kFocus = null; // { kid, i }: Kriterium, dessen Stellen in der Abschrift markiert bleiben
+  const LUPE = () => { const ns = 'http://www.w3.org/2000/svg', sv = document.createElementNS(ns, 'svg');
+    sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('aria-hidden', 'true'); sv.setAttribute('fill', 'none'); sv.setAttribute('stroke', 'currentColor'); sv.setAttribute('stroke-width', '2.4'); sv.setAttribute('stroke-linecap', 'round');
+    const c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', '10.5'); c.setAttribute('cy', '10.5'); c.setAttribute('r', '6.5');
+    const l = document.createElementNS(ns, 'path'); l.setAttribute('d', 'M15.5 15.5 21 21'); sv.append(c, l); return sv; };
+  function lupeBtn(kid, before) {
+    const n = kritStellen(kid).length;
+    if (!n) return null;
+    const c = kritCol(kid);
+    return h('button', { class: 'klupe', type: 'button', style: `--kc:${c.ink};--kf:${c.fill}`, title: n > 1 ? `${n} Textstellen in der Abschrift zeigen` : 'Textstelle in der Abschrift zeigen',
+      'aria-label': `Kriterium ${kid}: ${n > 1 ? n + ' Textstellen' : 'Textstelle'} in der Abschrift zeigen`,
+      onclick: (e) => { e.stopPropagation(); if (before) before(); focusKrit(kid, 0); } }, LUPE());
+  }
+  function focusKrit(kid, i, fromNav) {
+    const G = kritStellen(kid);
+    if (!G.length) return;
+    i = ((i % G.length) + G.length) % G.length;
+    kFocus = { kid: String(kid), i };
+    if (S.view !== 'text') setView('text');
+    refresh();
+    const els = [];
+    for (let li = G[i].a; li <= G[i].b; li++) { const el = $(`#paper .ptext[data-li="${S.lines[li].idx}"]`); if (el) els.push(el); }
+    if (!els.length) return;
+    els[0].scrollIntoView({ block: 'center', behavior: smooth() });
+    els.forEach((el) => { el.classList.remove('kflash'); void el.offsetWidth; el.classList.add('kflash'); });
+    if (sideBySide() || fromNav) return;
+    if (backChip) backChip.remove();
+    clearTimeout(backTimer);
+    backChip = h('button', { class: 'btn primary back-chip', type: 'button', onclick: () => {
+      const r = $(`#grading tr[data-kid="${CSS.escape(String(kid))}"]`);
+      if (r) { r.scrollIntoView({ block: 'center', behavior: smooth() }); }
+      backChip.remove(); backChip = null;
+    } }, `Zurück zu ${kid}`);
+    document.body.append(backChip);
+    backTimer = setTimeout(() => { if (backChip) { backChip.remove(); backChip = null; } }, 20000);
+  }
   // Vertieft prüfen ist nur mit erkennbarer Modellfamilie möglich (sonst gibt es kein „leistungsstärkstes“ Modell)
   const deepAvail = (k) => !!k && k.bereich !== 'Darstellung' && !k.zusatz && S.corrected && KT.AI.AI.state === 'ready' && !!KT.AI.route({ step: 'Vertieft prüfen', deep: true }).managed;
   async function deepCheck(kid) {
@@ -9177,7 +9254,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const where = (S.abschn || []).filter((x) => x.kid === String(kid)).map((x) => (x.a.li === x.b.li ? `Z. ${x.a.li + 1}` : `Z. ${x.a.li + 1}–${x.b.li + 1}`));
     const body = h('div', { class: 'kp', style: `--kc:${c.ink};--kf:${c.fill}` },
       h('p', { class: 'kp-k' }, h('span', { class: 'kp-dot', 'aria-hidden': 'true' }), k.text),
-      where.length ? h('p', { class: 'kp-w' }, 'Im Text: ' + where.join(', '))
+      where.length ? h('p', { class: 'kp-w' }, 'Im Text: ' + where.join(', '), lupeBtn(kid, closeModal))
         : ((S.stellen || {})[kid] || []).length ? h('div', { class: 'hk-s kp-st' }, ...S.stellen[kid].map((x) => h('button', { class: 'lref ' + x.art, type: 'button', 'aria-label': `${x.art === 'stark' ? 'Gelungen' : 'Schwach'}, ${zLabel(x.z)}: ${x.hinweis}`, onclick: () => { closeModal(); goLine(x.z); } }, h('b', null, zLabel(x.z)), x.hinweis)))
         : h('p', { class: 'kp-w' }, 'Im Text nicht zugeordnet.'),
       h('div', { class: 'kp-l kp-lh' }, h('span', null, 'Begründung'), edit), rd, ta,
@@ -10391,7 +10468,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
             na ? h('div', { class: 'reason na' }, 'Nicht beurteilbar (nicht in den Fotos) – bitte selbst eintragen.') : S.reasons[k.id] ? h('div', { class: 'reason' }, S.reasons[k.id]) : null,
             S.roundUp && S.roundUp.aktiv && S.roundUp.id === k.id ? h('div', { class: 'reason up' }, `aufgerundet: ${KT.fmtNum(S.roundUp.auf)} statt ${KT.fmtNum(S.roundUp.von)}`) : null,
             inh && (S.deepChk || {})[k.id] ? h('div', { class: 'reason' }, h('span', { class: 'deep-tag' }, 'vertieft geprüft'), S.deepChk[k.id].wahl === 'neu' ? ' · neue Bewertung übernommen' : S.deepChk[k.id].wahl === 'alt' ? ' · bisherige behalten' : ' · noch nicht entschieden') : null,
-            inh ? h('button', { class: 'kbeg', type: 'button', onclick: () => openKrit(k.id) }, ok ? '✓ bestätigt · Begründung' : 'Begründung und Punktevorschlag') : null),
+            inh ? h('button', { class: 'kbeg', type: 'button', onclick: () => openKrit(k.id) }, ok ? '✓ bestätigt · Begründung' : 'Begründung und Punktevorschlag') : null,
+            inh ? lupeBtn(k.id) : null),
           h('td', { class: 'num' }, k.zusatz ? `(${KT.fmtNum(KT.num(k.max))})` : KT.fmtNum(KT.num(k.max))),
           h('td', null, inp)));
         if (isS && !inh && !k.zusatz && (S.darBasis || {})[k.id]) {
@@ -10742,6 +10820,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   // Arbeit leeren (Fach, Stufe, Erwartungshorizont bleiben)
   function clearExam() {
+    S.basis = 'abschrift'; // jede neue Arbeit: Export zuerst mit Abschrift
+    kFocus = null;
     S.workId = (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'));
     for (const p of S.pages) { URL.revokeObjectURL(p.url); if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url); }
     S.pages = []; S.lines = []; S.pageLines = []; S.marks = []; S.unplaced = []; S.points = {}; S.reasons = {}; S.notAssessed = {}; S.gesamtsatz = ''; S.gsAdj = null; S.sel = null; UNDO.length = 0; S.feedback = null; S.fbAlt = null; S.fbPick = 0; S.corrected = false; S.stale = false; S.assign = null;
