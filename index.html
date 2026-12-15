@@ -226,6 +226,11 @@ input.str:active::-webkit-slider-thumb { transform: scale(1.3); box-shadow: 0 4p
 input.str:active::-moz-range-thumb { transform: scale(1.3); box-shadow: 0 4px 12px rgba(0,0,0,.5), 0 0 0 6px rgba(255,255,255,.16); }
 @media (prefers-reduced-motion: reduce) { input.str::-webkit-slider-thumb, input.str::-moz-range-thumb { transition: none; } }
 .str-ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.str-sec { margin: 14px 0 2px; font-size: 15px; font-weight: 700; }
+.str-sec:first-child { margin-top: 4px; }
+.str-inh { margin: 6px 0 2px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.str-inh .str-row { padding: 2px 0 0; }
+.hk .str-inh { margin-top: 8px; }
 .str-niv { background: var(--raise); border-radius: 14px; padding: 10px 14px; margin: 6px 0 10px; font-size: 14px; }
 .str-niv .lv { display: flex; margin: 8px 0 2px; }
 .str-niv .lv span { flex: 1; text-align: center; font-size: 13px; padding: 5px 0; color: var(--muted); border-right: 1px solid var(--line); }
@@ -1078,8 +1083,8 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <div class="tasks-box" id="ewhTasks" hidden></div>
       <div id="ewhResult" class="ewh-result" hidden></div>
       <details class="fold" id="strBox">
-        <summary>Strenge der Bewertung der Darstellungsleistung <span class="fold-meta" id="strMeta">mittel</span></summary>
-        <p class="mhint">Verschiebt die Punktvorschläge zur Darstellungsleistung. Gilt für diese Arbeit und alle weiteren dazu; nach der Korrektur im Schritt „Darstellung“ nachjustierbar.</p>
+        <summary>Strenge der Bewertung <span class="fold-meta" id="strMeta">mittel</span></summary>
+        <p class="mhint">Verschiebt die Punktvorschläge der KI, je Kriterium, ohne neuen KI-Aufruf. Gilt für diese Arbeit und alle weiteren dazu; nach der Korrektur in den Schritten „Darstellung“ bzw. „Bewertung“ nachjustierbar.</p>
         <div id="strBody"></div>
       </details>
       <details class="fold" id="matBox">
@@ -3953,6 +3958,12 @@ ${list}`;
     return `\nDARSTELLUNGSKRITERIEN – ZUSÄTZLICH: Gib bei jedem Darstellungskriterium (${dar.map((k) => k.id).join(', ')}) neben "punkte" auch "grad" an: Erfüllungsgrad 0–100 nach demselben Maßstab, feiner als die Punkte (z. B. bei 4 von 6 Punkten 62 oder 72; 100 nur bei souveräner Leistung).`
       + (ob ? ` Außerdem "niveau": dein Urteil zum sprachlichen Können in diesem Kriterium nach dem Gemeinsamen europäischen Referenzrahmen – genau einer der Werte A2, A2+, B1, B1+, B2, B2+, C1, C1+, C2 (+ = sicher und mit Anteilen der nächsten Stufe). Zielniveau ${lk ? 'Leistungskurs: volle Punktzahl bei sicherem B2 mit Anteilen von C1 (B2+), etwa die Hälfte bei B1+' : (S.stufe === 'EF' ? 'Einführungsphase' : 'Grundkurs') + ': volle Punktzahl bei sicherem B2, etwa die Hälfte bei B1'}. Richte die Punkte danach aus.` : '') + '\n';
   }
+  // Inhaltskriterien: feinerer Befund für die Strenge-Regler zum Inhalt
+  function inhZusatz(ewh) {
+    const inh = (ewh.kriterien || []).filter((k) => k.bereich !== 'Darstellung' && !k.zusatz);
+    if (!inh.length) return '';
+    return `\nINHALTSKRITERIEN – ZUSÄTZLICH: Gib bei jedem Inhaltskriterium (${inh.map((k) => k.id).join(', ')}) neben "punkte" auch "grad" an: Erfüllungsgrad 0–100 nach demselben Maßstab, feiner als die Punkte (z. B. bei 4 von 6 Punkten 62 oder 72; 100 nur bei vollständiger, präziser Erfüllung; 0 nur ohne verwertbare Bearbeitung). Bei "punkte": null kein "grad".`;
+  }
   function scoringRules(S) {
     const so = KT.isOn(S.fach, 'so');
     if (S.fach === 'Deutsch') return (so ? 'Mit „s. o.“ gekennzeichnete Wiederholungsfehler werden nicht gewertet. ' : '') + 'Ein verbindlicher Fehlerquotient wird nicht angewendet; die Fehlerdichte dient nur als Orientierung für den Richtwert im Korrekturprofil.';
@@ -4023,7 +4034,7 @@ KRITERIEN DES ERWARTUNGSHORIZONTS (id | Bereich | Punkte | Kriterium)
 ${krit}
 ${ewh.hinweise ? '\nHINWEISE ZUR BEWERTUNG: ' + ewh.hinweise + '\n' : ''}
 ${materialBlock(S)}
-${scoringRules(S)}${darZusatz(S, ewh)}
+${scoringRules(S)}${darZusatz(S, ewh)}${inhZusatz(ewh)}
 ${extraBlock(S)}${erfahrungBlock(S)}
 ${EINSCHUB}
 
@@ -4073,7 +4084,7 @@ ${aufg}
 KRITERIEN ZUR DARSTELLUNGSLEISTUNG (id | Punkte | Kriterium)
 ${dar.length ? kl(dar) : '(keine im Erwartungshorizont)'}
 ${mitInhalt ? `\nKRITERIEN ZUM INHALT (id | Punkte | Kriterium)\n${inh.length ? kl(inh) : '(keine)'}\n` : ''}${ewh.hinweise ? '\nHINWEISE ZUR BEWERTUNG: ' + ewh.hinweise + '\n' : ''}${mitInhalt && ns ? `\nNOTENSCHLÜSSEL: ${ns}\n` : ''}
-${scoringRules(S)}${darZusatz(S, ewh)}
+${scoringRules(S)}${darZusatz(S, ewh)}${mitInhalt ? inhZusatz(ewh) : ''}
 ${extraBlock(S)}${mitInhalt ? materialBlock(S) + erfahrungBlock(S) : ''}
 ${EINSCHUB}
 
@@ -4139,11 +4150,12 @@ DEINE AUFGABE
 Bewerte NUR das Kriterium ${k.id} (${k.zusatz ? 'Zusatzpunkte, ' : ''}max. ${KT.fmtNum(KT.num(k.max))} Punkte): „${k.text}“. Lies dazu den ganzen Text und berücksichtige alle Stellen, die dieses Kriterium betreffen, auch verstreute; was zu anderen Kriterien gehört, zählt hier nicht.
 "punkte": ${MASSSTAB}
 Kann das Kriterium mit diesen Seiten gar nicht beurteilt werden: "punkte": null und "begruendung": "nicht beurteilbar – nicht in den Fotos".
+"grad": Erfüllungsgrad 0–100 nach demselben Maßstab, feiner als die Punkte (z. B. bei 4 von 6 Punkten 62 oder 72; 100 nur bei vollständiger, präziser Erfüllung). Bei "punkte": null kein "grad".
 ${BEGRUENDUNG}
 ${STELLEN}
 
 Gib NUR JSON zurück:
-{"punkte":2,"begruendung":"…","stellen":[{"z":12,"art":"stark","hinweis":"…"}]}
+{"punkte":2,"grad":62,"begruendung":"…","stellen":[{"z":12,"art":"stark","hinweis":"…"}]}
 
 SPRACHLICHE FEHLER (bereits markiert): ${statsLine}
 ABSCHRIFT (Zeilennummer: Text)
@@ -6100,7 +6112,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.3.4';
+  KT.VERSION = '10.4';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -6847,7 +6859,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     });
   }
   const dirty = () => { S.exported = false; updateNav(); };
-  S.strenge = { kurs: 'GK', k: {} }; S.darBasis = {}; S.darStr = '';
+  S.strenge = { kurs: 'GK', k: {} }; S.darBasis = {}; S.inhBasis = {}; S.darStr = '';
   const RUN = {}; // gesperrte Starter (siehe unten)
   // Rückgängig für Änderungen direkt im Foto (verschieben, entfernen, Text ändern)
   const UNDO = [];
@@ -8671,7 +8683,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.marks = marks;
     S.sel = null; S.gsAdj = null; UNDO.length = 0;
     S.unplaced = unplaced;
-    S.points = {}; S.reasons = {}; S.notAssessed = {}; S.darBasis = {}; S.stellen = {};
+    S.points = {}; S.reasons = {}; S.notAssessed = {}; S.darBasis = {}; S.inhBasis = {}; S.stellen = {};
     const krit = (S.ewh && S.ewh.kriterien) || [];
     for (const p of cRes.punkte) { // Kennungen sind bei der Prüfung auf die des Erwartungshorizonts gebracht
       const k = krit.find((x) => x.id === p.id);
@@ -8681,11 +8693,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       else if (!k.zusatz) S.notAssessed[k.id] = true; // „nicht beurteilbar“: Lehrkraft trägt selbst ein
       S.reasons[k.id] = String(p.begruendung || '');
       if (k.bereich === 'Darstellung' && isFinite(v)) S.darBasis[k.id] = darBase(v, p);
+      else if (!k.zusatz && isFinite(v)) S.inhBasis[k.id] = darBase(v, p);
       const st = normStellen(p.stellen);
       if (st.length) S.stellen[k.id] = st;
     }
     S.kiOrig = { points: Object.assign({}, S.points), reasons: Object.assign({}, S.reasons), vertieft: deep };
-    applyStrenge(false);
+    S.kritOk = {}; S.checked = false; S.roundUp = null; S.hints = null;
+    applyStrenge(false, { neu: true });
     S.suggested = Object.assign({}, S.points); // Vorschlag der KI samt Strenge-Einstellung
     suggestRoundUp(cRes.aufrunden); // nur ein Vorschlag – die Lehrkraft entscheidet
     S.deepChk = {};
@@ -8732,7 +8746,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.marks = marks;
     S.sel = null; S.gsAdj = null; UNDO.length = 0;
     S.unplaced = unplaced;
-    S.points = {}; S.reasons = {}; S.notAssessed = {}; S.darBasis = {}; S.stellen = {};
+    S.points = {}; S.reasons = {}; S.notAssessed = {}; S.darBasis = {}; S.inhBasis = {}; S.stellen = {};
     const krit = (S.ewh && S.ewh.kriterien) || [];
     const hasDar = krit.some((k) => k.bereich === 'Darstellung');
     S.darstFrei = [];
@@ -8745,9 +8759,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       S.reasons[k.id] = String(p.begruendung || '');
     }
     S.kiOrig = { points: Object.assign({}, S.points), reasons: Object.assign({}, S.reasons), vertieft: deep };
-    applyStrenge(false);
-    S.suggested = Object.assign({}, S.points);
     S.hints = mitInhalt ? normHints(eRes, krit) : null;
+    applyStrenge(false, { neu: true });
+    S.suggested = Object.assign({}, S.points);
     S.deepChk = {}; S.fbVer = null;
     S.checked = false; S.chkS = false;
     S.seen = { hinweise: false, hinweiseS: false, feedback: false, inhaltH: false };
@@ -8777,7 +8791,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const p = list.find((x) => KT.AI.kid(x.id) === KT.AI.kid(k.id)) || {};
       let v = KT.num(p.punkte);
       if (isFinite(v)) { v = Math.ceil(Math.max(0, v) - 1e-9); if (isFinite(k.max)) v = Math.min(k.max, v); } else v = NaN;
-      return { id: k.id, text: k.text, max: KT.num(k.max), zusatz: !!k.zusatz, pts: v, begr: String(p.begruendung || '').trim(), stellen: normStellen(p.stellen) };
+      return { id: k.id, text: k.text, max: KT.num(k.max), zusatz: !!k.zusatz, pts: v, ptsKi: v, basis: !k.zusatz && isFinite(v) ? darBase(v, p) : null,
+        begr: String(p.begruendung || '').trim(), stellen: normStellen(p.stellen) };
     });
     const fz = r && r.fazit;
     return { items, fazit: (Array.isArray(fz) ? fz.join(' ') : String(fz || '')).trim(), note: String((r && r.note) || '').trim(), noteGrund: String((r && r.note_grund) || '').trim() };
@@ -8869,6 +8884,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         it.stellen.length ? h('div', { class: 'hk-s' }, ...it.stellen.map((x) => h('button', { class: 'lref ' + x.art, type: 'button', onclick: () => jumpFromHint(x.z, it.id), 'aria-label': `${x.art === 'stark' ? 'Gelungen' : 'Schwach'}: ${zLabel(x.z)} – ${x.hinweis}` },
           h('b', null, `${x.art === 'stark' ? '+' : '−'} ${zLabel(x.z)}`), x.hinweis))) : null,
         h('label', { class: 'check hk-ok' }, h('input', { type: 'checkbox', checked: !!it.ok, onchange: (e) => { it.ok = e.target.checked; dirty(); renderHints(); } }), 'geprüft'));
+      const kk = kritById(it.id);
+      const sr = kk && !it.zusatz ? inhStrRow(kk, (fin) => { if (fin) renderHints(); else { const pe = $('.hk-p', card); if (pe) pe.textContent = `${isFinite(it.pts) ? KT.fmtNum(it.pts) : '–'} / ${mxT}`; } }) : null;
+      if (sr) card.insertBefore(sr, $('.hk-ok', card));
       box.append(card);
     }
     const base = H.items.filter((it) => !it.zusatz);
@@ -9241,8 +9259,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (pts !== null) pts = Math.max(0, isFinite(max) ? Math.min(max, pts) : pts);
     const vp = KT.num(S.points[kid]);
     S.deepChk = S.deepChk || {};
-    S.deepChk[kid] = { punkte: pts, begruendung: j.begruendung.trim(), stellen: normStellen(j.stellen), wahl: null,
-      vorher: { punkte: isFinite(vp) ? vp : null, begr: String(S.reasons[kid] || ''), stellen: (S.stellen || {})[kid] || [] } };
+    S.deepChk[kid] = { punkte: pts, begruendung: j.begruendung.trim(), stellen: normStellen(j.stellen), wahl: null, basis: pts === null ? null : darBase(pts, j),
+      vorher: { punkte: isFinite(vp) ? vp : null, begr: String(S.reasons[kid] || ''), stellen: (S.stellen || {})[kid] || [], basis: (S.inhBasis || {})[kid] || null, sug: (S.suggested || {})[kid] } };
     dirty();
     renderGrading();
   }
@@ -9280,6 +9298,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (isFinite(v)) { S.points[kid] = v; delete S.notAssessed[kid]; } else { delete S.points[kid]; S.notAssessed[kid] = true; }
       S.reasons[kid] = src.begr; ta.value = src.begr; rd.textContent = src.begr || 'Keine Begründung vorhanden.';
       S.stellen = S.stellen || {}; S.stellen[kid] = src.stellen || [];
+      // Strenge: Grundlage der gewählten Bewertung; die neue wird wie jeder KI-Vorschlag mit dem Regler verschoben
+      S.inhBasis = S.inhBasis || {};
+      const nb = wahl === 'neu' ? D.basis : D.vorher.basis;
+      if (nb) S.inhBasis[kid] = nb; else delete S.inhBasis[kid];
+      if (wahl === 'neu' && nb && k) { const r = calcInh(k, nb); if (r) { S.points[kid] = r.P; v = r.P; S.suggested[kid] = r.P; } }
+      else if (wahl === 'alt' && D.vorher.sug !== undefined) S.suggested[kid] = D.vorher.sug;
       if (D.wahl !== wahl) { S.checked = false; S.seen.feedback = false; } // geänderte Bewertung: Prüfhaken neu setzen
       D.wahl = wahl;
       show(); paintDeep(); afterKrit(); renderFeedback();
@@ -9311,7 +9335,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           h('button', { type: 'button', 'data-v': 'alt', 'aria-pressed': String(D.wahl === 'alt'), onclick: () => choose(D, 'alt') }, 'Bisherige behalten'),
           h('button', { type: 'button', 'data-v': 'neu', 'aria-pressed': String(D.wahl === 'neu'), onclick: () => choose(D, 'neu') }, 'Neue übernehmen')),
         h('p', { class: 'kp-w' }, 'Die Punkte kannst du unten trotzdem selbst festlegen.'),
-        changed && (S.feedback || String(S.gesamtsatz || '').trim()) ? h('p', { class: 'warn-line' }, 'Gesamtsatz, Stärken und Baustellen beruhen noch auf der bisherigen Bewertung und können jetzt widersprüchlich sein. Bitte prüfen – unter „Rückmeldung“ lässt sich je Bereich eine alternative Fassung erstellen.') : null);
+        changed && (S.feedback || String(S.gesamtsatz || '').trim()) ? h('p', { class: 'warn-line' }, 'Gesamtsatz, Stärken und Baustellen beruhen noch auf der bisherigen Bewertung und können jetzt widersprüchlich sein. Bitte prüfen – unter „Rückmeldung“ lässt sich je Bereich eine alternative Fassung erstellen.') : '');
     };
     if (k.bereich !== 'Darstellung') { body.append(dsec); paintDeep(); }
     openModal(`${kid} · Bewertung`, body, [
@@ -10482,6 +10506,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
             inh ? lupeBtn(k.id) : null),
           h('td', { class: 'num' }, k.zusatz ? `(${KT.fmtNum(KT.num(k.max))})` : KT.fmtNum(KT.num(k.max))),
           h('td', null, inp)));
+        if (!isS && inh && !k.zusatz) {
+          const row = inhStrRow(k, (fin) => { const v = KT.num(S.points[k.id]); inp.value = isFinite(v) ? KT.fmtNum(v) : ''; updTotal(); if (fin) refresh(); });
+          if (row) tb.append(h('tr', { class: 'str-tr' }, h('td', { colspan: '3' }, row)));
+        }
         if (isS && !inh && !k.zusatz && (S.darBasis || {})[k.id]) {
           const bef = h('div', { class: 'str-bef' }), chg = h('div', { class: 'str-bef' });
           const paintBef = () => {
@@ -10835,7 +10863,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.workId = (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'));
     for (const p of S.pages) { URL.revokeObjectURL(p.url); if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url); }
     S.pages = []; S.lines = []; S.pageLines = []; S.marks = []; S.unplaced = []; S.points = {}; S.reasons = {}; S.notAssessed = {}; S.gesamtsatz = ''; S.gsAdj = null; S.sel = null; UNDO.length = 0; S.feedback = null; S.fbAlt = null; S.fbPick = 0; S.corrected = false; S.stale = false; S.assign = null;
-    S.suggested = {}; S.darBasis = {}; S.darStr = ''; S.checked = false; S.chkS = false; S.seen = { hinweise: false, hinweiseS: false, feedback: false, inhaltH: false }; S.pass = 'sprache'; S.pg = 0; S.roundUp = null; S.hints = null; S.darstFrei = []; S.korrModus = null; S.gsAlt = null; S.gsPick = 0; S.lrs = false; S.zweitFail = []; S.auffaellig = ''; S.langCache = null; S.abschn = []; S.kritOk = {}; S.stellen = {}; S.kiOrig = null; S.deepChk = {}; S.fbVer = null; S.vorlage = null; S.statBasis = null; S.statAck = '';
+    S.suggested = {}; S.darBasis = {}; S.inhBasis = {}; S.darStr = ''; S.checked = false; S.chkS = false; S.seen = { hinweise: false, hinweiseS: false, feedback: false, inhaltH: false }; S.pass = 'sprache'; S.pg = 0; S.roundUp = null; S.hints = null; S.darstFrei = []; S.korrModus = null; S.gsAlt = null; S.gsPick = 0; S.lrs = false; S.zweitFail = []; S.auffaellig = ''; S.langCache = null; S.abschn = []; S.kritOk = {}; S.stellen = {}; S.kiOrig = null; S.deepChk = {}; S.fbVer = null; S.vorlage = null; S.statBasis = null; S.statAck = '';
     $('#optLrs').checked = false;
     $('#shareDocx').hidden = true; KT.lastDocx = null;
     ['#sec4', '#sec5', '#sec6', '#staleBar', '#driftBar'].forEach((s) => { $(s).hidden = true; });
@@ -10913,15 +10941,68 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const gr = KT.num(p && p.grad);
     return { p0: v, grad: isFinite(gr) ? Math.min(100, Math.max(0, gr)) : null, niv: lvNum(p && p.niveau) };
   }
-  function applyStrenge(render) {
-    for (const k of darKrit()) {
+  // o.neu: frisch korrigiert (alles übernehmen); o.dar === false: Darstellung nicht anfassen (dort schon bestätigt)
+  function applyStrenge(render, o = {}) {
+    if (o.dar !== false) for (const k of darKrit()) {
       const r = calcDar(k);
       if (!r) continue;
       S.points[k.id] = r.P; S.suggested[k.id] = r.P;
       if (S.roundUp && S.roundUp.id === k.id) S.roundUp = null;
     }
+    for (const k of inhKritS()) applyInh(k, !!o.neu);
     S.darStr = JSON.stringify(S.strenge);
-    if (render && S.corrected) { renderGrading(); dirty(); }
+    if (render && S.corrected) { renderGrading(); renderHints(); dirty(); }
+  }
+  /* Strenge beim Inhalt: wie bei der Darstellung verschiebt der Regler die Punkte vom Erfüllungsgrad der KI aus
+     (lokal, ohne neuen Aufruf). Volle und fehlende Erfüllung bleiben, Teilerfüllung gibt wohlwollend mehr, streng weniger. */
+  const inhKritS = () => ((S.ewh && S.ewh.kriterien) || []).filter((k) => k.bereich !== 'Darstellung' && !k.zusatz);
+  function calcInh(k, b) {
+    const m = KT.num(k.max);
+    if (!b || !isFinite(b.p0) || !isFinite(m) || m <= 0) return null;
+    const sv = (strOf(k.id).v - 50) / 50;
+    const g = b.grad != null ? Math.min(1, Math.max(0, b.grad / 100)) : Math.min(1, Math.max(0, b.p0 / m));
+    const P = Math.min(m, Math.max(0, Math.round(b.p0 + (Math.pow(g, Math.pow(2, sv)) - g) * m + 1e-9)));
+    return { P, p0: b.p0, g, grad: b.grad };
+  }
+  const hintItem = (id) => (S.hints && S.hints.items ? S.hints.items.find((it) => String(it.id) === String(id)) : null);
+  // ein Inhaltskriterium nachziehen. force: ausdrücklich am Regler bewegt (oder frisch korrigiert) – sonst nur, solange
+  // die Lehrkraft die Punkte dort weder geändert noch bestätigt hat
+  function applyInh(k, force) {
+    const it = hintItem(k.id);
+    if (it) {
+      const r = calcInh(k, it.basis);
+      if (!r) return null;
+      if (!force && (it.ok || it.pts !== it.ptsKi)) return r;
+      it.pts = r.P; it.ptsKi = r.P;
+      return r;
+    }
+    const r = calcInh(k, (S.inhBasis || {})[k.id]);
+    if (!r) return null;
+    if (!force && (S.checked || (S.kritOk || {})[k.id] || KT.num(S.points[k.id]) !== KT.num((S.suggested || {})[k.id]))) return r;
+    S.points[k.id] = r.P; if (S.suggested) S.suggested[k.id] = r.P;
+    if (S.roundUp && S.roundUp.id === k.id) S.roundUp = null;
+    return r;
+  }
+  // Zeile unter einem Inhaltskriterium (Bewertung bzw. Vorschlagskarte): Befund, Regler, Verschiebung
+  function inhStrRow(k, after) {
+    const it = hintItem(k.id), b = it ? it.basis : (S.inhBasis || {})[k.id];
+    if (!b) return null;
+    const bef = h('div', { class: 'str-bef' }), chg = h('div', { class: 'str-bef' });
+    const paint = () => {
+      const r = calcInh(k, b);
+      if (!r) return;
+      bef.textContent = r.grad != null ? `KI-Einschätzung: ${Math.round(r.grad)} % erfüllt` : '';
+      chg.innerHTML = '';
+      if (r.P !== r.p0) chg.append(h('span', { class: 'str-chg' }, `${KT.fmtNum(r.p0)} → ${KT.fmtNum(r.P)}`), ` durch die Strenge-Einstellung (Vorschlag der KI bei „mittel“: ${KT.fmtNum(r.p0)})`);
+    };
+    const ctl = strControls(k, (fin) => {
+      applyInh(k, true);
+      S.darStr = JSON.stringify(S.strenge);
+      paint(); after(fin);
+      if (fin) { saveSetup(); dirty(); renderStrenge(); }
+    }, true, true);
+    paint();
+    return h('div', { class: 'str-inh' }, bef, ctl, chg);
   }
   function strSlider(v, onInput, onDone, label) {
     const inp = h('input', { type: 'range', class: 'str', min: '0', max: '100', step: '1', value: String(v), 'aria-label': label });
@@ -10930,12 +11011,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     return h('div', { class: 'str-wrap' }, h('div', { class: 'str-ticks', 'aria-hidden': 'true' }, ...[0, 20, 40, 60, 80, 100].map((t) => h('i', { style: `left:${t}%` }))), inp);
   }
   // ein Kriterium: Hauptregler (+ Unterregler bei sprachlicher Richtigkeit). onChange(fertig) nach jeder Bewegung.
-  function strControls(k, onChange, compact) {
-    const st = strOf(k.id), rich = isRichtig(k), grp = STR_GRP[S.fach] || STR_GRP.Deutsch;
-    const vEl = h('div', { class: 'v str-v' + (engNiv() && !rich ? ' long' : '') });
+  function strControls(k, onChange, compact, inh) {
+    const st = strOf(k.id), rich = !inh && isRichtig(k), niv = !inh && engNiv(), grp = STR_GRP[S.fach] || STR_GRP.Deutsch;
+    const vEl = h('div', { class: 'v str-v' + (niv && !rich ? ' long' : '') });
     const subEls = [];
     const paint = () => {
-      vEl.textContent = strLbl(st.v) + (engNiv() && !rich && st.v !== 50 ? ` · volle Punktzahl ab ${lvName(lvFull((st.v - 50) / 50))}` : '');
+      vEl.textContent = strLbl(st.v) + (niv && !rich && st.v !== 50 ? ` · volle Punktzahl ab ${lvName(lvFull((st.v - 50) / 50))}` : '');
       vEl.style.color = strCol(st.v);
       for (const se of subEls) se.paint();
     };
@@ -10971,7 +11052,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     return row;
   }
   function strMetaText() {
-    const ks = darKrit();
+    const ks = darKrit().concat(inhKritS());
     const vs = ks.map((k) => strOf(k.id).v);
     if (!vs.length) return '';
     const changed = ks.some((k) => { const st = strOf(k.id); return st.v !== 50 || Object.values(st.sub).some((x) => x !== 50); });
@@ -10981,14 +11062,16 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const body = $('#strBody'), box = $('#strBox');
     if (!body) return;
     body.innerHTML = '';
-    const ks = darKrit();
-    $('#strMeta').textContent = ks.length ? strMetaText() : '';
-    if (!ks.length) { body.append(h('p', { class: 'mhint' }, 'Erscheint, sobald der Erwartungshorizont Kriterien zur Darstellungsleistung enthält.')); return; }
+    const ks = darKrit(), ki = inhKritS();
+    $('#strMeta').textContent = ks.length || ki.length ? strMetaText() : '';
+    if (!ks.length && !ki.length) { body.append(h('p', { class: 'mhint' }, 'Erscheint, sobald der Erwartungshorizont Kriterien enthält.')); return; }
     const done = (fin) => {
       $('#strMeta').textContent = strMetaText();
       if (S.corrected) applyStrenge(false);
-      if (fin) { saveSetup(); if (S.corrected) { renderGrading(); dirty(); } }
+      if (fin) { saveSetup(); if (S.corrected) { renderGrading(); renderHints(); dirty(); } }
     };
+    body.append(h('h4', { class: 'str-sec' }, 'Darstellungsleistung'));
+    if (!ks.length) body.append(h('p', { class: 'mhint' }, 'Der Erwartungshorizont enthält keine Kriterien zur Darstellungsleistung.'));
     if (engNiv()) {
       const nv = h('div', { class: 'str-niv' });
       const paintNiv = () => {
@@ -11007,6 +11090,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       body.append(nv);
     }
     for (const k of ks) body.append(strControls(k, done, false));
+    if (ki.length) {
+      body.append(h('h4', { class: 'str-sec' }, 'Inhalt (Verstehensleistung)'),
+        h('p', { class: 'mhint' }, 'Gilt für Teilerfüllung: wohlwollend gibt dort mehr Punkte, streng weniger. Volle und fehlende Erfüllung bleiben unverändert. Eigene oder bestätigte Punkte bleiben stehen.'));
+      for (const k of ki) body.append(strControls(k, done, false, true));
+    }
     body.append(h('div', { class: 'actions' }, h('button', { class: 'btn small ghost', type: 'button', onclick: () => { S.strenge.k = {}; renderStrenge(); done(true); } }, 'Alle auf „mittel“')));
   }
   function nextExam(fresh) {
@@ -11068,7 +11156,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     for (const [k, x] of Object.entries(v)) { const y = plain(x, d + 1); if (y !== undefined) o[k] = y; }
     return o;
   }
-  const EXAM_KEYS = ['workId', 'darBasis', 'darStr', 'lines', 'pageLines', 'marks', 'unplaced', 'points', 'reasons', 'notAssessed', 'suggested', 'checked', 'chkS', 'lrs', 'zweitFail', 'auffaellig', 'langCache', 'gesamtsatz', 'gsAdj', 'feedback', 'fbAlt', 'fbPick', 'gsAlt', 'gsPick', 'seen', 'roundUp', 'corrected', 'stale', 'exported', 'view', 'korrModus', 'korrBau', 'hints', 'darstFrei', 'pass', 'pg', 'abschn', 'kritOk', 'examNo', 'stellen', 'kiOrig', 'deepChk', 'fbVer', 'vorlage', 'statBasis', 'statAck'];
+  const EXAM_KEYS = ['workId', 'darBasis', 'inhBasis', 'darStr', 'lines', 'pageLines', 'marks', 'unplaced', 'points', 'reasons', 'notAssessed', 'suggested', 'checked', 'chkS', 'lrs', 'zweitFail', 'auffaellig', 'langCache', 'gesamtsatz', 'gsAdj', 'feedback', 'fbAlt', 'fbPick', 'gsAlt', 'gsPick', 'seen', 'roundUp', 'corrected', 'stale', 'exported', 'view', 'korrModus', 'korrBau', 'hints', 'darstFrei', 'pass', 'pg', 'abschn', 'kritOk', 'examNo', 'stellen', 'kiOrig', 'deepChk', 'fbVer', 'vorlage', 'statBasis', 'statAck'];
   function snapshot() {
     const o = { pages: S.pages.map((p) => { const q = Object.assign({}, p); delete q.url; delete q.absNum; delete q.prev; return plain(q); }) };
     for (const k of EXAM_KEYS) if (S[k] !== undefined) o[k] = plain(S[k]);
@@ -11083,7 +11171,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     fbRelink(); // Fassungen der Rückmeldung wieder mit der gewählten verbinden; frühere A/B-Fassungen überführen
     $('#optLrs').checked = !!S.lrs;
     // über Nacht korrigiert, inzwischen Regler verschoben: noch nicht geprüfte Darstellung nachziehen
-    if (S.corrected && !S.chkS && S.darBasis && Object.keys(S.darBasis).length && S.darStr !== JSON.stringify(S.strenge)) applyStrenge(false);
+    if (S.corrected && S.darStr !== JSON.stringify(S.strenge)) applyStrenge(false, { dar: !S.chkS && !!S.darBasis && Object.keys(S.darBasis).length > 0 });
     renderThumbs();
     if (S.pages.some((p) => p.tr)) { renderTranscripts(); $('#sec4').hidden = false; }
     if (S.corrected) {
