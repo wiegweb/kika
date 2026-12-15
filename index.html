@@ -226,11 +226,44 @@ input.str:active::-webkit-slider-thumb { transform: scale(1.3); box-shadow: 0 4p
 input.str:active::-moz-range-thumb { transform: scale(1.3); box-shadow: 0 4px 12px rgba(0,0,0,.5), 0 0 0 6px rgba(255,255,255,.16); }
 @media (prefers-reduced-motion: reduce) { input.str::-webkit-slider-thumb, input.str::-moz-range-thumb { transition: none; } }
 .str-ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
-.str-sec { margin: 14px 0 2px; font-size: 15px; font-weight: 700; }
-.str-sec:first-child { margin-top: 4px; }
-.str-inh { margin: 6px 0 2px; padding-top: 6px; border-top: 1px dashed var(--line); }
-.str-inh .str-row { padding: 2px 0 0; }
-.hk .str-inh { margin-top: 8px; }
+/* aufgeklappt unter einem Kriterium: „Strenge“ links, Regler rechts, Wert und Befund darunter */
+.str-inh { margin: 2px 0 0; padding-top: 4px; border-top: 1px dashed var(--line); }
+.str-row.cmp { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 14px; padding: 0; }
+.str-row.cmp > .str-h { grid-column: 1; }
+.str-row.cmp > .str-h .n { font-size: 14px; }
+.str-row.cmp > .str-wrap { grid-column: 2; margin: 0; }
+.str-row.cmp > .str-v, .str-row.cmp > .str-ctl, .str-row.cmp > .str-sub { grid-column: 1 / -1; }
+.str-row.cmp > .str-v { margin: -8px 0 0; }
+.str-sub .str-row.cmp { padding: 0; }
+.str-ctl > summary { cursor: pointer; font-size: 13px; color: var(--muted); min-height: 32px; display: flex; align-items: center; }
+/* Einrichten: eine Zeile je Kriterium (Kriterium | Regler | Wert), Abschnitte einklappbar */
+.str-ln { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 340px) 9.5em; align-items: center; column-gap: 18px; }
+.str-row.str-ln { padding: 2px 0; }
+.str-ln > .str-h { grid-column: 1; }
+.str-ln > .str-h .n { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; line-height: 1.35; }
+.str-ln > .str-h .n small { margin-left: 4px; }
+.str-ln > .str-wrap, .str-ln > .str-ends { grid-column: 2; margin: 0; }
+.str-ln > .str-v { grid-column: 3; margin: 0; }
+.str-ln > .str-sub { grid-column: 1 / -1; margin: 0 0 4px 8px; }
+.str-ln .str-id { font-weight: 600; color: var(--muted); margin-right: 2px; }
+.str-scale .str-ends { font-size: 12px; }
+@media (max-width: 700px) {
+  .str-ln { grid-template-columns: minmax(0, 1fr) 8.6em; column-gap: 12px; }
+  .str-ln > .str-h { grid-column: 1 / -1; padding-top: 8px; }
+  .str-ln > .str-wrap, .str-ln > .str-ends { grid-column: 1; }
+  .str-ln > .str-v { grid-column: 2; }
+  .str-scale > .str-h { display: none; }
+}
+.str-grp { border-top: 1px solid var(--line); }
+.str-grp:first-child { border-top: 0; }
+.str-grp > summary { cursor: pointer; list-style: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 50px; font-weight: 700; }
+.str-grp > summary::-webkit-details-marker { display: none; }
+.str-grp > summary::before { content: ''; width: 8px; height: 8px; margin: 0 2px 0 3px; flex: none; border-right: 1.8px solid #fff; border-bottom: 1.8px solid #fff; border-radius: 1px; transform: rotate(-45deg); transition: transform .15s ease-out; }
+.str-grp[open] > summary::before { transform: rotate(45deg) translate(-2px, -2px); }
+.str-grp .str-gm { font-weight: 400; font-size: 14px; color: var(--muted); }
+.str-grp .str-gb { padding: 0 0 12px 22px; }
+.str-grp .str-gb > .mhint { margin-top: 0; }
+@media (max-width: 700px) { .str-grp .str-gb { padding-left: 0; } }
 .str-niv { background: var(--raise); border-radius: 14px; padding: 10px 14px; margin: 6px 0 10px; font-size: 14px; }
 .str-niv .lv { display: flex; margin: 8px 0 2px; }
 .str-niv .lv span { flex: 1; text-align: center; font-size: 13px; padding: 5px 0; color: var(--muted); border-right: 1px solid var(--line); }
@@ -583,19 +616,59 @@ input.sel-input, textarea.sel-input { position: absolute; z-index: 4; min-height
 .grade-t tr.grp td { font-weight: 600; background: var(--raise); padding-left: 10px; border-bottom: 0; }
 .grade-t .num { text-align: center; font-variant-numeric: tabular-nums; width: 56px; padding-top: 20px; }
 .grade-t th.num, .grade-t th:last-child { text-align: center; }
-.grade-t .pts { font-weight: 700; font-size: 18px; text-align: center; color: #fff; width: 76px !important; padding: 9px 4px; font-variant-numeric: tabular-nums; }
+.grade-t th.pc { text-align: left; padding-right: 0; }
+.grade-t .pts { font-weight: 700; font-size: 18px; text-align: center; color: #fff; width: 58px !important; padding: 9px 4px; font-variant-numeric: tabular-nums; }
+.grade-t .pc { width: 1%; white-space: nowrap; text-align: right; padding-right: 0; }
+.grade-t .pmax { display: inline-block; min-width: 2.6em; margin-left: 6px; text-align: left; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .grade-t tr.sug .pts { color: rgba(255, 255, 255, .62); font-weight: 500; }
 .kid { display: inline-block; min-width: 2.4em; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .reason { font-size: 14px; color: var(--muted); margin-top: 2px; }
 .reason.up { color: #fff; font-weight: 600; }
 .reason.na, .reason.warn { color: #fff; font-weight: 500; margin-top: 6px; padding-left: 10px; box-shadow: inset 3px 0 0 var(--pink); }
 .grade-t tr.offen td { background: rgba(218, 123, 147, .16); }
-.grade-total { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font-variant-numeric: tabular-nums; }
-.grade-total .gt { font-weight: 600; }
-.grade-total .gn { font-weight: 700; flex-basis: 100%; font-size: 18px; }
-.grade-total .gn.sug { color: rgba(255, 255, 255, .7); font-weight: 600; }
-.grade-total .gnx { flex-basis: 100%; font-size: 14px; color: var(--muted); }
-.grade-total .gn.open { font-size: 16px; font-weight: 500; color: #fff; }
+/* Summe und Note: bleiben beim Scrollen durch die Kriterien unten im Blick (im dezenten Rot des Prüf-Rahmens) */
+.grade-total { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; margin: 0; padding: 10px 14px 11px; border-radius: 14px;
+  background: #3A2A31; background: color-mix(in srgb, #DA7B93 16%, var(--card)); box-shadow: inset 0 0 0 1.5px #DA7B93; font-variant-numeric: tabular-nums; }
+/* Andockleiste: deckt darunter ab; in der Seitenleiste bis an deren unteren Rand (über deren Innenabstand hinweg) */
+.dock { position: sticky; bottom: 0; z-index: 3; margin-top: 4px; padding: 10px 0; background: var(--card); box-shadow: 0 -14px 16px -16px rgba(0, 0, 0, .9); }
+@media (min-width: 1000px) { .rv:not(.big) .rv-side .dock { bottom: -24px; } }
+.grade-total .gn { font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: #fff; }
+.grade-total .gn.gd { font-size: 17px; }
+.grade-total .gn.open { grid-column: 1 / -1; font-size: 15px; font-weight: 500; }
+.grade-total .gn.open + .gt { grid-column: 1 / -1; text-align: left; }
+.grade-total .gt { font-weight: 600; white-space: nowrap; text-align: right; }
+.grade-total .gsub { grid-column: 1 / -1; font-size: 13px; color: rgba(255, 255, 255, .78); }
+@media (prefers-contrast: more) { .grade-total { background: #2E151B; } }
+.grade-tools { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; margin: 0 0 4px; }
+.grade-tools .gtl { font-size: 13px; color: var(--muted); }
+.grade-tools .linkbtn { font-size: 14px; min-height: 36px; flex: none; margin-left: auto; }
+.grade-tools .hk-prog { margin: 0; }
+.grade-t tr.kr td { padding: 4px 6px 4px 0; vertical-align: middle; }
+.grade-t tr.kr.open td { border-bottom: 0; }
+.grade-t tr.kdet td { padding: 0 6px 12px 20px; }
+.kcell { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.ktog { flex: 1; min-width: 0; display: grid; grid-template-columns: 12px auto minmax(0, 1fr); align-items: start; column-gap: 8px; row-gap: 4px; padding: 8px 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1.35; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ktog .kchev { width: 8px; height: 8px; margin: .42em 0 0 1px; border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; border-radius: 1px; transform: rotate(-45deg); opacity: .75; transition: transform .15s ease-out; }
+tr.kr.open .ktog .kchev, .hk.open .ktog .kchev { transform: rotate(45deg) translate(-2px, -2px); }
+.ktog .ktx { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+tr.kr.open .ktog .ktx, .hk.open .ktog .ktx { display: block; overflow: visible; }
+.ktog .kmeta { grid-column: 2 / -1; }
+.kmeta { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 12px; line-height: 1.6; }
+.kmeta:empty { display: none; }
+.kmeta .mc { padding: 0 8px; border-radius: 999px; background: rgba(255, 255, 255, .08); color: var(--muted); white-space: nowrap; }
+.kmeta .mc.ok { color: #8FD9B6; }
+.kmeta .mc.na { color: #fff; background: rgba(218, 123, 147, .3); }
+.kmeta .mc.up { color: #fff; }
+.kmeta .mc.str { font-weight: 600; }
+.kd { display: grid; gap: 8px; }
+.kd .reason { margin: 0; }
+.kd-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.grade-t .kd .kbeg { display: inline-block; margin: 0; }
+.grade-t tr.tg td { padding: 14px 6px 4px 0; border-bottom: 1px solid var(--line); }
+.tg-h { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.tg-n { flex: none; font-weight: 700; }
+.tg-t { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tg-s { flex: none; margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 .log-t { border-collapse: collapse; font-size: 16px; min-width: 420px; }
 .log-t th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; padding: 4px 14px 4px 0; border-bottom: 1px solid var(--line); }
 .log-t td { padding: 6px 14px 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .08); font-variant-numeric: tabular-nums; }
@@ -659,7 +732,7 @@ input.sel-input, textarea.sel-input { position: absolute; z-index: 4; min-height
   .key-t tr { grid-template-columns: minmax(0, 1fr) 84px 110px 44px; }
   .key-t { max-width: none; }
   .w-id, .w-num { width: 100% !important; }
-  .grade-t .pts { width: 72px !important; }
+  .grade-t .pts { width: 56px !important; }
 }
 /* Hochformat und Handy: nur der aktuelle Schritt zeigt sein Wort, die anderen ihr Zeichen; die Verbindung zeigt nur ihren Punkt, solange alles läuft */
 @media (max-width: 900px) {
@@ -871,11 +944,6 @@ body:not([data-all])[data-tab]:not([data-tab="setup"]) .top .wm { max-width: 120
 .rand-w:disabled { opacity: .3; cursor: default; }
 /* Durchgang Inhalt: keine Sprachstatistik unter den Seiten */
 body[data-pass="inhalt"] #statsLine, body[data-pass="inhalt"] #densLine { display: none; }
-/* Notenvorschlag deutlich, im dezenten Rot des Prüf-Rahmens */
-.grade-total .gn:not(.open) { display: block; box-sizing: border-box; margin-top: 10px; padding: 12px 16px; border-radius: 14px;
-  background: color-mix(in srgb, #DA7B93 14%, transparent); box-shadow: inset 0 0 0 1.5px #DA7B93; color: #fff; font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
-.grade-total .gn.sug:not(.open) { color: #fff; font-weight: 700; }
-@media (prefers-contrast: more) { .grade-total .gn:not(.open) { background: #2E151B; } }
 /* Extrablatt: Begründungen vor dem Export bearbeiten */
 .begr-ed { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 10px; margin: 4px 0 12px 30px; }
 .begr-ed .be-row { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 6px; }
@@ -944,6 +1012,18 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
 .lref.schwach b { color: var(--pink); }
 .zref { background: none; border: 0; padding: 2px 0; color: inherit; font: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .hk-sum { margin-top: 14px; font-weight: 600; }
+#inhaltHints .dock .hk-sum span { white-space: nowrap; }
+#inhaltHints .dock .hk-sum { margin: 0; padding: 10px 14px; border-radius: 14px; background: #2B3A3C; background: color-mix(in srgb, var(--accent) 30%, var(--card)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); font-variant-numeric: tabular-nums; }
+.hkc { padding: 4px 0 2px; }
+.hkc .hk-h { align-items: center; gap: 6px; }
+.hkc .ktog .ktx { font-size: 14px; color: var(--muted); }
+.hkc.ok .ktog .ktx { color: rgba(255, 255, 255, .62); }
+.hk-det { padding: 0 0 4px 20px; }
+.hk-det > .hk-b:first-child, .hk-det > .hk-ki:first-child { margin-top: 0; }
+.hk-f { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; padding-left: 20px; }
+.hk-f .hk-ok { margin-top: 0; }
+.hk-det .str-inh { margin-top: 8px; }
+.hk-tg { padding: 14px 0 6px; border-top: 1px solid var(--line); }
 .hk.ok .hk-h .kid { color: #8FD9B6; }
 .hk-step { flex: none; display: inline-flex; align-items: center; gap: 4px; }
 .hk-step .icon-btn.sm { width: 36px; height: 36px; min-width: 36px; font-size: 18px; }
@@ -3960,7 +4040,7 @@ ${list}`;
   }
   // Inhaltskriterien: feinerer Befund für die Strenge-Regler zum Inhalt
   function inhZusatz(ewh) {
-    const inh = (ewh.kriterien || []).filter((k) => k.bereich !== 'Darstellung' && !k.zusatz);
+    const inh = (ewh.kriterien || []).filter((k) => k.bereich !== 'Darstellung');
     if (!inh.length) return '';
     return `\nINHALTSKRITERIEN – ZUSÄTZLICH: Gib bei jedem Inhaltskriterium (${inh.map((k) => k.id).join(', ')}) neben "punkte" auch "grad" an: Erfüllungsgrad 0–100 nach demselben Maßstab, feiner als die Punkte (z. B. bei 4 von 6 Punkten 62 oder 72; 100 nur bei vollständiger, präziser Erfüllung; 0 nur ohne verwertbare Bearbeitung). Bei "punkte": null kein "grad".`;
   }
@@ -6112,7 +6192,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.4';
+  KT.VERSION = '10.5';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -7108,7 +7188,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     openModal('Einstellungen', h('div', { class: 'set' }, help, ki, word, reset), [{ label: 'Fertig', cls: 'primary' }], { wide: true });
   }
   $('#aiStatus').addEventListener('click', () => openSettings());
-  KT._t = { paperRect, setPass: (v) => setPass(v), showPage: (i, d) => showPage(i, d), goPage: (d) => goPage(d), suggestRoundUp: (h2) => suggestRoundUp(h2), nextGrade: () => nextGrade(), renderGrading: () => renderGrading(), renderFeedback: () => renderFeedback(), renderHints: () => renderHints(), updExport: () => updExport(), refresh: () => refresh(), wordMapTasks: () => wordMapTasks(), hlSegs: (o) => hlSegs(o), composeOpt: (pi, w) => composeOpt(pi, w), stepTo: (x) => stepTo(x), openKrit: (k) => openKrit(k) };
+  KT._t = { paperRect, setPass: (v) => setPass(v), showPage: (i, d) => showPage(i, d), goPage: (d) => goPage(d), suggestRoundUp: (h2) => suggestRoundUp(h2), nextGrade: () => nextGrade(), renderGrading: () => renderGrading(), renderFeedback: () => renderFeedback(), renderHints: () => renderHints(), updExport: () => updExport(), refresh: () => refresh(), wordMapTasks: () => wordMapTasks(), hlSegs: (o) => hlSegs(o), composeOpt: (pi, w) => composeOpt(pi, w), stepTo: (x) => stepTo(x), openKrit: (k) => openKrit(k), renderStrenge: () => renderStrenge() };
 
   /* ---------- Schritt 1: Fach, Stufe ---------- */
   function seg(el, value, onPick) {
@@ -8693,7 +8773,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       else if (!k.zusatz) S.notAssessed[k.id] = true; // „nicht beurteilbar“: Lehrkraft trägt selbst ein
       S.reasons[k.id] = String(p.begruendung || '');
       if (k.bereich === 'Darstellung' && isFinite(v)) S.darBasis[k.id] = darBase(v, p);
-      else if (!k.zusatz && isFinite(v)) S.inhBasis[k.id] = darBase(v, p);
+      else if (k.bereich !== 'Darstellung' && isFinite(v)) S.inhBasis[k.id] = darBase(v, p);
       const st = normStellen(p.stellen);
       if (st.length) S.stellen[k.id] = st;
     }
@@ -8791,7 +8871,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const p = list.find((x) => KT.AI.kid(x.id) === KT.AI.kid(k.id)) || {};
       let v = KT.num(p.punkte);
       if (isFinite(v)) { v = Math.ceil(Math.max(0, v) - 1e-9); if (isFinite(k.max)) v = Math.min(k.max, v); } else v = NaN;
-      return { id: k.id, text: k.text, max: KT.num(k.max), zusatz: !!k.zusatz, pts: v, ptsKi: v, basis: !k.zusatz && isFinite(v) ? darBase(v, p) : null,
+      return { id: k.id, text: k.text, max: KT.num(k.max), zusatz: !!k.zusatz, pts: v, ptsKi: v, basis: isFinite(v) ? darBase(v, p) : null,
         begr: String(p.begruendung || '').trim(), stellen: normStellen(p.stellen) };
     });
     const fz = r && r.fazit;
@@ -8861,41 +8941,68 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (!H.items.length) box.append(h('p', { class: 'mhint' }, 'Der Erwartungshorizont enthält keine Inhaltskriterien – deshalb keine Hinweise je Kriterium.'));
     // Fortschritt: abgehakte Kriterien
     const nOk = H.items.filter((it) => it.ok).length;
-    if (H.items.length) box.append(h('p', { class: 'hk-prog' + (nOk === H.items.length ? ' done' : '') }, `${nOk} von ${H.items.length} Kriterien geprüft`));
-    for (const it of H.items) {
+    // kompakt: je Kriterium Kopfzeile mit Punkten und „geprüft“; Begründung, Fundstellen und Strenge zum Aufklappen
+    const rows = [];
+    const allBtn = h('button', { class: 'linkbtn', type: 'button', id: 'hAll' });
+    const paintAll = () => { const on = rows.length > 0 && rows.every((r) => kOpen.has(r.id)); allBtn.textContent = on ? 'Alle zuklappen' : 'Alle aufklappen'; allBtn.setAttribute('aria-expanded', String(on)); };
+    allBtn.addEventListener('click', () => { const on = !rows.every((r) => kOpen.has(r.id)); rows.forEach((r) => r.set(on)); paintAll(); });
+    if (H.items.length) box.append(h('div', { class: 'grade-tools' }, h('p', { class: 'hk-prog' + (nOk === H.items.length ? ' done' : '') }, `${nOk} von ${H.items.length} Kriterien geprüft`), allBtn));
+    const card = (it) => {
       if (it.ptsKi === undefined) it.ptsKi = it.pts;
-      const mxT = it.zusatz ? '(' + KT.fmtNum(it.max) + ')' : KT.fmtNum(it.max);
+      const id = String(it.id), mxT = it.zusatz ? '(' + KT.fmtNum(it.max) + ')' : KT.fmtNum(it.max);
       // Punkte hier anpassen: der Vorschlag bleibt sichtbar, die Summe rechnet mit
       const setPts = (d) => {
         const cur = isFinite(it.pts) ? it.pts : (isFinite(it.ptsKi) ? it.ptsKi : 0);
         it.pts = Math.max(0, Math.min(isFinite(it.max) ? it.max : Infinity, cur + d));
         dirty(); renderHints();
-        const b = $(`#inhaltHints .hk[data-k="${CSS.escape(String(it.id))}"] .hk-p`); if (b) b.focus();
+        const b = $(`#inhaltHints .hk[data-k="${CSS.escape(id)}"] .hk-p`); if (b) b.focus();
       };
       const changed = isFinite(it.ptsKi) && it.pts !== it.ptsKi;
-      const card = h('div', { class: 'hk' + (it.ok ? ' ok' : ''), 'data-k': String(it.id) },
-        h('div', { class: 'hk-h' }, h('span', { class: 'kid' }, it.id), h('span', { class: 'hk-t' }, it.text),
+      const kk = kritById(it.id), did = domId('hd-', it.id);
+      const ptsEl = h('span', { class: 'hk-p', tabindex: '-1', 'aria-live': 'polite' }, `${isFinite(it.pts) ? KT.fmtNum(it.pts) : '–'} / ${mxT}`);
+      const meta = h('span', { class: 'kmeta' });
+      const paintMeta = () => { meta.innerHTML = ''; meta.append(...[changed ? h('span', { class: 'mc' }, `KI: ${KT.fmtNum(it.ptsKi)}`) : null, kk ? strChip(kk, true) : null].filter(Boolean)); };
+      const tog = h('button', { class: 'ktog', type: 'button', 'aria-controls': did }, h('span', { class: 'kchev', 'aria-hidden': 'true' }), h('span', { class: 'kid' }, it.id), h('span', { class: 'ktx' }, it.text));
+      const det = h('div', { class: 'hk-det', id: did },
+        changed ? h('p', { class: 'hk-ki' }, `Vorschlag der KI: ${KT.fmtNum(it.ptsKi)} · `, h('button', { class: 'linkbtn', type: 'button', onclick: () => { it.pts = it.ptsKi; dirty(); renderHints(); } }, 'zurücksetzen')) : null,
+        h('p', { class: 'hk-b' }, ...(it.begr ? withRefs(it.begr) : ['Keine Begründung vorhanden.'])),
+        it.stellen.length ? h('div', { class: 'hk-s' }, ...it.stellen.map((x) => h('button', { class: 'lref ' + x.art, type: 'button', onclick: () => jumpFromHint(x.z, it.id), 'aria-label': `${x.art === 'stark' ? 'Gelungen' : 'Schwach'}: ${zLabel(x.z)} – ${x.hinweis}` },
+          h('b', null, `${x.art === 'stark' ? '+' : '−'} ${zLabel(x.z)}`), x.hinweis))) : null);
+      const sr = kk ? inhStrRow(kk, (fin) => { if (fin) renderHints(); else { ptsEl.textContent = `${isFinite(it.pts) ? KT.fmtNum(it.pts) : '–'} / ${mxT}`; paintMeta(); } }) : null;
+      if (sr) det.append(sr);
+      const c = h('div', { class: 'hk hkc' + (it.ok ? ' ok' : ''), 'data-k': id },
+        h('div', { class: 'hk-h' }, tog,
           h('span', { class: 'hk-step' },
             h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `${it.id}: einen Punkt weniger`, disabled: !(isFinite(it.pts) ? it.pts > 0 : true), onclick: () => setPts(-1) }, '−'),
-            h('span', { class: 'hk-p', tabindex: '-1', 'aria-live': 'polite' }, `${isFinite(it.pts) ? KT.fmtNum(it.pts) : '–'} / ${mxT}`),
+            ptsEl,
             h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `${it.id}: einen Punkt mehr`, disabled: isFinite(it.pts) && isFinite(it.max) && it.pts >= it.max, onclick: () => setPts(1) }, '+'))),
-        changed ? h('p', { class: 'hk-ki' }, `Vorschlag der KI: ${KT.fmtNum(it.ptsKi)} · `, h('button', { class: 'linkbtn', type: 'button', onclick: () => { it.pts = it.ptsKi; dirty(); renderHints(); } }, 'zurücksetzen')) : null,
-        it.begr ? h('p', { class: 'hk-b' }, ...withRefs(it.begr)) : null,
-        it.stellen.length ? h('div', { class: 'hk-s' }, ...it.stellen.map((x) => h('button', { class: 'lref ' + x.art, type: 'button', onclick: () => jumpFromHint(x.z, it.id), 'aria-label': `${x.art === 'stark' ? 'Gelungen' : 'Schwach'}: ${zLabel(x.z)} – ${x.hinweis}` },
-          h('b', null, `${x.art === 'stark' ? '+' : '−'} ${zLabel(x.z)}`), x.hinweis))) : null,
-        h('label', { class: 'check hk-ok' }, h('input', { type: 'checkbox', checked: !!it.ok, onchange: (e) => { it.ok = e.target.checked; dirty(); renderHints(); } }), 'geprüft'));
-      const kk = kritById(it.id);
-      const sr = kk && !it.zusatz ? inhStrRow(kk, (fin) => { if (fin) renderHints(); else { const pe = $('.hk-p', card); if (pe) pe.textContent = `${isFinite(it.pts) ? KT.fmtNum(it.pts) : '–'} / ${mxT}`; } }) : null;
-      if (sr) card.insertBefore(sr, $('.hk-ok', card));
-      box.append(card);
+        det,
+        h('div', { class: 'hk-f' }, h('label', { class: 'check hk-ok' }, h('input', { type: 'checkbox', checked: !!it.ok, onchange: (e) => { it.ok = e.target.checked; dirty(); renderHints(); } }), 'geprüft'), meta));
+      const set = (on) => { if (on) kOpen.add(id); else kOpen.delete(id); c.classList.toggle('open', on); det.hidden = !on; tog.setAttribute('aria-expanded', String(on)); };
+      tog.addEventListener('click', () => { set(!kOpen.has(id)); paintAll(); });
+      rows.push({ id, set });
+      set(kOpen.has(id));
+      paintMeta();
+      return c;
+    };
+    const runs = taskRuns(H.items);
+    for (const run of runs || [{ key: null, items: H.items }]) {
+      if (run.key !== null) {
+        const pts = run.items.reduce((a, it) => a + (isFinite(it.pts) ? it.pts : 0), 0), mx = run.items.filter((it) => !it.zusatz).reduce((a, it) => a + (isFinite(it.max) ? it.max : 0), 0);
+        const tt = taskText(run.key);
+        box.append(h('div', { class: 'tg-h hk-tg' }, h('span', { class: 'tg-n' }, `Aufgabe ${run.key}`), tt ? h('span', { class: 'tg-t' }, tt) : null, h('span', { class: 'tg-s' }, `${KT.fmtNum(Math.min(pts, mx || pts))} / ${KT.fmtNum(mx)}`)));
+      }
+      for (const it of run.items) box.append(card(it));
     }
+    paintAll();
     const base = H.items.filter((it) => !it.zusatz);
     if (base.length) {
       const pts = (arr) => arr.reduce((a, it) => a + (isFinite(it.pts) ? it.pts : 0), 0), mx = base.reduce((a, it) => a + (isFinite(it.max) ? it.max : 0), 0);
       const darK = ((S.ewh && S.ewh.kriterien) || []).filter((k) => k.bereich === 'Darstellung' && !k.zusatz);
       const dP = darK.reduce((a, k) => a + (isFinite(KT.num(S.points[k.id])) ? KT.num(S.points[k.id]) : 0), 0), dM = darK.reduce((a, k) => a + (isFinite(KT.num(k.max)) ? KT.num(k.max) : 0), 0);
       const add = H.items.filter((it) => it.zusatz && isFinite(it.pts)).reduce((a, it) => a + it.pts, 0);
-      box.append(h('p', { class: 'hk-sum' }, `Summe Inhalt: ${KT.fmtNum(pts(base) + add)} / ${KT.fmtNum(mx)}` + (darK.length ? ` · mit Darstellung: ${KT.fmtNum(pts(base) + add + dP)} / ${KT.fmtNum(mx + dM)}` : '')));
+      box.append(h('div', { class: 'dock' }, h('p', { class: 'hk-sum', id: 'hkSum' }, h('span', null, `Summe Inhalt: ${KT.fmtNum(pts(base) + add)} / ${KT.fmtNum(mx)}`),
+        darK.length ? h('span', null, ` · mit Darstellung: ${KT.fmtNum(pts(base) + add + dP)} / ${KT.fmtNum(mx + dM)}`) : null)));
     }
     // Abschließendes Feedback: am Ende, nach den Kriterien; hier änderbar, beim Export auf Wunsch in der Word-Datei
     if (H.fazit !== undefined && (H.fazit || H.fazitKi)) {
@@ -9213,6 +9320,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     return out;
   }
   let kFocus = null; // { kid, i }: Kriterium, dessen Stellen in der Abschrift markiert bleiben
+  const kOpen = new Set(); // aufgeklappte Kriterien in „Bewertung“ und bei den Vorschlägen (bleibt beim Neuzeichnen)
   const LUPE = () => { const ns = 'http://www.w3.org/2000/svg', sv = document.createElementNS(ns, 'svg');
     sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('aria-hidden', 'true'); sv.setAttribute('fill', 'none'); sv.setAttribute('stroke', 'currentColor'); sv.setAttribute('stroke-width', '2.4'); sv.setAttribute('stroke-linecap', 'round');
     const c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', '10.5'); c.setAttribute('cy', '10.5'); c.setAttribute('r', '6.5');
@@ -10459,6 +10567,29 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       h('span', null, isS ? 'Ich habe die sprachliche Korrektur und jeden Punktvorschlag zur Darstellungsleistung geprüft.' : 'Ich habe jeden Vorschlag geprüft. Bewertung und Note verantworte ich.')));
     return confirm;
   }
+  /* Bewertung: je Kriterium eine kompakte Zeile (Kriterium, max., Punkte). Begründung, Bestätigen und Strenge-Regler
+     klappen darunter auf (Zustand bleibt beim Neuzeichnen). Bei Teilaufgaben (1.x, 2.x …) Zwischensummen;
+     Summe und Note bleiben beim Scrollen unten im Blick. */
+  const taskKey = (id) => { const m = /^\s*(\d+)\s*[.\-_)a-z]/i.exec(String(id)); return m ? m[1] : null; };
+  // Teilaufgaben nur, wenn jedes Kriterium eine hat, sie zusammenhängend stehen und es mindestens zwei gibt, davon eine mit mehreren Kriterien
+  function taskRuns(items) {
+    const keys = items.map((k) => taskKey(k.id));
+    if (!keys.length || keys.some((x) => x === null)) return null;
+    const runs = [];
+    keys.forEach((x, i) => { if (!runs.length || runs[runs.length - 1].key !== x) runs.push({ key: x, items: [] }); runs[runs.length - 1].items.push(items[i]); });
+    if (runs.length < 2 || new Set(runs.map((r) => r.key)).size !== runs.length || runs.every((r) => r.items.length === 1)) return null;
+    return runs;
+  }
+  const taskText = (key) => { const a = ((S.ewh && S.ewh.aufgaben) || []).find((x) => String(x.nr).trim() === key); return a ? String(a.text || '').trim() : ''; };
+  const domId = (pre, id) => pre + String(id).replace(/[^A-Za-z0-9_-]/g, '_');
+  // kleine Hinweise in der Zeile: was ohne Aufklappen wichtig ist
+  function strChip(k, inh) {
+    const st = (S.strenge && S.strenge.k && S.strenge.k[k.id]) || { v: 50, sub: {} };
+    const moved = st.v !== 50 || (!inh && Object.values(st.sub || {}).some((x) => x !== 50));
+    if (!moved) return null;
+    const r = inh ? calcInh(k, (hintItem(k.id) || {}).basis || (S.inhBasis || {})[k.id]) : calcDar(k);
+    return h('span', { class: 'mc str', style: `color:${strCol(st.v)}` }, strLbl(st.v) + (r && r.P !== r.p0 ? ` · ${KT.fmtNum(r.p0)} → ${KT.fmtNum(r.P)}` : ''));
+  }
   function renderGrading() {
     const box = $('#grading');
     box.innerHTML = '';
@@ -10467,80 +10598,126 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const frei = isS && (S.darstFrei || []).length ? h('div', { class: 'frei' }, h('p', { class: 'mhint' }, 'Ohne Darstellungskriterien im Erwartungshorizont: Einschätzung nach üblichen Aspekten.'),
       ...S.darstFrei.map((it) => h('div', { class: 'hk' }, h('div', { class: 'hk-h' }, h('span', { class: 'hk-t' }, it.name), it.stufe ? h('span', { class: 'hk-p' }, it.stufe) : null), it.begr ? h('p', { class: 'hk-b' }, ...withRefs(it.begr)) : null))) : null;
     if (!kr.length) { box.append(frei || h('p', { class: 'warn-line' }, 'Ohne Kriterien aus dem Erwartungshorizont gibt es keine Punktvorschläge.')); if (isS) box.append(confirmBox(true)); return; }
-    const tbl = h('table', { class: 'grade-t' }, h('thead', null, h('tr', null, h('th', null, 'Kriterium'), h('th', null, 'max.'), h('th', null, 'Punkte'))));
+    const tbl = h('table', { class: 'grade-t' }, h('thead', null, h('tr', null, h('th', null, 'Kriterium'), h('th', { class: 'pc' }, 'Punkte'))));
     const tb = h('tbody');
-    const totalEl = h('div', { class: 'grade-total' });
+    const totalEl = h('div', { class: 'grade-total', id: 'gradeTotal' }), dock = h('div', { class: 'dock' }, totalEl);
+    const subs = []; // Zwischensummen je Teilaufgabe
+    const rows = []; // { id, set(open) }
     const updTotal = () => {
       const G = gradingModel();
       totalEl.innerHTML = '';
       if (isS) {
         const g = G.groups.find((x) => x.key === 'Darstellung');
-        if (g && g.items.length) totalEl.append(h('span', { class: 'gt' }, `Darstellungsleistung: ${KT.fmtNum(g.pts)} / ${KT.fmtNum(g.max)}`));
-      } else totalEl.append(
-        ...G.groups.filter((g) => g.items.length).map((g) => h('span', null, `${g.key}: ${KT.fmtNum(g.pts)} / ${KT.fmtNum(g.max)}`)),
-        h('span', { class: 'gt' }, `Gesamt: ${KT.fmtNum(G.pts)} / ${KT.fmtNum(G.max)} (${KT.fmtNum(G.pct)} %)`),
-        h('span', { class: 'gn' + (G.offen ? ' open' : '') + (S.checked ? '' : ' sug') }, G.offen ? `Note: erst wenn alle Punkte eingetragen sind (${G.offen} offen)` : G.note ? `${S.checked ? 'Note' : 'Notenvorschlag'}: ${G.note}` : 'Note: – (kein Notenschlüssel)'));
-      const nx = isS ? null : nextGrade();
-      if (nx) totalEl.append(h('span', { class: 'gnx', id: 'nextGrade' }, `bis ${nx.note}: ${KT.fmtNum(nx.fehlt)} ${nx.fehlt === 1 ? 'Punkt' : 'Punkte'}`));
+        if (g && g.items.length) totalEl.append(h('span', { class: 'gn gd' }, 'Darstellungsleistung'), h('span', { class: 'gt' }, `${KT.fmtNum(g.pts)} / ${KT.fmtNum(g.max)}`));
+      } else {
+        const nx = nextGrade();
+        totalEl.append(
+          h('span', { class: 'gn' + (G.offen ? ' open' : '') + (S.checked ? '' : ' sug') }, G.offen ? `Note: erst wenn alle Punkte eingetragen sind (${G.offen} offen)` : G.note ? `${S.checked ? 'Note' : 'Notenvorschlag'}: ${G.note}` : 'Note: – (kein Notenschlüssel)'),
+          h('span', { class: 'gt' }, `${KT.fmtNum(G.pts)} / ${KT.fmtNum(G.max)} · ${KT.fmtNum(Math.round(G.pct))} %`),
+          h('span', { class: 'gsub' }, G.groups.filter((g) => g.items.length).map((g) => `${g.key} ${KT.fmtNum(g.pts)} / ${KT.fmtNum(g.max)}`).join(' · '),
+            nx ? h('span', { class: 'gnx', id: 'nextGrade' }, ` · bis ${nx.note}: ${KT.fmtNum(nx.fehlt)} ${nx.fehlt === 1 ? 'Punkt' : 'Punkte'}`) : null));
+      }
+      dock.hidden = !totalEl.childNodes.length;
+      for (const sb of subs) {
+        const pts = sum(sb.items.map((k) => KT.num(S.points[k.id]))), mx = sum(sb.items.filter((k) => !k.zusatz).map((k) => KT.num(k.max)));
+        sb.el.textContent = `${KT.fmtNum(Math.min(pts, mx || pts))} / ${KT.fmtNum(mx)}`;
+      }
       $$('tr[data-kid]', tb).forEach((tr) => {
         const id = tr.dataset.kid, v = KT.num(S.points[id]);
         tr.classList.toggle('offen', !!S.notAssessed[id] && !isFinite(v));
         tr.classList.toggle('sug', !(isS ? S.chkS : S.checked) && isFinite(v) && v === KT.num(S.suggested[id]));
       });
     };
+    const allBtn = h('button', { class: 'linkbtn', type: 'button', id: 'kAll' });
+    const paintAll = () => { const on = rows.length > 0 && rows.every((r) => kOpen.has(r.id)); allBtn.textContent = on ? 'Alle zuklappen' : 'Alle aufklappen'; allBtn.setAttribute('aria-expanded', String(on)); };
+    allBtn.addEventListener('click', () => { const on = !rows.every((r) => kOpen.has(r.id)); rows.forEach((r) => r.set(on)); paintAll(); });
+    const row = (k, inh) => {
+      const id = String(k.id), na = !!S.notAssessed[k.id];
+      const kc = inh ? kritCol(k.id) : null, ok = inh && !!(S.kritOk || {})[k.id];
+      const style = kc ? `--kc:${kc.ink};--kf:${kc.fill}` : null;
+      const inp = h('input', { type: 'text', inputmode: COARSE() ? 'none' : 'numeric', pattern: '[0-9]*', autocomplete: 'off', min: '0', max: isFinite(k.max) ? String(k.max) : null, class: 'w-num pts', onfocus: (e) => numPad(e.currentTarget), value: isFinite(KT.num(S.points[k.id])) ? S.points[k.id] : '', placeholder: na ? '?' : null, 'aria-label': `Punkte ${k.id}`, oninput: (e) => { S.points[k.id] = KT.num(e.target.value); if (inh) { S.kritOk = S.kritOk || {}; S.kritOk[k.id] = true; } updTotal(); paintMeta(); dirty(); } });
+      const meta = h('span', { class: 'kmeta' });
+      const paintMeta = () => {
+        meta.innerHTML = '';
+        const ok2 = inh && !!(S.kritOk || {})[k.id];
+        meta.append(...[
+          na && !isFinite(KT.num(S.points[k.id])) ? h('span', { class: 'mc na' }, 'nicht beurteilbar') : null,
+          ok2 ? h('span', { class: 'mc ok' }, '✓ bestätigt') : null,
+          inh && (S.deepChk || {})[k.id] ? h('span', { class: 'mc' }, 'vertieft geprüft') : null,
+          S.roundUp && S.roundUp.aktiv && S.roundUp.id === k.id ? h('span', { class: 'mc up' }, 'aufgerundet') : null,
+          !k.zusatz || inh ? strChip(k, inh) : null].filter(Boolean));
+      };
+      const did = domId('kd-', k.id);
+      const tog = h('button', { class: 'ktog', type: 'button', 'aria-controls': did },
+        h('span', { class: 'kchev', 'aria-hidden': 'true' }), h('span', { class: 'kid' + (inh ? ' kid-c' : '') }, k.id), h('span', { class: 'ktx' }, k.text), meta);
+      const tr = h('tr', { 'data-kid': k.id, class: 'kr' + (ok ? ' kok' : ''), style },
+        h('td', null, h('div', { class: 'kcell' }, tog, inh ? lupeBtn(k.id) : null)),
+        h('td', { class: 'pc' }, inp, h('span', { class: 'pmax', title: k.zusatz ? 'Zusatzpunkte' : 'Höchstpunktzahl' }, k.zusatz ? `/ (${KT.fmtNum(KT.num(k.max))})` : `/ ${KT.fmtNum(KT.num(k.max))}`)));
+      const kd = h('div', { class: 'kd' },
+        na ? h('div', { class: 'reason na' }, 'Nicht beurteilbar (nicht in den Fotos) – bitte selbst eintragen.') : null,
+        S.roundUp && S.roundUp.aktiv && S.roundUp.id === k.id ? h('div', { class: 'reason up' }, `aufgerundet: ${KT.fmtNum(S.roundUp.auf)} statt ${KT.fmtNum(S.roundUp.von)}`) : null,
+        inh && (S.deepChk || {})[k.id] ? h('div', { class: 'reason' }, h('span', { class: 'deep-tag' }, 'vertieft geprüft'), S.deepChk[k.id].wahl === 'neu' ? ' · neue Bewertung übernommen' : S.deepChk[k.id].wahl === 'alt' ? ' · bisherige behalten' : ' · noch nicht entschieden') : null,
+        h('div', { class: 'reason' }, S.reasons[k.id] || 'Keine Begründung vorhanden.'),
+        inh ? h('div', { class: 'kd-act' }, h('button', { class: 'kbeg', type: 'button', onclick: () => openKrit(k.id) }, ok ? '✓ bestätigt · Begründung' : 'Begründung und Punktevorschlag')) : null);
+      if (!isS && inh) {
+        const sr = inhStrRow(k, (fin) => { const v = KT.num(S.points[k.id]); inp.value = isFinite(v) ? KT.fmtNum(v) : ''; updTotal(); paintMeta(); if (fin) refresh(); });
+        if (sr) kd.append(sr);
+      }
+      if (isS && !inh && !k.zusatz && (S.darBasis || {})[k.id]) {
+        const bef = h('div', { class: 'str-bef' }), chg = h('div', { class: 'str-bef' });
+        const paintBef = () => {
+          const r = calcDar(k);
+          if (!r) return;
+          let t;
+          if (r.info) {
+            const { E, tot, w } = r.info, grp = STR_GRP[S.fach] || STR_GRP.Deutsch;
+            const d = E.words ? (tot / E.words) * 100 : 0, dw = E.words ? (w / E.words) * 100 : 0;
+            t = `Befund: ${KT.fmtNum(Math.round(d * 10) / 10)} Fehler je 100 Wörter (${grp.map(([g]) => `${S.fach === 'Englisch' && g === 'O' ? 'R/Z' : g} ${E.n[g]}`).join(' · ')}; „s. o.“ nicht gezählt)` + (Math.abs(dw - d) > 0.05 ? ` · gewichtet ${KT.fmtNum(Math.round(dw * 10) / 10)}` : '');
+          } else t = '';
+          const extra = r.useNiv ? `Sprachniveau (KI): ${lvName(r.niv)}` : (S.darBasis[k.id].grad != null ? `KI-Einschätzung: ${Math.round(S.darBasis[k.id].grad)} % erfüllt` : '');
+          bef.textContent = [t, extra].filter(Boolean).join(' · ');
+          chg.innerHTML = '';
+          if (r.P !== r.p0) chg.append(h('span', { class: 'str-chg' }, `${KT.fmtNum(r.p0)} → ${KT.fmtNum(r.P)}`), ' durch die Strenge-Einstellung (Vorschlag der KI bei „mittel“: ' + KT.fmtNum(r.p0) + ')');
+        };
+        const ctl = strControls(k, (fin) => {
+          const r = calcDar(k);
+          if (r) { S.points[k.id] = r.P; S.suggested[k.id] = r.P; inp.value = KT.fmtNum(r.P); if (S.roundUp && S.roundUp.id === k.id) S.roundUp = null; }
+          S.darStr = JSON.stringify(S.strenge);
+          paintBef(); updTotal(); paintMeta();
+          if (fin) { saveSetup(); dirty(); renderStrenge(); }
+        }, true);
+        paintBef();
+        kd.append(h('div', { class: 'str-inh' }, ctl, bef, chg));
+      }
+      const det = h('tr', { class: 'kdet', id: did, style }, h('td', { colspan: '2' }, kd));
+      const set = (on) => {
+        if (on) kOpen.add(id); else kOpen.delete(id);
+        tr.classList.toggle('open', on); det.hidden = !on; tog.setAttribute('aria-expanded', String(on));
+      };
+      tog.addEventListener('click', () => { set(!kOpen.has(id)); paintAll(); });
+      rows.push({ id, set });
+      set(kOpen.has(id));
+      paintMeta();
+      tb.append(tr, det);
+    };
     for (const grp of isS ? ['Darstellung'] : ['Inhalt']) {
       const items = kr.filter((k) => (k.bereich === 'Darstellung') === (grp === 'Darstellung'));
-      if (!items.length) { if (isS) tb.append(h('tr', { class: 'grp' }, h('td', { colspan: '3' }, 'Darstellungsleistung', h('div', { class: 'reason' }, 'Der Erwartungshorizont enthält keine eigenen Kriterien zur Darstellungsleistung.')))); continue; }
-      tb.append(h('tr', { class: 'grp' }, h('td', { colspan: '3' }, grp === 'Inhalt' ? 'Inhalt (Verstehensleistung)' : 'Darstellungsleistung',
+      if (!items.length) { if (isS) tb.append(h('tr', { class: 'grp' }, h('td', { colspan: '2' }, 'Darstellungsleistung', h('div', { class: 'reason' }, 'Der Erwartungshorizont enthält keine eigenen Kriterien zur Darstellungsleistung.')))); continue; }
+      tb.append(h('tr', { class: 'grp' }, h('td', { colspan: '2' }, grp === 'Inhalt' ? 'Inhalt (Verstehensleistung)' : 'Darstellungsleistung',
         grp === 'Inhalt' ? h('div', { class: 'reason warn' }, 'Die KI bewertet je nach Modell mal zu milde, mal sehr streng – darum die Punktevergabe genau prüfen.') : null)));
-      for (const k of items) {
-        const na = !!S.notAssessed[k.id];
-        const inh = grp === 'Inhalt', kc = inh ? kritCol(k.id) : null, ok = inh && !!(S.kritOk || {})[k.id];
-        const inp = h('input', { type: 'text', inputmode: COARSE() ? 'none' : 'numeric', pattern: '[0-9]*', autocomplete: 'off', min: '0', max: isFinite(k.max) ? String(k.max) : null, class: 'w-num pts', onfocus: (e) => numPad(e.currentTarget), value: isFinite(KT.num(S.points[k.id])) ? S.points[k.id] : '', placeholder: na ? '?' : null, 'aria-label': `Punkte ${k.id}`, oninput: (e) => { S.points[k.id] = KT.num(e.target.value); if (inh) { S.kritOk = S.kritOk || {}; S.kritOk[k.id] = true; } updTotal(); dirty(); } });
-        tb.append(h('tr', { 'data-kid': k.id, class: ok ? 'kok' : null, style: kc ? `--kc:${kc.ink};--kf:${kc.fill}` : null },
-          h('td', null, h('span', { class: 'kid' + (inh ? ' kid-c' : '') }, k.id), ' ', k.text,
-            na ? h('div', { class: 'reason na' }, 'Nicht beurteilbar (nicht in den Fotos) – bitte selbst eintragen.') : S.reasons[k.id] ? h('div', { class: 'reason' }, S.reasons[k.id]) : null,
-            S.roundUp && S.roundUp.aktiv && S.roundUp.id === k.id ? h('div', { class: 'reason up' }, `aufgerundet: ${KT.fmtNum(S.roundUp.auf)} statt ${KT.fmtNum(S.roundUp.von)}`) : null,
-            inh && (S.deepChk || {})[k.id] ? h('div', { class: 'reason' }, h('span', { class: 'deep-tag' }, 'vertieft geprüft'), S.deepChk[k.id].wahl === 'neu' ? ' · neue Bewertung übernommen' : S.deepChk[k.id].wahl === 'alt' ? ' · bisherige behalten' : ' · noch nicht entschieden') : null,
-            inh ? h('button', { class: 'kbeg', type: 'button', onclick: () => openKrit(k.id) }, ok ? '✓ bestätigt · Begründung' : 'Begründung und Punktevorschlag') : null,
-            inh ? lupeBtn(k.id) : null),
-          h('td', { class: 'num' }, k.zusatz ? `(${KT.fmtNum(KT.num(k.max))})` : KT.fmtNum(KT.num(k.max))),
-          h('td', null, inp)));
-        if (!isS && inh && !k.zusatz) {
-          const row = inhStrRow(k, (fin) => { const v = KT.num(S.points[k.id]); inp.value = isFinite(v) ? KT.fmtNum(v) : ''; updTotal(); if (fin) refresh(); });
-          if (row) tb.append(h('tr', { class: 'str-tr' }, h('td', { colspan: '3' }, row)));
+      const runs = grp === 'Inhalt' ? taskRuns(items) : null;
+      for (const run of runs || [{ key: null, items }]) {
+        if (run.key !== null) {
+          const st = h('span', { class: 'tg-s' }), tt = taskText(run.key);
+          subs.push({ el: st, items: run.items });
+          tb.append(h('tr', { class: 'tg' }, h('td', { colspan: '2' }, h('div', { class: 'tg-h' }, h('span', { class: 'tg-n' }, `Aufgabe ${run.key}`), tt ? h('span', { class: 'tg-t' }, tt) : null, st))));
         }
-        if (isS && !inh && !k.zusatz && (S.darBasis || {})[k.id]) {
-          const bef = h('div', { class: 'str-bef' }), chg = h('div', { class: 'str-bef' });
-          const paintBef = () => {
-            const r = calcDar(k);
-            if (!r) return;
-            let t;
-            if (r.info) {
-              const { E, tot, w } = r.info, grp = STR_GRP[S.fach] || STR_GRP.Deutsch;
-              const d = E.words ? (tot / E.words) * 100 : 0, dw = E.words ? (w / E.words) * 100 : 0;
-              t = `Befund: ${KT.fmtNum(Math.round(d * 10) / 10)} Fehler je 100 Wörter (${grp.map(([g]) => `${S.fach === 'Englisch' && g === 'O' ? 'R/Z' : g} ${E.n[g]}`).join(' · ')}; „s. o.“ nicht gezählt)` + (Math.abs(dw - d) > 0.05 ? ` · gewichtet ${KT.fmtNum(Math.round(dw * 10) / 10)}` : '');
-            } else t = '';
-            const extra = r.useNiv ? `Sprachniveau (KI): ${lvName(r.niv)}` : (S.darBasis[k.id].grad != null ? `KI-Einschätzung: ${Math.round(S.darBasis[k.id].grad)} % erfüllt` : '');
-            bef.textContent = [t, extra].filter(Boolean).join(' · ');
-            chg.innerHTML = '';
-            if (r.P !== r.p0) chg.append(h('span', { class: 'str-chg' }, `${KT.fmtNum(r.p0)} → ${KT.fmtNum(r.P)}`), ' durch die Strenge-Einstellung (Vorschlag der KI bei „mittel“: ' + KT.fmtNum(r.p0) + ')');
-          };
-          const ctl = strControls(k, (fin) => {
-            const r = calcDar(k);
-            if (r) { S.points[k.id] = r.P; S.suggested[k.id] = r.P; inp.value = KT.fmtNum(r.P); if (S.roundUp && S.roundUp.id === k.id) S.roundUp = null; }
-            S.darStr = JSON.stringify(S.strenge);
-            paintBef(); updTotal();
-            if (fin) { saveSetup(); dirty(); renderStrenge(); }
-          }, true);
-          paintBef();
-          tb.append(h('tr', { class: 'str-tr' }, h('td', { colspan: '3' }, bef, ctl, chg)));
-        }
+        for (const k of run.items) row(k, grp === 'Inhalt');
       }
     }
     if (!isS) {
       const g = gradingModel().groups.find((x) => x.key === 'Darstellung');
-      if (g && g.items.length) tb.append(h('tr', { class: 'grp sum-d', id: 'sumDarst' }, h('td', { colspan: '3' },
+      if (g && g.items.length) tb.append(h('tr', { class: 'grp sum-d', id: 'sumDarst' }, h('td', { colspan: '2' },
         h('div', { class: 'sd' }, h('span', null, `Darstellungsleistung (Durchgang 1): ${KT.fmtNum(g.pts)} / ${KT.fmtNum(g.max)}`),
           h('span', { class: 'sd-st' + (S.chkS ? ' ok' : '') }, S.chkS ? 'geprüft' : 'noch nicht geprüft'),
           h('button', { class: 'btn small ghost', type: 'button', onclick: () => { setPass('sprache'); stepTo('punkte'); } }, 'Ansehen')))));
@@ -10572,7 +10749,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     }
     box.append(h('p', { class: 'stat-hint', id: 'statHint', hidden: true }));
     paintStatHint();
-    box.append(h('div', { class: 'scroll-x' }, tbl), totalEl);
+    paintAll();
+    if (rows.length) box.append(h('div', { class: 'grade-tools' }, h('span', { class: 'gtl' }, 'Antippen: Begründung und Strenge'), allBtn));
+    box.append(h('div', { class: 'scroll-x' }, tbl), dock);
     if (frei) box.append(frei);
     box.append(confirm);
     updTotal();
@@ -10859,7 +11038,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   // Arbeit leeren (Fach, Stufe, Erwartungshorizont bleiben)
   function clearExam() {
     S.basis = 'abschrift'; // jede neue Arbeit: Export zuerst mit Abschrift
-    kFocus = null;
+    kFocus = null; kOpen.clear();
     S.workId = (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'));
     for (const p of S.pages) { URL.revokeObjectURL(p.url); if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url); }
     S.pages = []; S.lines = []; S.pageLines = []; S.marks = []; S.unplaced = []; S.points = {}; S.reasons = {}; S.notAssessed = {}; S.gesamtsatz = ''; S.gsAdj = null; S.sel = null; UNDO.length = 0; S.feedback = null; S.fbAlt = null; S.fbPick = 0; S.corrected = false; S.stale = false; S.assign = null;
@@ -10894,7 +11073,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   };
   const strLbl = (v) => (v < 17 ? 'sehr wohlwollend' : v < 34 ? 'wohlwollend' : v < 48 ? 'eher wohlwollend' : v <= 52 ? 'mittel' : v <= 66 ? 'eher streng' : v <= 83 ? 'streng' : 'sehr streng');
   const strCol = (v) => `hsl(${Math.round(v <= 50 ? 140 - (v / 50) * 105 : 35 - ((v - 50) / 50) * 32)}, 62%, 58%)`;
-  const isRichtig = (k) => /richtig|korrekt|rechtschreib|zeichensetz|grammat|orthogra|accuracy|correctness/i.test(String(k.text || ''));
+  // sprachliche Richtigkeit (Fehlerzählung, Unterregler) – „korrektes Zitieren“ oder „Belege“ gehören nicht dazu
+  const isRichtig = (k) => {
+    const t = String(k.text || '');
+    if (/rechtschreib|zeichensetz|grammat|orthogra|sprach\w*\s*(richtig|korrekt)|accuracy|correctness/i.test(t)) return true;
+    if (/zitier|zitat|beleg|quot/i.test(t)) return false;
+    return /richtig|korrekt/i.test(t);
+  };
   const darKrit = () => ((S.ewh && S.ewh.kriterien) || []).filter((k) => k.bereich === 'Darstellung' && !k.zusatz);
   const strOf = (id) => (S.strenge.k[id] = S.strenge.k[id] || { v: 50, sub: {} });
   const subV = (st, g) => (st.sub[g] != null ? st.sub[g] : st.v);
@@ -10955,7 +11140,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   /* Strenge beim Inhalt: wie bei der Darstellung verschiebt der Regler die Punkte vom Erfüllungsgrad der KI aus
      (lokal, ohne neuen Aufruf). Volle und fehlende Erfüllung bleiben, Teilerfüllung gibt wohlwollend mehr, streng weniger. */
-  const inhKritS = () => ((S.ewh && S.ewh.kriterien) || []).filter((k) => k.bereich !== 'Darstellung' && !k.zusatz);
+  const inhKritS = () => ((S.ewh && S.ewh.kriterien) || []).filter((k) => k.bereich !== 'Darstellung');
   function calcInh(k, b) {
     const m = KT.num(k.max);
     if (!b || !isFinite(b.p0) || !isFinite(m) || m <= 0) return null;
@@ -10983,17 +11168,21 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (S.roundUp && S.roundUp.id === k.id) S.roundUp = null;
     return r;
   }
-  // Zeile unter einem Inhaltskriterium (Bewertung bzw. Vorschlagskarte): Befund, Regler, Verschiebung
+  // Strenge unter einem Inhaltskriterium (aufgeklappt in „Bewertung“ bzw. auf der Vorschlagskarte): Regler, Befund, Verschiebung
   function inhStrRow(k, after) {
     const it = hintItem(k.id), b = it ? it.basis : (S.inhBasis || {})[k.id];
     if (!b) return null;
-    const bef = h('div', { class: 'str-bef' }), chg = h('div', { class: 'str-bef' });
+    const bef = h('div', { class: 'str-bef' });
     const paint = () => {
       const r = calcInh(k, b);
       if (!r) return;
-      bef.textContent = r.grad != null ? `KI-Einschätzung: ${Math.round(r.grad)} % erfüllt` : '';
-      chg.innerHTML = '';
-      if (r.P !== r.p0) chg.append(h('span', { class: 'str-chg' }, `${KT.fmtNum(r.p0)} → ${KT.fmtNum(r.P)}`), ` durch die Strenge-Einstellung (Vorschlag der KI bei „mittel“: ${KT.fmtNum(r.p0)})`);
+      bef.innerHTML = '';
+      const parts = [];
+      if (r.grad != null) parts.push(`KI-Einschätzung: ${Math.round(r.grad)} % erfüllt`);
+      if (r.P !== r.p0) parts.push(h('span', null, h('span', { class: 'str-chg' }, `${KT.fmtNum(r.p0)} → ${KT.fmtNum(r.P)}`), ` durch die Strenge-Einstellung (Vorschlag der KI bei „mittel“: ${KT.fmtNum(r.p0)})`));
+      else if (r.g >= 1 || r.g <= 0) parts.push(r.g >= 1 ? 'volle Erfüllung – der Regler ändert hier nichts' : 'keine Erfüllung – der Regler ändert hier nichts');
+      else if (strOf(k.id).v !== 50) parts.push('Punkte unverändert – die Verschiebung reicht hier nicht für einen ganzen Punkt');
+      parts.forEach((x, i) => bef.append(i ? ' · ' : '', x));
     };
     const ctl = strControls(k, (fin) => {
       applyInh(k, true);
@@ -11002,7 +11191,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (fin) { saveSetup(); dirty(); renderStrenge(); }
     }, true, true);
     paint();
-    return h('div', { class: 'str-inh' }, bef, ctl, chg);
+    return h('div', { class: 'str-inh' }, ctl, bef);
   }
   function strSlider(v, onInput, onDone, label) {
     const inp = h('input', { type: 'range', class: 'str', min: '0', max: '100', step: '1', value: String(v), 'aria-label': label });
@@ -11010,9 +11199,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     inp.addEventListener('change', () => onDone && onDone());
     return h('div', { class: 'str-wrap' }, h('div', { class: 'str-ticks', 'aria-hidden': 'true' }, ...[0, 20, 40, 60, 80, 100].map((t) => h('i', { style: `left:${t}%` }))), inp);
   }
-  // ein Kriterium: Hauptregler (+ Unterregler bei sprachlicher Richtigkeit). onChange(fertig) nach jeder Bewegung.
+  /* ein Kriterium: Hauptregler (+ Unterregler bei sprachlicher Richtigkeit). onChange(fertig) nach jeder Bewegung.
+     compact: aufgeklappt unter einem Kriterium („Strenge“ links neben dem Regler); sonst eine Zeile der Liste im Einrichten
+     (Kriterium | Regler | Wert), auf schmalen Bildschirmen zweizeilig. */
   function strControls(k, onChange, compact, inh) {
     const st = strOf(k.id), rich = !inh && isRichtig(k), niv = !inh && engNiv(), grp = STR_GRP[S.fach] || STR_GRP.Deutsch;
+    const lay = compact ? ' cmp' : ' str-ln';
     const vEl = h('div', { class: 'v str-v' + (niv && !rich ? ' long' : '') });
     const subEls = [];
     const paint = () => {
@@ -11024,11 +11216,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       st.v = x;
       if (rich) { st.sub = {}; for (const se of subEls) se.set(x); }
       paint(); onChange(false);
-    }, () => onChange(true), `Strenge ${k.text}`);
-    const head = h('div', { class: 'str-h' }, h('span', { class: 'n' }, compact ? 'Strenge' : k.text, compact ? null : h('small', null, `max. ${KT.fmtNum(KT.num(k.max))}`)));
-    const row = h('div', { class: 'str-row' }, head, main);
-    if (!compact) row.append(h('div', { class: 'str-ends' }, h('span', null, 'wohlwollend'), h('span', null, 'streng')));
-    row.append(vEl); // Wert unter dem Regler: wechselt der Text, bleibt alles darüber an seinem Platz
+    }, () => onChange(true), `Strenge ${k.id} ${k.text}`);
+    const head = h('div', { class: 'str-h' }, h('span', { class: 'n' }, compact ? 'Strenge' : h('span', null, h('b', { class: 'str-id' }, k.id), ' ', k.text), compact ? null : h('small', null, `max. ${KT.fmtNum(KT.num(k.max))}`)));
+    const row = h('div', { class: 'str-row' + lay }, head, main);
+    row.append(vEl); // Wert neben bzw. unter dem Regler: wechselt der Text, bleibt alles andere an seinem Platz
     if (rich) {
       const box = h('div', { class: 'str-sub' });
       for (const [gk, name] of grp) {
@@ -11041,23 +11232,23 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           main.querySelector('input').value = String(st.v);
           paint(); onChange(false);
         }, () => onChange(true), `Strenge ${name}`);
-        const se = { paint: () => { const x = subV(st, gk); sv.textContent = strLbl(x) + (x < 50 ? ` · zählt ${KT.fmtNum(Math.round(Math.pow(2, (x - 50) / 50) * 100) / 100)}-fach` : x > 50 ? ` · zählt ${KT.fmtNum(Math.round(Math.pow(2, (x - 50) / 50) * 100) / 100)}-fach` : ''); sv.style.color = strCol(x); },
+        const se = { paint: () => { const x = subV(st, gk); sv.textContent = strLbl(x) + (x !== 50 ? ` · zählt ${KT.fmtNum(Math.round(Math.pow(2, (x - 50) / 50) * 100) / 100)}-fach` : ''); sv.style.color = strCol(x); },
           set: (x) => { sl.querySelector('input').value = String(x); } };
         subEls.push(se);
-        box.append(h('div', { class: 'str-row' }, h('div', { class: 'str-h' }, h('span', { class: 'n' }, name)), sl, sv));
+        box.append(h('div', { class: 'str-row' + lay }, h('div', { class: 'str-h' }, h('span', { class: 'n' }, name)), sl, sv));
       }
       row.append(compact ? h('details', { class: 'str-ctl' }, h('summary', null, 'Einzeln einstellen ▾'), box) : box);
     }
     paint();
     return row;
   }
+  const strMoved = (k) => { const st = (S.strenge.k || {})[k.id]; return !!st && (st.v !== 50 || Object.values(st.sub || {}).some((x) => x !== 50)); };
   function strMetaText() {
     const ks = darKrit().concat(inhKritS());
-    const vs = ks.map((k) => strOf(k.id).v);
-    if (!vs.length) return '';
-    const changed = ks.some((k) => { const st = strOf(k.id); return st.v !== 50 || Object.values(st.sub).some((x) => x !== 50); });
-    return changed ? 'angepasst' : 'mittel';
+    if (!ks.length) return '';
+    return ks.some(strMoved) ? 'angepasst' : 'mittel';
   }
+  const strOpen = {}; // Abschnitte im Einrichten: auf- oder zugeklappt (bleibt beim Neuzeichnen)
   function renderStrenge() {
     const body = $('#strBody'), box = $('#strBox');
     if (!body) return;
@@ -11065,36 +11256,54 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const ks = darKrit(), ki = inhKritS();
     $('#strMeta').textContent = ks.length || ki.length ? strMetaText() : '';
     if (!ks.length && !ki.length) { body.append(h('p', { class: 'mhint' }, 'Erscheint, sobald der Erwartungshorizont Kriterien enthält.')); return; }
+    const gms = [];
+    const paintGm = () => gms.forEach((f) => f());
     const done = (fin) => {
       $('#strMeta').textContent = strMetaText();
+      paintGm();
       if (S.corrected) applyStrenge(false);
       if (fin) { saveSetup(); if (S.corrected) { renderGrading(); renderHints(); dirty(); } }
     };
-    body.append(h('h4', { class: 'str-sec' }, 'Darstellungsleistung'));
-    if (!ks.length) body.append(h('p', { class: 'mhint' }, 'Der Erwartungshorizont enthält keine Kriterien zur Darstellungsleistung.'));
-    if (engNiv()) {
-      const nv = h('div', { class: 'str-niv' });
-      const paintNiv = () => {
-        nv.innerHTML = '';
-        if (S.stufe !== 'EF') {
-          const sg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Kursart', style: 'margin-bottom:8px' },
-            ...['GK', 'LK'].map((x) => h('button', { type: 'button', 'aria-pressed': String((S.strenge.kurs || 'GK') === x), onclick: () => { S.strenge.kurs = x; paintNiv(); done(true); } }, x)));
-          nv.append(sg);
-        }
-        const full = lvFull(0), half = full - 1;
-        nv.append(h('div', null, h('span', { class: 'lbl' }, 'Volle Punktzahl ab (bei „mittel“): '), h('b', null, kursLK() ? 'sicheres B2 mit Anteilen von C1' : 'sicheres B2')),
-          h('div', { class: 'lv' }, ...['B1', 'B1+', 'B2', 'B2+', 'C1', 'C2'].map((n) => { const L = lvNum(n); return h('span', { class: L >= full ? 'full' : L >= half ? 'half' : null }, n); })),
-          h('div', { class: 'mhint', style: 'margin:4px 0 0' }, `Etwa die Hälfte der Punkte bei ${lvName(half)}. Der Regler verschiebt diese Schwellen.`));
-      };
-      paintNiv();
-      body.append(nv);
-    }
-    for (const k of ks) body.append(strControls(k, done, false));
-    if (ki.length) {
-      body.append(h('h4', { class: 'str-sec' }, 'Inhalt (Verstehensleistung)'),
-        h('p', { class: 'mhint' }, 'Gilt für Teilerfüllung: wohlwollend gibt dort mehr Punkte, streng weniger. Volle und fehlende Erfüllung bleiben unverändert. Eigene oder bestätigte Punkte bleiben stehen.'));
-      for (const k of ki) body.append(strControls(k, done, false, true));
-    }
+    // Abschnitt: einklappbar, in der Kopfzeile der Stand („alle mittel“ / „3 von 13 angepasst“); viele Kriterien → anfangs zu
+    const section = (key, title, items, fill) => {
+      const gm = h('span', { class: 'str-gm' });
+      const paint = () => { const n = items.filter(strMoved).length; gm.textContent = !items.length ? '' : `${items.length} ${items.length === 1 ? 'Kriterium' : 'Kriterien'} · ${n ? `${n} angepasst` : 'alle mittel'}`; };
+      gms.push(paint); paint();
+      const d = h('details', { class: 'str-grp', 'data-sec': key }, h('summary', null, h('span', null, title), gm));
+      d.open = strOpen[key] != null ? strOpen[key] : items.length <= 6;
+      d.addEventListener('toggle', () => { strOpen[key] = d.open; });
+      const gb = h('div', { class: 'str-gb' });
+      fill(gb);
+      d.append(gb);
+      body.append(d);
+    };
+    const scale = () => h('div', { class: 'str-ln str-scale', 'aria-hidden': 'true' }, h('div', { class: 'str-h' }), h('div', { class: 'str-ends' }, h('span', null, 'wohlwollend'), h('span', null, 'streng')), h('div', { class: 'str-v' }));
+    section('dar', 'Darstellungsleistung', ks, (gb) => {
+      if (!ks.length) gb.append(h('p', { class: 'mhint' }, 'Der Erwartungshorizont enthält keine Kriterien zur Darstellungsleistung.'));
+      if (engNiv()) {
+        const nv = h('div', { class: 'str-niv' });
+        const paintNiv = () => {
+          nv.innerHTML = '';
+          if (S.stufe !== 'EF') {
+            const sg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Kursart', style: 'margin-bottom:8px' },
+              ...['GK', 'LK'].map((x) => h('button', { type: 'button', 'aria-pressed': String((S.strenge.kurs || 'GK') === x), onclick: () => { S.strenge.kurs = x; paintNiv(); done(true); } }, x)));
+            nv.append(sg);
+          }
+          const full = lvFull(0), half = full - 1;
+          nv.append(h('div', null, h('span', { class: 'lbl' }, 'Volle Punktzahl ab (bei „mittel“): '), h('b', null, kursLK() ? 'sicheres B2 mit Anteilen von C1' : 'sicheres B2')),
+            h('div', { class: 'lv' }, ...['B1', 'B1+', 'B2', 'B2+', 'C1', 'C2'].map((n) => { const L = lvNum(n); return h('span', { class: L >= full ? 'full' : L >= half ? 'half' : null }, n); })),
+            h('div', { class: 'mhint', style: 'margin:4px 0 0' }, `Etwa die Hälfte der Punkte bei ${lvName(half)}. Der Regler verschiebt diese Schwellen.`));
+        };
+        paintNiv();
+        gb.append(nv);
+      }
+      if (ks.length) gb.append(scale());
+      for (const k of ks) gb.append(strControls(k, done, false));
+    });
+    if (ki.length) section('inh', 'Inhalt (Verstehensleistung)', ki, (gb) => {
+      gb.append(h('p', { class: 'mhint' }, 'Gilt für Teilerfüllung: wohlwollend gibt dort mehr Punkte, streng weniger. Volle und fehlende Erfüllung bleiben unverändert. Eigene oder bestätigte Punkte bleiben stehen.'), scale());
+      for (const k of ki) gb.append(strControls(k, done, false, true));
+    });
     body.append(h('div', { class: 'actions' }, h('button', { class: 'btn small ghost', type: 'button', onclick: () => { S.strenge.k = {}; renderStrenge(); done(true); } }, 'Alle auf „mittel“')));
   }
   function nextExam(fresh) {
