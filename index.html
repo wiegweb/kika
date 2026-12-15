@@ -3050,7 +3050,7 @@ Object.assign(KT, {
     try { return JSON.parse(t); } catch (e) { /* weiter unten: nur den JSON-Teil nehmen */ }
     const a = t.search(/[\[{]/), b = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
     if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { /* unten */ } }
-    throw { code: 'invalid_json', message: 'Antwort war kein vollständiges JSON', text: t };
+    throw { code: 'invalid_json', why: 'kein JSON', message: 'Antwort war kein vollständiges JSON', text: t };
   }
   // eine Anfrage mit laufender Antwort (Server-Sent Events); liefert den ganzen Text
   // Die Modellfamilie bleibt beim gewählten Anbieter. Freie Endpunkte sind ausgenommen.
@@ -3110,7 +3110,7 @@ Object.assign(KT, {
   // liest. Darum wartet jede weitere Anfrage mit demselben Anfang (gleiches Modell, gleicher Aufwand), bis die erste streamt.
   const cacheGate = new Map();
   const strHash = (t) => { let x = 2166136261; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36) + ':' + t.length; };
-  async function complete(c, prompt, o = {}, maxTok = 32000) {
+  async function complete(c, prompt, o = {}, maxTok = o.bigOut ? 64000 : 32000) {
     const anth = c.art !== 'openai';
     const content = [];
     for (const b of o.images || []) {
@@ -3144,7 +3144,7 @@ Object.assign(KT, {
     catch (e) {
       openGate(true);
       // ältere Modelle erlauben weniger Ausgabe: mit kleinerem Rahmen erneut versuchen
-      if (anth && e.code === 'bad_request' && /max_tokens/i.test(e.message || '') && !o.maxTokens && maxTok > 8000) return complete(c, prompt, o, maxTok > 16000 ? 16000 : 8000);
+      if (anth && e.code === 'bad_request' && /max_tokens/i.test(e.message || '') && !o.maxTokens && maxTok > 8000) return complete(c, prompt, o, maxTok > 32000 ? 32000 : maxTok > 16000 ? 16000 : 8000);
       // Modelle ohne Aufwand-Einstellung: ohne sie erneut versuchen
       if (!o.routeModel && anth && e.code === 'bad_request' && o.effort && !o.noEffort && /effort|output_config/i.test(e.message || '')) return complete(c, prompt, Object.assign({}, o, { noEffort: true }), maxTok);
       // Anbieter ohne Verbrauchsangabe im Stream: ohne sie erneut versuchen
@@ -3195,14 +3195,14 @@ Object.assign(KT, {
       throw { code: 'network', message: (e && e.message) || '' };
     }
     report();
-    if (!stop || stop === 'model_context_window_exceeded') throw {code:'invalid_json'};
+    if (!stop || stop === 'model_context_window_exceeded') throw { code: 'invalid_json', why: 'abgebrochen' };
     if (stop === 'refusal' || stop === 'content_filter') throw { code: 'refused' };
     if (!text.trim()) throw { code: 'empty_completion' };
     return { text, truncated: stop === 'max_tokens' || stop === 'length' };
   }
   function direct(c) {
     return {
-      json: async (prompt, o) => { const r = await complete(c, prompt, o); if (r.truncated) throw {code:'invalid_json'}; return parseJson(r.text); },
+      json: async (prompt, o) => { const r = await complete(c, prompt, o); if (r.truncated) throw { code: 'invalid_json', why: 'abgeschnitten' }; return parseJson(r.text); },
       limits: async () => ({ images: { maxCount: 5 } })
     };
   }
@@ -3291,7 +3291,7 @@ Object.assign(KT, {
   /* Antwort prüfen und vereinheitlichen. Geprüft wird nur, was angefordert war (expect, aus derselben Beschreibung
      wie der Auftrag: inhaltTeile bzw. einschTeile). Nicht angeforderte Teile stören nicht und werden entfernt. */
   function validate(j, step, expect) {
-    const fail = () => { throw { code:'invalid_json' }; };
+    const fail = () => { throw { code: 'invalid_json', why: 'unvollständig' }; };
     if (!j || typeof j !== 'object' || Array.isArray(j)) fail();
     if (step === 'Inhalt') return checkInhalt(j, expect || inhaltTeile(KT.S, KT.S.ewh), fail);
     if (step === 'Einschätzung') return checkEinsch(j, expect || einschTeile(KT.S, KT.S.ewh, false), fail);
@@ -3404,6 +3404,7 @@ Object.assign(KT, {
     if (cp) { cp.data[key] = structuredClone(result); await cp.save(); }
     return result;
   }
+  const bigSteps = new Set(); // Schritte, deren Antwort schon einmal zu lang war: gleich mit größerem Ausgaberahmen
   async function request(prompt, o = {}) {
     if (!AI.s) throw { code: 'unavailable', message: 'KI nicht verfügbar' };
     await slot();
@@ -3422,6 +3423,7 @@ Object.assign(KT, {
       opts.step = o.step;
       if (eff) opts.effort = eff;
       if (o.images && o.images.length) opts.images = o.images;
+      if (bigSteps.has(o.step)) opts.bigOut = true;
       if (o.cache === false) opts.cache = false;
       if (o.cacheImages && AI.mode === 'schluessel') opts.cacheImages = true;
       let streamed = 0, exact = null;
@@ -3431,7 +3433,9 @@ Object.assign(KT, {
       const imgs = o.images || [];
       const imgTok = imgs.length ? Promise.all(imgs.map(estImage)).then((a) => a.reduce((x, y) => x + y, 0)) : Promise.resolve(0);
       const note = (res, ok) => {
+        const exact0 = exact, streamed0 = streamed; // jetzt festhalten: ein zweiter Versuch setzt beides zurück
         imgTok.then((it) => {
+          const exact = exact0, streamed = streamed0;
           const e = { t: t0, ms: Date.now() - t0, step: o.step || 'Sonstiges', exam, work, depth, effort: eff || 'auto', img: imgs.length, ok, mode: AI.mode, model: plan.model || '' };
           if (o.deep) e.deep = true;
           if (o.hard) e.hard = true;
@@ -3445,8 +3449,21 @@ Object.assign(KT, {
           useNote(e);
         });
       };
-      const call = AI.s.json(prompt, opts).then(r => validate(r, o.step, o.expect));
-      call.then((r) => note(r, true), () => note(undefined, false));
+      // Abgeschnittene oder unbrauchbare Antwort: einmal selbst neu fragen (abgeschnitten: mit größerem Ausgaberahmen).
+      // Wortzuordnung und Zeilen-Nachlesen zählen ihre Versuche selbst.
+      const once = () => {
+        const c = AI.s.json(prompt, opts).then(r => validate(r, o.step, o.expect));
+        c.then((r) => note(r, true), () => note(undefined, false));
+        return c;
+      };
+      const again = !['Wörter im Foto finden', 'Zeilen nachlesen'].includes(o.step);
+      const call = once().catch((e) => {
+        if (!again || !e || e.code !== 'invalid_json' || ctl.signal.aborted) throw e;
+        console.warn(`KI-Antwort (${o.step || 'Schritt'}) ${e.why || 'unbrauchbar'} – zweiter Versuch`);
+        if (e.why === 'abgeschnitten' || e.why === 'abgebrochen') { opts.bigOut = true; bigSteps.add(o.step); }
+        streamed = 0; exact = null;
+        return once().catch((e2) => { if (e2 && typeof e2 === 'object') e2.retried = true; throw e2; });
+      });
       // auch wenn die Gegenseite das Abbruchsignal nicht beachtet, endet das Warten
       const gone = new Promise((_, rej) => ctl.signal.addEventListener('abort', () => rej(timedOut ? { code: 'timeout' } : { code: 'cancelled' }), { once: true }));
       call.catch(() => {});
@@ -3467,7 +3484,7 @@ Object.assign(KT, {
       not_granted: 'Der Zugriff auf Claude wurde nicht erlaubt. Lade die Seite neu und erlaube den Zugriff.',
       sampling_disabled: 'Claude ist für dieses Konto hier nicht freigeschaltet.',
       rate_limited: 'Zu viele Anfragen oder Nutzungslimit erreicht. Kurz warten, dann „Erneut versuchen“.',
-      invalid_json: 'Die Antwort war unvollständig. Bitte „Erneut versuchen“.',
+      invalid_json: (e && e.why === 'abgeschnitten' ? 'Die Antwort war zu lang und wurde abgeschnitten' : 'Die Antwort war unvollständig') + (e && e.retried ? ', auch beim zweiten Versuch' : '') + '. Bitte „Erneut versuchen“.',
       images_unavailable: 'In dieser Ansicht können keine Bilder an die KI gesendet werden.',
       image_rejected: 'Ein Bild wurde abgelehnt (Format oder Größe). Bitte ein anderes Foto verwenden.',
       prompt_too_large: 'Zu viel Text auf einmal. Bitte weniger Seiten pro Durchgang.',
@@ -6057,7 +6074,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.3';
+  KT.VERSION = '10.3.1';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
