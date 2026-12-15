@@ -2227,6 +2227,8 @@ function markLabel(m, fach, opt) {
 function applyLabelText(m, text, fach, opt) {
   const t = String(text || '').replace(/\s+/g, ' ').replace(/,$/, '').trim();
   if (!t) { m.deleted = true; return 'deleted'; }
+  m.lk = true;
+  if (m.kiArt === undefined) m.kiArt = m.art;
   delete m.randText;
   if (m.kind === 'sprache') {
     const first = (t.match(/^[^\s(,]+/) || [''])[0];
@@ -3099,6 +3101,11 @@ Object.assign(KT, {
     if (o.deep && DEEP_STEPS.includes(o.step)) { tier = 'gross'; effort = 'high'; }
     return { model: tier === 'gross' ? gross : tier === 'klein' ? small : normal, effort, managed: true };
   }
+  // Ein Eintrag im Zwischenspeicher des Anbieters ist erst lesbar, wenn die erste Antwort zu streamen beginnt. Starten
+  // mehrere Anfragen mit demselben gemerkten Anfang gleichzeitig, bezahlt sonst jede das Schreiben (1,25-fach) und keine
+  // liest. Darum wartet jede weitere Anfrage mit demselben Anfang (gleiches Modell, gleicher Aufwand), bis die erste streamt.
+  const cacheGate = new Map();
+  const strHash = (t) => { let x = 2166136261; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36) + ':' + t.length; };
   async function complete(c, prompt, o = {}, maxTok = 32000) {
     const anth = c.art !== 'openai';
     const content = [];
@@ -3114,6 +3121,15 @@ Object.assign(KT, {
       content.push({type:'text',text:prompt.slice(0,split),cache_control:{type:'ephemeral'}});
       content.push({type:'text',text:prompt.slice(split)});
     } else content.push({ type: 'text', text: String(prompt) });
+    let gate = null, gk = '';
+    const cached = content.find((b) => b.type === 'text' && b.cache_control);
+    if (anth && cached && !o.gated) {
+      gk = [o.routeModel || c.model, o.effort || '', strHash(cached.text)].join('|');
+      const g = cacheGate.get(gk);
+      if (g && Date.now() - g.t < 240000) { try { await g.ready; } catch (e) { /* weiter ohne */ } }
+      else { let open; gate = { t: Date.now(), ready: new Promise((r) => { open = r; }) }; gate.open = open; cacheGate.set(gk, gate); }
+    }
+    const openGate = (failed) => { if (gate && gate.open) { gate.open(); gate.open = null; if (failed && cacheGate.get(gk) === gate) cacheGate.delete(gk); } };
     const body = { model: o.routeModel || c.model, stream: true, messages: [{ role: 'user', content }] };
     if (!anth && o.routeModel && o.effort) body.reasoning_effort = o.effort;
     if (!anth && !o.noUsage) body.stream_options = { include_usage: true }; // Verbrauch am Ende mitschicken
@@ -3122,6 +3138,7 @@ Object.assign(KT, {
     let r;
     try { r = await call(c, anth ? '/messages' : '/chat/completions', { method: 'POST', body: JSON.stringify(body), signal: o.signal }); }
     catch (e) {
+      openGate(true);
       // ältere Modelle erlauben weniger Ausgabe: mit kleinerem Rahmen erneut versuchen
       if (anth && e.code === 'bad_request' && /max_tokens/i.test(e.message || '') && !o.maxTokens && maxTok > 8000) return complete(c, prompt, o, maxTok > 16000 ? 16000 : 8000);
       // Modelle ohne Aufwand-Einstellung: ohne sie erneut versuchen
@@ -3159,6 +3176,7 @@ Object.assign(KT, {
     try {
       for (;;) {
         const { done, value } = await reader.read();
+        openGate(false); // die Antwort streamt: der gemerkte Anfang ist jetzt für die Wartenden lesbar
         if (done) break;
         buf += dec.decode(value, { stream: true });
         let i;
@@ -3166,6 +3184,7 @@ Object.assign(KT, {
       }
       if (buf.trim()) take(buf.trim());
     } catch (e) {
+      openGate(true);
       report();
       if (e && e.name === 'AbortError') throw { code: 'cancelled' };
       if (e && e.code) throw e;
@@ -3357,6 +3376,7 @@ Object.assign(KT, {
     const hash = await crypto.subtle.digest('SHA-256', data);
     return Array.from(new Uint8Array(hash), x => x.toString(16).padStart(2,'0')).join('');
   }
+  const digestText = (t) => digest(new TextEncoder().encode(String(t)));
   /* Bezahlte, geprüfte Antworten gehen nicht verloren: Gleicher Auftrag (Text, Bilder, Modell, Aufwand) → dieselbe Antwort,
      ohne neuen Aufruf – innerhalb der Sitzung immer, im Stapel zusätzlich dauerhaft (Zwischenstand je PDF).
      o.fresh (ausdrücklich „neu“) fragt trotzdem neu. Schlüssel enthalten keine Klartexte. */
@@ -3784,8 +3804,11 @@ Gib NUR JSON zurück, je neu gelesener Zeile ein Eintrag mit ihrer Nummer:
     return lines.slice(from, to).map((L) => `${L.nr}: ${KT.modelText(L)}`).join('\n');
   }
 
+  // Kontext an den Abschnittsgrenzen: davor bis zu drei, danach bis zu zwei Zeilen – ausdrücklich nicht zu korrigieren
+  const ctxVor = (lines, from) => (from > 0 ? `(Nur Kontext davor, NICHT korrigieren:)\n${lineBlock(lines, Math.max(0, from - 3), from)}\n\n` : '');
+  const ctxNach = (lines, to) => (to < lines.length ? `\n\n(Nur Kontext danach, NICHT korrigieren:)\n${lineBlock(lines, to, Math.min(lines.length, to + 2))}` : '');
   function pSprache(S, lines, from, to) {
-    const ctxBefore = from > 0 ? `(Nur Kontext, NICHT korrigieren:)\n${lineBlock(lines, Math.max(0, from - 3), from)}\n\n` : '';
+    const ctxBefore = ctxVor(lines, from);
     const gp = genderPart(S);
     return `Du korrigierst als erfahrene Lehrkraft die sprachliche Richtigkeit einer handschriftlichen Klausur. ${ctx(S)}
 Die Abschrift unten ist buchstabengetreu: Alles steht dort genau so, wie der Schüler/die Schülerin es geschrieben hat.
@@ -3817,7 +3840,7 @@ Keine Fehler: {"fehler":[]${gp.json ? ',"gendern":[]' : ''}}
 
 ZU PRÜFEN: Zeilen ${lines[from].nr}–${lines[to - 1].nr}. ${einschubList(lines)}
 ABSCHRIFT
-${ctxBefore}${lineBlock(lines, from, to)}`;
+${ctxBefore}${lineBlock(lines, from, to)}${ctxNach(lines, to)}`;
   }
 
   function pZweit(S, lines, from, to, found) {
@@ -3847,7 +3870,7 @@ Gib NUR kompaktes JSON zurück. Für Fehler gilt: z, t (= text), a (= art) immer
 
 ZU PRÜFEN: Zeilen ${lines[from].nr}–${lines[to - 1].nr}. ${einschubList(lines)}
 ABSCHRIFT
-${lineBlock(lines, from, to)}
+${ctxVor(lines, from)}${lineBlock(lines, from, to)}${ctxNach(lines, to)}
 
 BEREITS MARKIERT
 ${list}`;
@@ -4155,7 +4178,7 @@ Gib NUR JSON zurück:
 Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
 
-  KT.AI = { AI, route, ROUTES, family, connectionModel, init, json, usage: usageApi, kid, inhaltTeile, einschTeile, validate, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfEachPage, pdfToText, pEWH, pAbschrift, pGegenlesen, pNachlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial, pVertieft, pAlternative };
+  KT.AI = { AI, route, ROUTES, family, connectionModel, init, json, digest: digestText, usage: usageApi, kid, inhaltTeile, einschTeile, validate, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfEachPage, pdfToText, pEWH, pAbschrift, pGegenlesen, pNachlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial, pVertieft, pAlternative };
 })();
 
 </script>
@@ -8342,11 +8365,68 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.pageLines = pagesText.map(() => []);
     for (const L of S.lines) S.pageLines[L.page].push(L.idx);
   }
-  function chunkRanges(n, size = 28) {
-    const r = [];
-    for (let a = 0; a < n; a += size) r.push([a, Math.min(n, a + size)]);
-    if (r.length > 1 && r[r.length - 1][1] - r[r.length - 1][0] < 8) { const last = r.pop(); r[r.length - 1][1] = last[1]; }
-    return r;
+  // Eigene Änderungen der Lehrkraft an Markierungen (neu gesetzt, geändert, gelöscht, im Foto verschoben) überstehen eine
+  // erneute Korrektur: Sie werden in die neue Abschrift übertragen, wenn ihre Zeile unverändert ist, und gelten dort vor
+  // dem neuen Vorschlag der KI. Ist die Zeile geändert, stehen sie unter „nicht zugeordnet“ zur Zuordnung bereit –
+  // nichts verschwindet stillschweigend. Gibt die Zahl der nicht übertragbaren Änderungen zurück.
+  function keepTeacherMarks(marks, unplaced) {
+    const keep = S._prevKeep || { marks: [], lines: [] };
+    S._prevKeep = null;
+    const own = (keep.marks || []).filter((m) => m.source === 'lehrer' || m.lk || m.deleted || (m.adj && Object.keys(m.adj).length));
+    if (!own.length) return 0;
+    const byText = new Map();
+    S.lines.forEach((L, i) => { const a = byText.get(L.raw) || []; a.push(i); byText.set(L.raw, a); });
+    const mapLi = (li) => {
+      const L = keep.lines[li], c = L ? byText.get(L.raw) || [] : [];
+      return c.length ? c.reduce((b, x) => (Math.abs(x - li) < Math.abs(b - li) ? x : b), c[0]) : -1;
+    };
+    const cross = (a, b) => (a.pos && b.pos ? a.pos.li === b.pos.li && Math.abs(a.pos.off - b.pos.off) <= 1
+      : (a.segs || []).some((x) => (b.segs || []).some((y) => x.li === y.li && x.s < y.e && y.s < x.e)));
+    let lost = 0;
+    for (const m of own) {
+      const segs = (m.segs || []).map((g) => Object.assign({}, g, { li: mapLi(g.li) }));
+      const pos = m.pos ? Object.assign({}, m.pos, { li: mapLi(m.pos.li) }) : null;
+      if (!(segs.length || pos) || segs.some((g) => g.li < 0) || (pos && pos.li < 0)) {
+        if (!m.deleted) { unplaced.push(Object.assign({}, m, { id: KT.newId(), lkVerwaist: true })); lost++; }
+        continue;
+      }
+      const li0 = segs.length ? segs[0].li : pos.li;
+      const t = Object.assign({}, m, { id: KT.newId(), segs, pos, marginLi: li0, z: S.lines[li0].nr, approx: false });
+      const arts = new Set([t.art, t.kiArt].filter((x) => x !== undefined));
+      // dieselbe Stelle aus der neuen Korrektur: Die Fassung der Lehrkraft gilt (gelöscht bleibt gelöscht)
+      for (let i = marks.length - 1; i >= 0; i--) {
+        const x = marks[i];
+        if (x.kind === t.kind && cross(x, t) && (x.kind !== 'sprache' || arts.has(x.art) || (!t.deleted && m.source === 'lehrer'))) marks.splice(i, 1);
+      }
+      marks.push(t);
+    }
+    return lost;
+  }
+  // Abschnitte für die Sprachkorrektur: je Seite; lange Seiten an Satzgrenzen geteilt (nicht nach einer Silbentrennung).
+  // Grenzen je Seite bleiben stabil, wenn auf einer anderen Seite etwas geändert wird – dann muss nur der betroffene
+  // Abschnitt neu korrigiert werden. Sehr kurze Seiten kommen zum vorigen Abschnitt.
+  function chunkRanges(lines, size = 28) {
+    if (typeof lines === 'number') lines = Array.from({ length: lines }, (_, i) => ({ page: 0, clean: '' }));
+    const n = lines.length, r = [];
+    const hy = (L) => /[-‐]\s*$/.test(L.clean || '');
+    const sentEnd = (L) => /[.!?:;…"“”»«)]\s*$/.test(String(L.clean || '').trim()) && !hy(L);
+    for (let a = 0; a < n;) {
+      let e = a;
+      while (e < n && lines[e].page === lines[a].page) e++;
+      let s0 = a;
+      while (e - s0 > size + 6) {
+        let cut = -1;
+        for (let k = s0 + size; k >= s0 + size - 10 && cut < 0; k--) if (sentEnd(lines[k - 1])) cut = k;
+        for (let k = s0 + size; k >= s0 + size - 10 && cut < 0; k--) if (!hy(lines[k - 1])) cut = k;
+        if (cut < 0) cut = s0 + size;
+        r.push([s0, cut]); s0 = cut;
+      }
+      r.push([s0, e]);
+      a = e;
+    }
+    const out = [];
+    for (const x of r) { const last = out[out.length - 1]; if (last && x[1] - x[0] < 8 && x[1] - last[0] <= size + 12) last[1] = x[1]; else out.push(x.slice()); }
+    return out;
   }
   async function runCorrection() {
     S.correcting = true;
@@ -8366,44 +8446,97 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (needStufe(msg)) return;
     if (S.pages.some((p) => !p.tr)) return say(msg, 'Es sind noch nicht alle Seiten abgeschrieben.', 'warn');
     if (KT.AI.AI.state === 'none') return say(msg, KT.AI.errText({ code: 'unavailable' }), 'err');
+    const prevMarks = S.corrected ? S.marks : [], prevLines = S.lines; // eigene Änderungen der Lehrkraft übernehmen (D4)
     buildLines();
     if (!S.lines.some((L) => L.clean.trim())) return say(msg, 'Die Abschrift ist leer.', 'warn');
     const zweit = $('#optZweit').checked;
+    S._prevKeep = { marks: prevMarks, lines: prevLines };
     S.lrs = $('#optLrs').checked;
     S.erfahrung = erfahrungText();
-    const ranges = chunkRanges(S.lines.length);
-    // gleiche Abschrift, gleiche Einstellungen → Sprachkorrektur nicht wiederholen (z. B. nach Abbruch bei der Bewertung)
-    const langKey = JSON.stringify([KT.VERSION, KT.AI.AI.vendor, KT.AI.AI.model, KT.AI.route({step:'Sprache'}), KT.AI.route({step:'Zweitkorrektur'}), S.depth, KT.fixCfg(S.fach), S.fach, S.stufe, zweit, KT.PROFILE.get(S.fach), KT.SIGN_STATE[S.fach], S.lines.map((L) => L.raw)]);
-    const cached = S.langCache && S.langCache.key === langKey ? S.langCache.res : null;
-    const langTasks = ranges.map(([a, b]) => ({
-      label: `Sprache Z. ${a + 1}–${b}${zweit ? ' mit Zweitkorrektur' : ''}`,
-      run: async ({ signal, retry, note }) => {
-        const c = retry ? false : undefined;
-        const j = await KT.AI.json(KT.AI.pSprache(S, S.lines, a, b), { step: 'Sprache', signal, cache: c, onText: streamNote(note, 'markiert') });
-        const first = (Array.isArray(j && j.fehler) ? j.fehler : []).filter((f) => f && typeof f === 'object').map((f) => Object.assign({}, f, { kind: 'sprache' }));
-        const gend = (Array.isArray(j && j.gendern) ? j.gendern : []).filter((f) => f && typeof f === 'object').map((f) => Object.assign({}, f, { kind: 'gender' }));
-        let add = [], zw = [], zwFail = false;
-        if (zweit) {
-          const forPrompt = first.map((f) => ({ z: f.z, quote: f.text, art: KT.normArt(f.art, S.fach), stil: KT.normStil(f.stil), korrektur: f.korrektur }));
-          try {
-            const k = await KT.AI.json(KT.AI.pZweit(S, S.lines, a, b, forPrompt), { step: 'Zweitkorrektur', signal, cache: c, onText: streamNote(note, 'Zweitkorrektur') });
-            add = (Array.isArray(k && k.ergaenzungen) ? k.ergaenzungen : []).filter((f) => f && typeof f === 'object').map((f) => Object.assign({}, f, { kind: 'sprache' }));
-            zw = (Array.isArray(k && k.zweifel) ? k.zweifel : []).map((z) => ({ nr: Number(z.nr), grund: String(z.grund || '') })).filter((z) => z.nr >= 1 && z.nr <= first.length).map((z) => ({ raw: first[z.nr - 1], grund: z.grund }));
-          } catch (e) { if (KT.stapelQuiet || (e && e.code === 'cancelled')) throw e; add = []; zw = []; zwFail = true; console.warn('Zweitkorrektur ausgefallen', e); }
-        }
-        return { first, add, zw, gend, zwFail, range: [a, b] };
+    const ranges = chunkRanges(S.lines);
+    // Sprachkorrektur je Abschnitt merken – Erst- und Zweitkorrektur getrennt. Schlüssel: Modell/Aufwand, die Regeln des
+    // Auftrags (aus dem Auftrag selbst abgeleitet, damit keine Einstellung vergessen wird) und der Text des Abschnitts.
+    // Zeilennummern relativ zum Abschnitt: eingefügte Zeilen auf anderen Seiten machen nichts ungültig.
+    // Kontextzeilen gehören nicht zum Schlüssel (sie werden nicht korrigiert).
+    const LC = S.langCache && S.langCache.v === 2 ? S.langCache : { v: 2, erst: {}, zweit: {} };
+    const dummy = [KT.makeLine('x', 0, 0)];
+    const frameE = JSON.stringify([KT.VERSION, KT.AI.AI.vendor, KT.AI.route({ step: 'Sprache' }), KT.AI.pSprache(S, dummy, 0, 1)]);
+    const frameZ = JSON.stringify([KT.VERSION, KT.AI.AI.vendor, KT.AI.route({ step: 'Zweitkorrektur' }), KT.AI.pZweit(S, dummy, 0, 1, [])]);
+    const secText = (a, b) => S.lines.slice(a, b).map((L) => L.raw).join('\n');
+    const keyE = async (a, b) => KT.AI.digest(frameE + '\u0000' + secText(a, b));
+    const keyZ = async (a, b, first) => KT.AI.digest(frameZ + '\u0000' + secText(a, b) + '\u0000' + JSON.stringify(first.map((f) => [f.z - a, f.text, f.art, f.stil, f.korrektur])));
+    const inSec = (a, b) => (f) => Number.isInteger(+f.z) && +f.z >= a + 1 && +f.z <= b; // nichts aus den Kontextzeilen übernehmen
+    const rel = (a) => (f) => Object.assign({}, f, { z: +f.z - a });
+    const abs = (a) => (f) => Object.assign({}, f, { z: +f.z + a });
+    const usedE = {}, usedZ = {};
+    const fromCache = async (a, b) => {
+      const kE = await keyE(a, b), E = LC.erst[kE];
+      if (!E) return null;
+      usedE[kE] = E;
+      const first = E.first.map(abs(a)), gend = E.gend.map(abs(a));
+      let add = [], zw = [];
+      if (zweit) {
+        const kZ = await keyZ(a, b, first), Z = LC.zweit[kZ];
+        if (!Z) return { first, gend, needZ: true };
+        usedZ[kZ] = Z;
+        add = Z.add.map(abs(a)); zw = Z.zw.filter((z) => first[z.nr - 1]).map((z) => ({ raw: first[z.nr - 1], grund: z.grund }));
       }
-    }));
-    const codesOn = KT.enabledCodes(S.fach).length > 0;
-    // Fotos ausmessen (lokal), dann Wörter im Foto per KI zuordnen – parallel zur sprachlichen Korrektur
-    await measurePages(msg);
-    const runLang = codesOn && !cached;
-    let langRes = codesOn && cached ? cached : [];
-    if (runLang) {
+      return { first, add, zw, gend, zwFail: false, range: [a, b] };
+    };
+    const runZweit = async (a, b, first, { signal, c, note }) => {
+      const forPrompt = first.map((f) => ({ z: f.z, quote: f.text, art: KT.normArt(f.art, S.fach), stil: KT.normStil(f.stil), korrektur: f.korrektur }));
       try {
-        langRes = await runTasks($('#corrTasks'), langTasks, 'Sprachliche Korrektur', 3);
-        if (!langRes.some(r => r.zwFail)) S.langCache = { key: langKey, res: langRes };
-      } catch (e) { if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err'); return; }
+        const k = await KT.AI.json(KT.AI.pZweit(S, S.lines, a, b, forPrompt), { step: 'Zweitkorrektur', signal, cache: c, onText: streamNote(note, 'Zweitkorrektur') });
+        const add = (Array.isArray(k && k.ergaenzungen) ? k.ergaenzungen : []).filter((f) => f && typeof f === 'object').map((f) => Object.assign({}, f, { kind: 'sprache' })).filter(inSec(a, b));
+        const zn = (Array.isArray(k && k.zweifel) ? k.zweifel : []).map((z) => ({ nr: Number(z.nr), grund: String(z.grund || '') })).filter((z) => z.nr >= 1 && z.nr <= first.length);
+        const kZ = await keyZ(a, b, first);
+        usedZ[kZ] = LC.zweit[kZ] = { add: add.map(rel(a)), zw: zn };
+        return { add, zw: zn.map((z) => ({ raw: first[z.nr - 1], grund: z.grund })), zwFail: false };
+      } catch (e) { if (KT.stapelQuiet || (e && e.code === 'cancelled')) throw e; console.warn('Zweitkorrektur ausgefallen', e); return { add: [], zw: [], zwFail: true }; }
+    };
+    const pre = [];
+    const langTasks = [];
+    for (const [a, b] of ranges) {
+      const hit = await fromCache(a, b);
+      if (hit && !hit.needZ) { pre.push(hit); continue; }
+      langTasks.push({
+        label: hit ? `Zweitkorrektur Z. ${a + 1}–${b}` : `Sprache Z. ${a + 1}–${b}${zweit ? ' mit Zweitkorrektur' : ''}`,
+        run: async ({ signal, retry, note }) => {
+          // Zwischenspeicher nur schreiben, wenn der gemerkte Anfang voraussichtlich wieder gebraucht wird
+          // (mehrere Abschnitte in diesem Lauf oder Stapel); sonst kostet das Schreiben nur mehr
+          const c = retry || (nRun < 2 && !KT.stapelQuiet) ? false : undefined;
+          let first, gend;
+          if (hit) ({ first, gend } = hit); // Erstkorrektur liegt schon vor – nur die Zweitkorrektur nachholen
+          else {
+            const j = await KT.AI.json(KT.AI.pSprache(S, S.lines, a, b), { step: 'Sprache', signal, cache: c, onText: streamNote(note, 'markiert') });
+            first = (Array.isArray(j && j.fehler) ? j.fehler : []).filter((f) => f && typeof f === 'object').map((f) => Object.assign({}, f, { kind: 'sprache' })).filter(inSec(a, b));
+            gend = (Array.isArray(j && j.gendern) ? j.gendern : []).filter((f) => f && typeof f === 'object').map((f) => Object.assign({}, f, { kind: 'gender' })).filter(inSec(a, b));
+            const kE = await keyE(a, b);
+            usedE[kE] = LC.erst[kE] = { first: first.map(rel(a)), gend: gend.map(rel(a)) }; // sofort merken: ein späterer Ausfall kostet diesen Abschnitt nicht noch einmal
+          }
+          const Z = zweit ? await runZweit(a, b, first, { signal, c, note }) : { add: [], zw: [], zwFail: false };
+          return Object.assign({ first, gend, range: [a, b] }, Z);
+        }
+      });
+    }
+    const nRun = langTasks.length; // Abschnitte, die in diesem Lauf neu korrigiert werden
+    const codesOn = KT.enabledCodes(S.fach).length > 0;
+    // Fotos ausmessen (lokal); die Wörter im Foto ordnet die KI erst beim Export zu
+    await measurePages(msg);
+    let langRes = [];
+    if (codesOn) {
+      let fresh = [];
+      try {
+        if (langTasks.length) fresh = await runTasks($('#corrTasks'), langTasks, 'Sprachliche Korrektur', 3);
+      } catch (e) {
+        S.langCache = { v: 2, erst: Object.assign({}, LC.erst), zweit: Object.assign({}, LC.zweit) }; // Gelungenes bleibt für den nächsten Versuch
+        if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err');
+        return;
+      }
+      langRes = pre.concat(fresh).sort((x, y) => x.range[0] - y.range[0]);
+      // gemerkt bleibt, was diese Korrektur gebraucht hat (Erst und Zweit getrennt; Zweit auch, wenn sie gerade aus ist)
+      const keepZ = zweit ? usedZ : Object.assign({}, LC.zweit);
+      S.langCache = { v: 2, erst: usedE, zweit: Object.fromEntries(Object.entries(keepZ).slice(-80)) };
     }
     S.zweitFail = langRes.filter((r) => r.zwFail).map((r) => r.range);
     // Platzieren
@@ -8437,6 +8570,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     marks.push(...P3.placed);
     unplaced.push(...P3.unplaced);
     for (const m of KT.illegibleMarks(S.lines, S.fach)) if (!marks.some((x) => KT.overlaps(x, m))) marks.push(m);
+    S.lkLost = keepTeacherMarks(marks, unplaced);
     S.marks = marks;
     S.sel = null; S.gsAdj = null; UNDO.length = 0;
     S.unplaced = unplaced;
@@ -8495,6 +8629,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pEinschaetzung(S, S.lines, S.ewh || {}, statsLine, mitInhalt), { step: 'Einschätzung', expect: X, inhalt: mitInhalt, deep, signal, cache: retry ? false : undefined, onText: streamNote(note, 'schätzt ein') })
       }], mitInhalt ? 'Einschätzung' : 'Darstellung', 3);
     } catch (e) { if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err'); return; }
+    S.lkLost = keepTeacherMarks(marks, unplaced);
     S.marks = marks;
     S.sel = null; S.gsAdj = null; UNDO.length = 0;
     S.unplaced = unplaced;
@@ -9679,7 +9814,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       { label: 'Ändern', state: 'edit', run: () => editMark(m) }),
       { label: 'Alle passen …', run: () => { approx.forEach((m) => { m.approx = false; done[m.id] = 'ok'; }); refresh(); } });
     const unpl = S.unplaced.filter((m) => inPass(m, pass) && (!m.discarded || done[m.id] === 'weg'));
-    group('Nicht gefunden', 'unplaced', unpl, (m) => row(done[m.id], `Z. ${m.z || '?'}`, `„${m.quote || '—'}“ – ${markName(m)}${m.korrektur ? ' → ' + m.korrektur : ''}${m.kommentar ? ' · ' + m.kommentar : ''}`,
+    group('Nicht gefunden', 'unplaced', unpl, (m) => row(done[m.id], `Z. ${m.z || '?'}`, `${m.lkVerwaist ? 'Eigene Änderung, Zeile inzwischen geändert: ' : ''}„${m.quote || '—'}“ – ${markName(m)}${m.korrektur ? ' → ' + m.korrektur : ''}${m.kommentar ? ' · ' + m.kommentar : ''}`,
       { label: 'Im Text zuordnen', state: 'zu', run: () => { m.discarded = false; delete done[m.id]; S.assign = m; if (S.view !== 'text') setView('text'); showAssignHint(); } },
       { label: done[m.id] === 'weg' ? 'Verworfen' : 'Verwerfen', state: 'weg', run: () => { if (done[m.id] === 'weg') { m.discarded = false; delete done[m.id]; } else { m.discarded = true; done[m.id] = 'weg'; } refresh(); } }));
     if (!open && !S.auffaellig && !(S.zweitFail.length && isS)) bar.append(h('p', { class: 'mhint' }, 'Keine offenen Hinweise.'));
@@ -9917,6 +10052,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     sync();
     const save = () => {
       const t = m.isNew ? m : markById(m.id) || m;
+      if (!m.isNew) { t.lk = true; if (t.kiArt === undefined) t.kiArt = t.art; } // Änderung der Lehrkraft (übersteht erneute Korrektur)
       t.kind = d.kind;
       t.art = d.kind === 'sprache' ? artSel.value : '';
       if (d.kind === 'inhalt') {
@@ -10955,7 +11091,16 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     try { await navigator.share({ files: [new File([KT.lastDocx], name, { type: DOCX_MIME })], title: name }); say($('#exportMsg'), `Gesendet: ${name}`, 'ok'); }
     catch (e) { if (!e || e.name !== 'AbortError') say($('#exportMsg'), 'Teilen ist hier nicht möglich. Die Datei liegt im Downloads-Ordner deines Geräts (am iPad: Dateien › Downloads).', 'warn'); }
   });
-  $('#optLrs').addEventListener('change', () => { if (S.corrected) markStale('Der Nachteilsausgleich wurde geändert.'); });
+  // Nachteilsausgleich nach der Korrektur: Zählung, Fehlerdichte, Darstellungsvorschlag und Berichtigung folgen sofort
+  // (lokal, die R-Markierungen bleiben sichtbar). Bewertung und Rückmeldung beruhen auf der Fehlerbilanz – sie werden beim
+  // erneuten Korrigieren neu erstellt; die sprachlichen Markierungen werden dabei wiederverwendet (kein neuer Aufruf).
+  $('#optLrs').addEventListener('change', () => {
+    if (!S.corrected) return;
+    S.lrs = $('#optLrs').checked;
+    if (!S.chkS && S.darBasis && Object.keys(S.darBasis).length) applyStrenge(false);
+    renderGrading(); refresh(); dirty();
+    markStale(`Der Nachteilsausgleich wurde ${S.lrs ? 'eingeschaltet' : 'ausgeschaltet'}. Zählung${S.chkS ? '' : ' und Darstellungsvorschlag'} sind angepasst; Bewertung und Rückmeldung beruhen noch auf der bisherigen Fehlerbilanz. Beim erneuten Korrigieren werden die sprachlichen Markierungen wiederverwendet.`);
+  });
   $('#toFotos').addEventListener('click', () => { if (needStufe($('#setupMsg'))) return; say($('#setupMsg'), ''); showTab('fotos'); });
   $('#nextBtn').addEventListener('click', () => nextExam());
   $('#newBtn').addEventListener('click', () => nextExam(true));
