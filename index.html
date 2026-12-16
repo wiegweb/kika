@@ -465,6 +465,16 @@ input.str:active::-moz-range-thumb { transform: scale(1.3); box-shadow: 0 4px 12
 .f-doubt { background: rgba(218, 123, 147, .36); border-radius: 3px; }
 .f-approx { background: rgba(55, 111, 111, .2); border-radius: 3px; }
 .pmargin .mc.k-s { white-space: nowrap; }
+.mk-tools { position: fixed; z-index: 60; display: grid; gap: 8px; }
+.mk-tools button { width: 38px; height: 38px; border: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; cursor: pointer; box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(0, 0, 0, .45); }
+.mk-tools .mk-del { background: var(--bar); }
+.mk-tools .mk-edit { background: var(--accent); }
+.mk-tools .bi { width: 18px; height: 18px; }
+.mk-sel { background: rgba(255, 196, 0, .45) !important; border-radius: 3px; }
+#redoBtn { padding-left: 12px; padding-right: 12px; }
+#undoBtn:disabled, #redoBtn:disabled { opacity: .45; }
+.mk-hl { position: absolute; z-index: 3; border-radius: 6px; background: rgba(255, 196, 0, .28); box-shadow: 0 0 0 2.5px rgba(255, 170, 0, .95); pointer-events: none; animation: mkPulse 1.4s ease-out 2; }
+@keyframes mkPulse { 50% { box-shadow: 0 0 0 6px rgba(255, 170, 0, .35); } }
 .mk-nav { display: flex; align-items: center; gap: 6px; margin: 4px 0 10px; position: sticky; top: 0; z-index: 2; background: var(--card, inherit); padding: 4px 0; }
 .mk-nav .mk-b { min-width: 40px; font-size: 20px; line-height: 1; padding: 6px 10px; }
 .mk-nav .mk-t { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 4px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
@@ -579,16 +589,16 @@ input.str:active::-moz-range-thumb { transform: scale(1.3); box-shadow: 0 4px 12
 .sel:focus-visible { outline: 3px solid var(--pink); outline-offset: 5px; }
 .sel.thin { min-width: 0; min-height: 0; background: none; border-radius: 4px; box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 3px rgba(255, 255, 255, .75); }
 .sel.thin::after { content: ''; position: absolute; inset: -12px -4px; }
-.sel.thin .sel-x, .sel.thin .sel-edit { top: 50%; transform: translateY(-28%); z-index: 1; }
-.sel.thin .sel-x { right: -44px; }
-.sel.thin .sel-edit { left: -44px; }
+.sel.thin .sel-x, .sel.thin .sel-edit { top: 50%; z-index: 1; right: -44px; left: auto; }
+.sel.thin .sel-x { transform: translateY(calc(-50% - 18px)); }
+.sel.thin .sel-edit { transform: translateY(calc(-50% + 18px)); }
 .sel.thin .sel-h { top: 50%; bottom: auto; transform: translateY(-50%); width: 13px; height: 13px; z-index: 1; }
 .sel.thin .sel-h.l { left: -8px; }
 .sel.thin .sel-h.r { right: -8px; }
 .sel-link { position: absolute; z-index: 2; border-radius: 8px; background: rgba(55, 111, 111, .1); box-shadow: 0 0 0 1.5px rgba(55, 111, 111, .6); pointer-events: none; }
 .sel-x, .sel-edit { position: absolute; top: -38px; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: 50%; color: #fff; cursor: pointer; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .45); touch-action: manipulation; }
-.sel-x { right: -8px; background: var(--bar); }
-.sel-edit { left: -8px; background: var(--accent); }
+.sel-x { right: -40px; top: -38px; background: var(--bar); }
+.sel-edit { right: -40px; top: -2px; background: var(--accent); }
 .sel-x .bi, .sel-edit .bi { width: 16px; height: 16px; }
 .sel-x .bi svg, .sel-edit .bi svg { stroke-width: 2.4; }
 .sel-x::before, .sel-edit::before { content: ''; position: absolute; inset: -8px; }
@@ -677,7 +687,7 @@ input.sel-input, textarea.sel-input { position: absolute; z-index: 4; min-height
 .ktog { flex: 1; min-width: 0; display: grid; grid-template-columns: 12px auto minmax(0, 1fr); align-items: start; column-gap: 8px; row-gap: 4px; padding: 8px 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1.35; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ktog .kchev { width: 8px; height: 8px; margin: .42em 0 0 1px; border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; border-radius: 1px; transform: rotate(-45deg); opacity: .75; transition: transform .15s ease-out; }
 tr.kr.open .ktog .kchev, .hk.open .ktog .kchev { transform: rotate(45deg) translate(-2px, -2px); }
-.ktog .ktx { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ktog .ktx { font-size: 14px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 tr.kr.open .ktog .ktx, .hk.open .ktog .ktx { display: block; overflow: visible; }
 .ktog .kmeta { grid-column: 2 / -1; }
 .kmeta { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 12px; line-height: 1.6; }
@@ -1245,9 +1255,9 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
         <div class="paper sample" id="fixSample"></div>
       </details>
       <details class="fold" id="profileBox">
-        <summary>Korrekturprofil <span class="fold-meta" id="profileMeta"></span></summary>
+        <summary>Persönliches Korrekturprofil <span class="fold-meta" id="profileMeta"></span></summary>
         <p class="mhint">Daran hält sich die KI. Der Text liegt nur in diesem Browser: nach Änderungen sichern.</p>
-        <textarea id="profileText" rows="18" aria-label="Korrekturprofil" spellcheck="false"></textarea>
+        <textarea id="profileText" rows="18" aria-label="Persönliches Korrekturprofil" spellcheck="false"></textarea>
         <div class="sfoot"><button class="linkbtn" id="profileCopy" type="button">Profil kopieren (Sicherung)</button> <button class="linkbtn" id="profileReset" type="button">Vorlage wiederherstellen</button></div>
       </details>
       <details class="fold" id="logBox">
@@ -1332,7 +1342,7 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
           </ol>
           <div class="assign" id="assignHint" hidden>Zuordnen: <span class="what"></span> – jetzt die Stelle im Text markieren. <button class="btn small" id="assignCancel" type="button">Abbrechen</button></div>
           <div class="assign" id="photoHint" hidden><span class="what"></span> <button class="btn small" id="photoCancel" type="button">Abbrechen</button></div>
-          <div class="view-bar"><div class="seg" id="viewSeg" role="group" aria-label="Ansicht"><button data-v="foto"><span class="bi" data-ic="fotos"></span>Foto</button><button data-v="text"><span class="bi" data-ic="abschrift"></span>Abschrift</button></div><button class="btn" id="bigBtn" type="button" aria-pressed="false"><span class="bi" data-ic="gross"></span><span class="bt">Foto größer</span></button><button class="btn" id="undoBtn" type="button" hidden><span class="bi" data-ic="zurueck"></span>Rückgängig</button><span class="view-hint" id="viewHint"></span></div>
+          <div class="view-bar"><div class="seg" id="viewSeg" role="group" aria-label="Ansicht"><button data-v="foto"><span class="bi" data-ic="fotos"></span>Foto</button><button data-v="text"><span class="bi" data-ic="abschrift"></span>Abschrift</button></div><button class="btn" id="bigBtn" type="button" aria-pressed="false"><span class="bi" data-ic="gross"></span><span class="bt">Foto größer</span></button><button class="btn" id="undoBtn" type="button" hidden title="Rückgängig"><span class="bi" data-ic="zurueck"></span>Rückgängig</button><button class="btn" id="redoBtn" type="button" hidden title="Wiederherstellen" aria-label="Wiederherstellen"><span class="bi" data-ic="vor"></span></button><span class="view-hint" id="viewHint"></span></div>
           <nav class="pager" id="pager" aria-label="Seiten" hidden></nav>
           <div class="tasks-box" id="mapTasks" hidden></div>
           <div class="photos" id="photos" hidden></div>
@@ -4015,7 +4025,7 @@ Gib NUR JSON zurück, je neu gelesener Zeile ein Eintrag mit ihrer Nummer:
   function genderPart(S) {
     if (S.fach !== 'Deutsch' || !KT.isOn(S.fach, 'gendern')) return { rule: '', json: '' };
     return {
-      rule: '\nGENDERHINWEIS (kein Fehler, nur zur Sensibilisierung): Personenbezeichnungen im generischen Maskulinum, die gemischte Gruppen oder beliebige Personen meinen (z. B. „die Lehrer“, „alle Schüler“, „den Experten“, „jeder Leser“), unter "gendern" aufführen: "z", "text" = das Wort genau wie in der Abschrift, "korrektur" = die gegenderte Form (z. B. "Lehrer*innen", "Expert*innen"). Ebenso die Pronomen und Artikel, die sich darauf beziehen, jeweils als eigener Eintrag (z. B. "seine" → "seine*ihre", "jeder" → "jede*r", "er" → "er*sie", "ihm" → "ihm*ihr"); die Korrektur muss mit dem Wort aus der Abschrift beginnen oder es enthalten, damit nur die Ergänzung rot erscheint. NICHT unter "fehler" aufführen. Neutrale Formen (Jugendliche, Lehrkräfte, Fachleute) und eindeutig nur männliche Gruppen weglassen.\n',
+      rule: '\nGENDERHINWEIS (kein Fehler, nur zur Sensibilisierung): Personenbezeichnungen im generischen Maskulinum, die gemischte Gruppen oder beliebige Personen meinen (z. B. „die Lehrer“, „alle Schüler“, „den Experten“, „jeder Leser“), unter "gendern" aufführen: "z", "text" = das Wort genau wie in der Abschrift, "korrektur" = die gegenderte Form (z. B. "Lehrer*innen", "Expert*innen"). Ebenso die Pronomen und Artikel, die sich darauf beziehen, jeweils als eigener Eintrag (z. B. "seine" → "seine*ihre", "jeder" → "jede*r", "er" → "er*sie", "ihm" → "ihm*ihr"); die Korrektur muss mit dem Wort aus der Abschrift beginnen oder es enthalten, damit nur die Ergänzung rot erscheint. NICHT unter "fehler" aufführen. Neutrale Formen (Jugendliche, Lehrkräfte, Fachleute) und eindeutig nur männliche Gruppen weglassen. NUR offene Gruppen oder beliebige Personen – keine Bezeichnung einer bestimmten, benannten Person (z. B. „der Sprachwissenschaftler Helmut Glück“, „die Autorin“ eines bestimmten Textes): dort kein Genderhinweis.\n',
       json: ',"gendern":[{"z":3,"text":"Lehrer","korrektur":"Lehrer*innen"},{"z":3,"text":"seine","korrektur":"seine*ihre"}]'
     };
   }
@@ -4102,7 +4112,8 @@ ${list}`;
     if (KT.isOn(f, 'folgerichtig')) r.push('- "folgerichtig" ((✓)): Kriterium weitgehend erfüllt ODER folgerichtig (richtig auf Grundlage eines früheren Fehlers) → "kriterium" angeben.');
     if (KT.isOn(f, 'ungenau')) r.push('- "ungenau" (≀): ungenau, unvollständig oder fragwürdig → die Stelle wird gewellt unterstrichen. "kommentar" beginnt mit „genauer!“ oder „ungenau:“, wenn nötig mit kurzer Ausschärfung („ungenau: welche Details?“, „genauer: wofür?“) – ODER ist ein kurzer Denkanstoß, der zur Lösung führt, ohne sie zu verraten (z. B. „Achte auf den Gegensatz zwischen dem, was er sagt, und dem, was er tut!“, höchstens 14 Wörter).');
     if (KT.isOn(f, 'klammern')) r.push(`- "streichen" (${KT.signLabel(f, 'klammern')}): inhaltlich überflüssig → der Ausschnitt wird eingeklammert.`);
-    if (KT.isOn(f, 'einfuegen')) r.push(`- "fehlt" (${KT.signLabel(f, 'einfuegen')}): hier fehlt etwas Wesentliches → "text" = Wort vor der Lücke, "kommentar" nennt, was fehlt.`);
+    if (KT.isOn(f, 'einfuegen')) r.push(`- "fehlt" (${KT.signLabel(f, 'einfuegen')}): NUR wenn im Satz ein oder mehrere Wörter fehlen → "text" = Wort vor der Lücke, "kommentar" nennt, was fehlt.`);
+    r.push(`- Fehlt ein inhaltlicher Aspekt, ${KT.isOn(f, 'einfuegen') ? `NICHT "fehlt" (${KT.signLabel(f, 'einfuegen')}) verwenden, sondern` : ''} an der passenden Stelle einen Randkommentar „hier vielleicht auch: …“ setzen (beim Zeichen, das dort passt${KT.isOn(f, 'ungenau') ? ', meist "ungenau"' : ''}).`);
     const rem = KT.signList(f).filter((d) => d.pass === 'remark' && KT.isOn(f, d.id));
     for (const d of rem) r.push(`- "${d.id}+" / "${d.id}-": Stärke bzw. Schwäche im Bereich ${d.desc} (Randkürzel).`);
     if (rem.length) r.push('  Bei Randkürzeln kann "kommentar" die betroffene Kategorie nennen (z. B. Aufgabenbezug, Belegtechnik, Eigenständigkeit).');
@@ -6276,7 +6287,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.6.2';
+  KT.VERSION = '10.7';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -6322,6 +6333,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     gross: svg('<path d="M14.2 4.5h5.3v5.3M9.8 19.5H4.5v-5.3M19.3 4.7l-5.8 5.8M4.7 19.3l5.8-5.8"/>'),
     stift: svg('<path d="M4.6 19.4l.9-4.1L16.3 4.5a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.7 18.5z"/><path d="m14.5 6.3 3.2 3.2"/>'),
     zurueck: svg('<path d="M8.6 5.2 4.6 9.2l4 4"/><path d="M5 9.2h9.3a4.9 4.9 0 0 1 0 9.8H9.6"/>'),
+    vor: svg('<path d="M15.4 5.2l4 4-4 4"/><path d="M19 9.2H9.7a4.9 4.9 0 0 0 0 9.8h4.7"/>'),
+    muell: svg('<path d="M4.5 6.8h15M9.6 6.8V4.9a1.2 1.2 0 0 1 1.2-1.2h2.4a1.2 1.2 0 0 1 1.2 1.2v1.9M6.4 6.8l.9 11.9a1.6 1.6 0 0 0 1.6 1.5h6.2a1.6 1.6 0 0 0 1.6-1.5l.9-11.9M10.2 10.6v5.8M13.8 10.6v5.8"/>'),
     gehirn: svg('<path d="M12 5.6a2.8 2.8 0 0 0-5.3-1.2 3 3 0 0 0-2.5 4.3 3.3 3.3 0 0 0-.5 5.2 3.1 3.1 0 0 0 2.6 4.3 2.9 2.9 0 0 0 5.7.4z"/><path d="M12 5.6a2.8 2.8 0 0 1 5.3-1.2 3 3 0 0 1 2.5 4.3 3.3 3.3 0 0 1 .5 5.2 3.1 3.1 0 0 1-2.6 4.3 2.9 2.9 0 0 1-5.7.4"/><path d="M8.3 9.9a2.6 2.6 0 0 0 3.7 1.5M15.7 14.3a2.6 2.6 0 0 0-3.7-1.5"/>'),
     stapel: svg('<rect x="7.25" y="3.25" width="12.5" height="14.5" rx="2.4"/><path d="M4.25 7.25v11.1a2.4 2.4 0 0 0 2.4 2.4h9.1"/><path d="M10.4 8.4h6.2M10.4 12h6.2"/>'),
     zahnrad: svg('<path d="M10.48 5.68 L10.84 3.38 L13.16 3.38 L13.52 5.68 L15.40 6.46 L17.28 5.08 L18.92 6.72 L17.54 8.60 L18.32 10.48 L20.62 10.84 L20.62 13.16 L18.32 13.52 L17.54 15.40 L18.92 17.28 L17.28 18.92 L15.40 17.54 L13.52 18.32 L13.16 20.62 L10.84 20.62 L10.48 18.32 L8.60 17.54 L6.72 18.92 L5.08 17.28 L6.46 15.40 L5.68 13.52 L3.38 13.16 L3.38 10.84 L5.68 10.48 L6.46 8.60 L5.08 6.72 L6.72 5.08 L8.60 6.46z"/><circle cx="12" cy="12" r="2.7"/>')
@@ -7063,8 +7076,14 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   S.strenge = { kurs: 'GK', k: {} }; S.darBasis = {}; S.inhBasis = {}; S.darStr = '';
   const RUN = {}; // gesperrte Starter (siehe unten)
   // Rückgängig für Änderungen direkt im Foto (verschieben, entfernen, Text ändern)
-  const UNDO = [];
-  const updUndo = () => { const u = $('#undoBtn'); if (u) u.hidden = !UNDO.length || S.view !== 'foto'; const ph = $('#photos'); if (ph) ph.dataset.undo = UNDO.length ? '1' : '0'; };
+  const UNDO = [], REDO = [];
+  const updUndo = () => {
+    const u = $('#undoBtn'), r = $('#redoBtn');
+    if (u) u.hidden = !UNDO.length && !REDO.length;
+    if (u) u.disabled = !UNDO.length;
+    if (r) { r.hidden = !UNDO.length && !REDO.length; r.disabled = !REDO.length; }
+    const ph = $('#photos'); if (ph) { ph.dataset.undo = UNDO.length ? '1' : '0'; ph.dataset.redo = REDO.length ? '1' : '0'; }
+  };
 
   /* ---------- KI-Status ---------- */
   async function initAI() {
@@ -7306,7 +7325,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       return b;
     };
     const reset = fold('Zurücksetzen', 'auf die Vorlage', false,
-      h('div', { class: 'btns' }, rs('zeichen', 'Korrekturzeichen'), rs('positiv', 'Positivkorrektur'), rs('profil', 'Korrekturprofil'), rs('abgleich', 'Abgleich')),
+      h('div', { class: 'btns' }, rs('zeichen', 'Korrekturzeichen'), rs('positiv', 'Positivkorrektur'), rs('profil', 'Persönliches Korrekturprofil'), rs('abgleich', 'Abgleich')),
       note('Gilt für Deutsch und Englisch. Wer die jetzige Einrichtung behalten will, sichert sie vorher im Korrekturstapel unter „Gerät wechseln“ (nur Korrekturvorlage).'));
 
     openModal('Einstellungen', h('div', { class: 'set' }, help, ki, word, reset), [{ label: 'Fertig', cls: 'primary' }], { wide: true });
@@ -8985,7 +9004,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     for (const m of KT.illegibleMarks(S.lines, S.fach)) if (!marks.some((x) => KT.overlaps(x, m))) marks.push(m);
     S.lkLost = keepTeacherMarks(marks, unplaced);
     S.marks = marks; S.relined = false; // neue Markierungen passen zu den neuen Zeilen
-    S.sel = null; S.gsAdj = null; UNDO.length = 0; S.rbDone = {};
+    S.sel = null; S.gsAdj = null; UNDO.length = 0; REDO.length = 0; S.rbDone = {};
     S.unplaced = unplaced;
     S.points = {}; S.reasons = {}; S.notAssessed = {}; S.darBasis = {}; S.inhBasis = {}; S.stellen = {};
     const krit = (S.ewh && S.ewh.kriterien) || [];
@@ -9048,7 +9067,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     } catch (e) { if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err'); return; }
     S.lkLost = keepTeacherMarks(marks, unplaced);
     S.marks = marks; S.relined = false; // neue Markierungen passen zu den neuen Zeilen
-    S.sel = null; S.gsAdj = null; UNDO.length = 0; S.rbDone = {};
+    S.sel = null; S.gsAdj = null; UNDO.length = 0; REDO.length = 0; S.rbDone = {};
     S.unplaced = unplaced;
     S.points = {}; S.reasons = {}; S.notAssessed = {}; S.darBasis = {}; S.inhBasis = {}; S.stellen = {};
     const krit = (S.ewh && S.ewh.kriterien) || [];
@@ -9320,7 +9339,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     ['Erwartungshorizont', (v) => v.ewh, true],
     ['Material', (v) => v.material, true],
     ['Ergänzungen', (v) => v.extra, true],
-    ['Korrekturprofil', (v) => v.profil, true],
+    ['Persönliches Korrekturprofil', (v) => v.profil, true],
     ['Korrekturzeichen', (v) => v.zeichen],
     ['Positivkorrektur', (v) => v.positiv],
     ['Korrekturtiefe', (v) => [v.depth, !!v.vertieft]],
@@ -9910,6 +9929,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (!foto) { $('#pager').hidden = true; pgSide.on = false; placeSide(); } else renderPager();
     updUndo();
     if (foto) schedulePhotos(quiet ? 120 : 0);
+    // zuletzt angesehenes Zeichen auch in der anderen Ansicht zeigen (im Foto ungefähr)
+    if (!quiet && mkCur && typeof markById === 'function' && markById(mkCur)) { const id = mkCur; setTimeout(() => { if (mkCur === id && S.view === v) showMarkAt(markById(id)); }, foto ? 250 : 50); }
   }
   // Foto größer: am iPad quer über die ganze Breite (Hinweise und Bewertung rutschen darunter), im Hochformat und am Handy vergrößert zum Verschieben
   function setBig(on) {
@@ -10037,6 +10058,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       // Antippen wählt aus (Rahmen zum Verschieben, × zum Entfernen); daneben tippen hebt die Auswahl auf
       const b = hits[0];
       S.sel = b ? { pi, id: b.id, part: b.part, li: b.li } : null;
+      if (b && b.id && b.part !== 'gesamt') mkCur = b.id;
       S.selTapAt = b ? performance.now() : 0;
       drawSel();
     });
@@ -10229,18 +10251,27 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
      Korrektur über dem Fehler ('fix'), Klammern ('br'), Einfügung ('ins'), Pfeil, Bogen; dazu der Gesamtsatz ('gesamt').
      Verschieben und Länge ändern wirken nur auf den gewählten Teil (m.adj), × entfernt die Markierung
      (bei der Korrektur über dem Fehler nur diese), Doppeltipp ändert den Text. */
-  function pushUndo(fn) { UNDO.push(fn); if (UNDO.length > 40) UNDO.shift(); updUndo(); }
-  function undoMark(m) {
-    const snap = Object.assign({}, m);
-    snap.adj = m.adj ? JSON.parse(JSON.stringify(m.adj)) : undefined;
-    snap.photo = m.photo ? Object.assign({}, m.photo) : m.photo;
-    pushUndo(() => { for (const k of Object.keys(m)) if (!(k in snap)) delete m[k]; Object.assign(m, snap); if (snap.adj === undefined) delete m.adj; });
+  // Stand der Markierungen vor jeder Änderung merken; Rückgängig und Wiederherstellen tauschen ganze Stände
+  const undoSnap = () => JSON.stringify({ marks: S.marks, unplaced: S.unplaced, g: S.gesamtsatz, a: S.gsAdj || null });
+  function pushUndo() { UNDO.push(undoSnap()); if (UNDO.length > 40) UNDO.shift(); REDO.length = 0; updUndo(); }
+  function undoMark() { pushUndo(); }
+  function undoGesamt() { pushUndo(); }
+  function restoreSnap(t) {
+    const o = JSON.parse(t);
+    S.marks = o.marks; S.unplaced = o.unplaced; S.gesamtsatz = o.g; S.gsAdj = o.a;
+    S.assign = null; S.sel = null; closeMarkTools();
+    renderFeedback(); drawSel(); refresh(); dirty();
   }
-  function undoGesamt() {
-    const g = S.gesamtsatz, a = S.gsAdj ? Object.assign({}, S.gsAdj) : null;
-    pushUndo(() => { S.gesamtsatz = g; S.gsAdj = a; renderFeedback(); });
+  function undoStep(dir) {
+    const from = dir < 0 ? UNDO : REDO, to = dir < 0 ? REDO : UNDO;
+    if (!from.length) return;
+    to.push(undoSnap());
+    restoreSnap(from.pop());
+    updUndo();
   }
-  $('#undoBtn').addEventListener('click', () => { const f = UNDO.pop(); if (f) { f(); S.sel = null; drawSel(); refresh(); } updUndo(); });
+  $('#undoBtn').addEventListener('click', () => undoStep(-1));
+  $('#redoBtn').addEventListener('click', () => undoStep(1));
+  KT._t.undo = () => undoStep(-1); KT._t.redo = () => undoStep(1);
   const selKey = (sel) => (sel.part === 'u' ? 'u:' + sel.li : sel.part);
   const selHas = (b, sel) => b.id === sel.id && b.part === sel.part && (sel.part !== 'u' || b.li === sel.li);
   const PART_NAME = { u: 'Stelle im Text', rand: 'Randeintrag', fix: 'Korrektur über dem Fehler', br: 'Klammer', ins: 'Einfügung', pfeil: 'Pfeil', bogen: 'Bogen', gesamt: 'Gesamtsatz' };
@@ -10272,8 +10303,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (thin) { const ys = own.map((b) => b.ly); bb = { x0: bb.x0, x1: bb.x1, y0: Math.min(...ys), y1: Math.max(...ys) }; }
     const what = sel.part === 'gesamt' ? 'Gesamtsatz' : `${PART_NAME[sel.part] || 'Markierung'}${m ? ' ' + markName(m) : ''}`;
     const frame = h('div', { class: 'sel' + (sizable ? ' sizable' : '') + (thin ? ' thin' : ''), tabindex: '0', role: 'group', 'aria-label': `${what} ausgewählt. Ziehen verschiebt, Entf entfernt, Eingabe ändert den Text.` },
-      h('button', { class: 'sel-x', type: 'button', 'aria-label': `${what} entfernen`, title: 'Entfernen', onclick: (e) => { e.stopPropagation(); removeSel(); } }, ic('close')),
-      h('button', { class: 'sel-edit', type: 'button', 'aria-label': `${what} ändern`, title: 'Ändern', onclick: (e) => { e.stopPropagation(); if (m) editMark(m, { pi: sel.pi }); else startEdit(); } }, ic('stift')),
+      h('button', { class: 'sel-x', type: 'button', 'aria-label': `${what} löschen`, title: 'Löschen', onclick: (e) => { e.stopPropagation(); removeSel(); } }, ic('muell')),
+      h('button', { class: 'sel-edit', type: 'button', 'aria-label': `${what} bearbeiten`, title: 'Bearbeiten', onclick: (e) => { e.stopPropagation(); if (m) editMark(m, { pi: sel.pi }); else startEdit(); } }, ic('zahnrad')),
       sizable ? h('span', { class: 'sel-h l', 'aria-hidden': 'true' }) : null, sizable ? h('span', { class: 'sel-h r', 'aria-hidden': 'true' }) : null);
     place(frame, bb, r, thin ? 4 : 6);
     wrap.append(frame);
@@ -10458,7 +10489,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
      Antippen des Eintrags öffnet die Markierung zum Bearbeiten. */
   const mkLi = (m) => (m.segs && m.segs[0] ? m.segs[0].li : m.pos ? m.pos.li : -1);
   const mkOff = (m) => (m.segs && m.segs[0] ? m.segs[0].s : m.pos ? (m.pos.at || 0) : 0);
-  let mkCur = null; // Kennung des zuletzt gezeigten Zeichens
+  var mkCur = null; // Kennung des zuletzt gezeigten Zeichens (var: wird schon beim Start in setView gelesen)
   function markNav(live) {
     const list = live.filter((m) => mkLi(m) >= 0 && S.lines[mkLi(m)]).sort((a, b) => mkLi(a) - mkLi(b) || mkOff(a) - mkOff(b));
     if (!list.length) return null;
@@ -10484,14 +10515,34 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     show();
     return box;
   }
+  // im Foto: Rahmen um alle Teile des Zeichens (Lage im Foto ggf. nur geschätzt – daher „ungefähr“)
+  function hlPhotoMark(id, scroll) {
+    $$('#photos .mk-hl').forEach((x) => x.remove());
+    if (!id) return false;
+    const wrap = $$('#photos .photo-wrap').find((w) => w._r && w._r.boxes && w._r.boxes.some((b) => b.id === id) && w.offsetParent !== null);
+    if (!wrap) return false;
+    const r = wrap._r, groups = new Map();
+    for (const b of r.boxes) if (b.id === id) { const k = b.part + ':' + (b.li ?? ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(b); }
+    let first = null;
+    for (const bs of groups.values()) { // je Teil ein Rahmen: Stelle im Text und Randzeichen getrennt
+      const el = h('div', { class: 'mk-hl', 'aria-hidden': 'true' });
+      place(el, union(bs), r, 5);
+      wrap.append(el);
+      first = first || el;
+    }
+    if (scroll && first) first.scrollIntoView({ block: 'center', behavior: smooth() });
+    return !!first;
+  }
+  KT._t.hlPhotoMark = (id) => hlPhotoMark(id || mkCur);
   function showMarkAt(m) {
     const L = S.lines[mkLi(m)];
     if (!L) return;
     $$('#paper .mk-cur').forEach((el) => el.classList.remove('mk-cur'));
     if (S.view === 'foto' && $$('#photos figure.photo').length) {
       showPage(Math.max(0, photoOf(L.page)), 0, true);
-      const t = $('#pager').hidden ? $('#photos') : $('#pager');
-      t.scrollIntoView({ block: 'start', behavior: smooth() });
+      let n = 0;
+      const tryHl = () => { if (mkCur !== m.id) return; if (hlPhotoMark(m.id, true)) return; if (n++ < 30) setTimeout(tryHl, 100); else { const t = $('#pager').hidden ? $('#photos') : $('#pager'); t.scrollIntoView({ block: 'start', behavior: smooth() }); } };
+      tryHl();
       return;
     }
     const els = $$('#paper [data-ids]').filter((el) => el.dataset.ids.split(',').includes(m.id));
@@ -10539,7 +10590,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const keep = (m) => { if (m.zweifel) m._zw = m.zweifel; m.zweifel = ''; m.deleted = false; done[m.id] = 'keep'; };
     group('Zweifel', 'doubt', doubts, (m) => row(done[m.id], ref(m), h('span', null, `„${KT.spanText(S.lines, m)}“ – ${markName(m)}: `, h('em', null, m.zweifel || m._zw || '')),
       { label: 'Behalten', state: 'keep', run: () => { keep(m); refresh(); } },
-      { label: 'Entfernen', state: 'del', run: () => { if (m.zweifel) m._zw = m.zweifel; m.zweifel = ''; m.deleted = true; done[m.id] = 'del'; refresh(); } }),
+      { label: 'Entfernen', state: 'del', run: () => { pushUndo(); if (m.zweifel) m._zw = m.zweifel; m.zweifel = ''; m.deleted = true; done[m.id] = 'del'; refresh(); } }),
       { label: 'Alle behalten …', run: () => { doubts.forEach((m) => { if (!done[m.id]) keep(m); }); refresh(); } });
     group('Ungefähr gefunden', 'approx', approx, (m) => row(done[m.id], ref(m), `gesucht „${m.quote}“, markiert „${KT.spanText(S.lines, m)}“ (${markName(m)})`,
       { label: 'Passt', state: 'ok', run: () => { m.approx = false; done[m.id] = 'ok'; refresh(); } },
@@ -10597,8 +10648,39 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (sel && !sel.isCollapsed && sel.toString().trim()) return;
     const t = e.target.closest('[data-ids]');
     if (!t || t.classList.contains('fz')) return;
-    openMarks(t.dataset.ids.split(',').filter(Boolean));
+    const ids = t.dataset.ids.split(',').filter(Boolean);
+    if (ids.length === 1 && markById(ids[0])) { e.stopPropagation(); return openMarkTools(ids[0], t); }
+    openMarks(ids);
   });
+  /* Kleine Werkzeugleiste am angetippten Zeichen: Mülleimer (löschen, rückgängig machbar), darunter Zahnrad (bearbeiten) */
+  let mkTools = null;
+  function closeMarkTools() { if (mkTools) { mkTools.remove(); mkTools = null; } $$('#paper .mk-sel').forEach((x) => x.classList.remove('mk-sel')); }
+  function openMarkTools(id, el) {
+    closeMarkTools();
+    const m = markById(id);
+    if (!m) return;
+    $$('#paper [data-ids]').filter((x) => x.dataset.ids.split(',').includes(id)).forEach((x) => x.classList.add('mk-sel'));
+    mkCur = id;
+    mkTools = h('div', { class: 'mk-tools', role: 'toolbar', 'aria-label': `${markName(m)}: Werkzeuge` },
+      h('button', { class: 'mk-del', type: 'button', title: 'Löschen', 'aria-label': `${markName(m)} löschen`, onclick: (e) => { e.stopPropagation(); pushUndo(); const t = markById(id); if (t) t.deleted = true; closeMarkTools(); refresh(); dirty(); say($('#viewHint'), 'Gelöscht – „Rückgängig“ holt es zurück.'); } }, ic('muell')),
+      h('button', { class: 'mk-edit', type: 'button', title: 'Bearbeiten', 'aria-label': `${markName(m)} bearbeiten`, onclick: (e) => { e.stopPropagation(); closeMarkTools(); editMark(m); } }, ic('zahnrad')));
+    document.body.append(mkTools);
+    mkTools._el = el;
+    posMarkTools();
+    mkTools.querySelector('button').focus({ preventScroll: true });
+  }
+  // folgt dem Zeichen beim Scrollen (Schwung am iPad), statt zu verschwinden
+  function posMarkTools() {
+    if (!mkTools) return;
+    const el = mkTools._el;
+    if (!el || !el.isConnected) return closeMarkTools();
+    const rc = el.getBoundingClientRect();
+    mkTools.style.left = Math.min(innerWidth - 48, Math.max(6, rc.right + 6)) + 'px';
+    mkTools.style.top = Math.max(6, rc.top - 40) + 'px';
+  }
+  document.addEventListener('click', (e) => { if (mkTools && !e.target.closest('.mk-tools')) closeMarkTools(); }, true);
+  addEventListener('scroll', () => posMarkTools(), { passive: true, capture: true });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMarkTools(); });
   $('#paper').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const t = e.target.closest && e.target.closest('[data-ids][role="button"]');
@@ -10745,8 +10827,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         h('p', { class: 'ed-flag' }, 'Wird rot ergänzt, ohne Unterstreichung und ohne Randzeichen. Zählt nicht als Fehler.'),
         h('label', { class: 'field-block' }, h('span', { class: 'lbl' }, 'Form'), inp));
       return openModal('Genderhinweis', body, [
-        { label: 'Übernehmen', cls: 'primary', onclick: () => { const t = markById(m.id); if (t && inp.value.trim()) t.korrektur = inp.value.trim(); refresh(); } },
-        { label: 'Löschen', cls: 'danger', onclick: () => { const t = markById(m.id); if (t) t.deleted = true; refresh(); } },
+        { label: 'Übernehmen', cls: 'primary', onclick: () => { const t = markById(m.id); if (t && inp.value.trim()) { pushUndo(); t.korrektur = inp.value.trim(); } refresh(); } },
+        { label: 'Löschen', cls: 'danger', onclick: () => { const t = markById(m.id); if (t) { pushUndo(); t.deleted = true; } refresh(); } },
         { label: 'Abbrechen', cls: 'ghost' }]);
     }
     const d = Object.assign({}, m);
@@ -10791,6 +10873,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     body.append(h('div', { class: 'field-block' }, h('span', { class: 'lbl' }, 'Bereich'), kindSeg), rowArt, rowZ, h('label', { class: 'field-block' }, h('span', { class: 'lbl' }, 'Darstellung im Text'), stilSel), rowFix, rowGew, rowCom, rowKrit, rowRep);
     sync();
     const save = () => {
+      pushUndo();
       const t = m.isNew ? m : markById(m.id) || m;
       if (!m.isNew) { t.lk = true; if (t.kiArt === undefined) t.kiArt = t.art; } // Änderung der Lehrkraft (übersteht erneute Korrektur)
       t.kind = d.kind;
@@ -10821,7 +10904,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const buttons = [{ label: 'Übernehmen', cls: 'primary', onclick: save }];
     const fixLi = photoLineOf(m);
     if (!m.isNew && opt && opt.pi !== undefined && fixLi !== null && !mapOpen(opt.pi)) buttons.push({ label: 'Im Foto verschieben', cls: 'ghost', onclick: () => { startPhotoFix(m, opt.pi, fixLi); } });
-    if (!m.isNew) buttons.push({ label: 'Löschen', cls: 'danger', onclick: () => { const t = markById(m.id); if (t) t.deleted = true; refresh(); } });
+    if (!m.isNew) buttons.push({ label: 'Löschen', cls: 'danger', onclick: () => { const t = markById(m.id); if (t) { pushUndo(); t.deleted = true; } refresh(); } });
     buttons.push({ label: 'Abbrechen', cls: 'ghost' });
     openModal(m.isNew ? 'Markierung setzen' : 'Markierung ändern', body, buttons);
   }
