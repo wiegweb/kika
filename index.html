@@ -3304,7 +3304,7 @@ Object.assign(KT, {
       report();
       if (e && e.name === 'AbortError') throw { code: 'cancelled' };
       if (e && e.code) throw e;
-      throw { code: 'network', message: (e && e.message) || '' };
+      throw { code: 'network', mid: true, message: (e && e.message) || '' }; // Verbindung riss während der Antwort ab
     }
     report();
     if (!stop || stop === 'model_context_window_exceeded') throw { code: 'invalid_json', why: 'abgebrochen' };
@@ -3569,7 +3569,21 @@ Object.assign(KT, {
         return c;
       };
       const again = !['Wörter im Foto finden', 'Zeilen nachlesen'].includes(o.step);
-      const call = once().catch((e) => {
+      // Verbindung abgerissen (Gerät gesperrt, App gewechselt, Funkloch): sobald die Seite wieder sichtbar ist, einmal neu fragen
+      const visible = () => new Promise((res) => {
+        if (document.visibilityState === 'visible') return res();
+        const f = () => { if (document.visibilityState === 'visible' || ctl.signal.aborted) { document.removeEventListener('visibilitychange', f); res(); } };
+        document.addEventListener('visibilitychange', f);
+        ctl.signal.addEventListener('abort', f, { once: true });
+      });
+      const call = once().catch(async (e) => {
+        if (again && e && e.code === 'network' && !ctl.signal.aborted) {
+          console.warn(`KI-Verbindung (${o.step || 'Schritt'}) abgebrochen – zweiter Versuch`);
+          await visible(); await new Promise((r) => setTimeout(r, 1500));
+          if (ctl.signal.aborted) throw e;
+          streamed = 0; exact = null;
+          return once().catch((e2) => { if (e2 && typeof e2 === 'object') e2.retried = true; throw e2; });
+        }
         if (!again || !e || e.code !== 'invalid_json' || ctl.signal.aborted) throw e;
         console.warn(`KI-Antwort (${o.step || 'Schritt'}) ${e.why || 'unbrauchbar'} – zweiter Versuch`);
         if (e.why === 'abgeschnitten' || e.why === 'abgebrochen') { opts.bigOut = true; bigSteps.add(o.step); }
@@ -3610,7 +3624,7 @@ Object.assign(KT, {
       bad_model: 'Das eingestellte Modell gibt es bei diesem Anbieter nicht. Prüfe, ob dein API-Zugang das Modell unterstützt.',
       no_credit: 'Das Guthaben beim KI-Anbieter reicht nicht aus.',
       overloaded: 'Der KI-Anbieter ist gerade überlastet. Kurz warten, dann „Erneut versuchen“.',
-      network: 'Keine Verbindung zum KI-Anbieter. Internet prüfen – möglich ist auch, dass der Anbieter Aufrufe direkt aus dem Browser nicht erlaubt.'
+      network: e && e.mid ? 'Die Verbindung zum KI-Anbieter ist während der Antwort abgebrochen' + (e.retried ? ', auch beim zweiten Versuch' : '') + ' – oft, weil das Gerät gesperrt oder Safari verlassen wurde. Bitte „Erneut versuchen“.' : 'Keine Verbindung zum KI-Anbieter. Internet prüfen – möglich ist auch, dass der Anbieter Aufrufe direkt aus dem Browser nicht erlaubt.'
     };
     return M[c] || ('Verbindungsproblem' + (e && e.message ? ` (${String(e.message).slice(0, 120)})` : '') + '. Bitte „Erneut versuchen“.');
   }
@@ -6194,7 +6208,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.5.1';
+  KT.VERSION = '10.5.2';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -6444,15 +6458,35 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       h('div', { class: 'sfoot' }, h('button', { class: 'linkbtn', type: 'button', onclick: () => { try { localStorage.removeItem(LOG_KEY); } catch (e) { /* egal */ } renderLog(); } }, 'Abgleich leeren')));
   }
 
+  /* ---------- Bildschirm wachhalten, solange die KI arbeitet ----------
+     Sperrt sich das iPad oder geht Safari in den Hintergrund, bricht die laufende Verbindung ab (bezahlt ist sie dann trotzdem).
+     Zählt mit: mehrere Läufe zugleich (Stapel, Abschrift, Korrektur, Export) geben die Sperre erst am Ende frei. */
+  const AWAKE = { n: 0, lock: null, asking: false };
+  async function awakeLock() {
+    if (!AWAKE.n || AWAKE.lock || AWAKE.asking || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    AWAKE.asking = true;
+    try {
+      const l = await navigator.wakeLock.request('screen');
+      if (AWAKE.n && !AWAKE.lock) { AWAKE.lock = l; l.addEventListener('release', () => { if (AWAKE.lock === l) AWAKE.lock = null; }); } else l.release().catch(() => {});
+    } catch (e) { /* nicht erlaubt oder nicht vorhanden: dann eben ohne */ } finally { AWAKE.asking = false; }
+  }
+  function awake(on) {
+    AWAKE.n = Math.max(0, AWAKE.n + (on ? 1 : -1));
+    if (AWAKE.n) awakeLock();
+    else if (AWAKE.lock) { const l = AWAKE.lock; AWAKE.lock = null; l.release().catch(() => {}); }
+  }
+  // nach dem Zurückkehren ist die Sperre vom Browser aufgehoben: neu anfordern, solange noch etwas läuft
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') awakeLock(); });
+
   /* ---------- Sperre: ein Lauf zur Zeit (Doppelklick startet nichts doppelt) ---------- */
   const busy = new Set();
   function exclusive(key, btnSel, fn) {
     return async (...a) => {
       if (busy.has(key)) return undefined;
-      busy.add(key);
+      busy.add(key); awake(true);
       const btns = $$(btnSel);
       btns.forEach((b) => { b.disabled = true; });
-      try { return await fn(...a); } finally { busy.delete(key); btns.forEach((b) => { b.disabled = false; }); }
+      try { return await fn(...a); } finally { busy.delete(key); awake(false); btns.forEach((b) => { b.disabled = false; }); }
     };
   }
 
@@ -6753,7 +6787,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         }
       }, 'Abbrechen');
       box.append(h('div', { class: 'tasks-head' }, h('strong', null, title), sumEl), ul,
-        h('div', { class: 'tasks-foot' }, h('span', { class: 'muted small' }, 'Fenster bitte geöffnet lassen.'), stop));
+        h('div', { class: 'tasks-foot' }, h('span', { class: 'muted small' }, 'Bitte Safari bzw. dieses Fenster nicht verlassen und das Gerät nicht sperren – sonst bricht die Verbindung ab.'), stop));
       const tm = setInterval(draw, 1000);
       function draw() {
         ul.innerHTML = '';
@@ -11538,13 +11572,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     try { await stDel(r.id); } catch (e) { /* egal */ }
     renderStapel();
   }
-  async function wake(on) {
-    try {
-      if (on && navigator.wakeLock && !STAPEL.lock) { STAPEL.lock = await navigator.wakeLock.request('screen'); STAPEL.lock.addEventListener('release', () => { STAPEL.lock = null; }); }
-      if (!on && STAPEL.lock) { await STAPEL.lock.release(); STAPEL.lock = null; }
-    } catch (e) { STAPEL.lock = null; }
-  }
-  document.addEventListener('visibilitychange', () => { if (STAPEL.running && document.visibilityState === 'visible') wake(true); });
+  async function wake(on) { awake(on); } // Stapel: dieselbe gezählte Sperre wie jeder andere Lauf
   const askYes = (title, text, okLabel) => new Promise((res) => openModal(title, h('p', null, text), [{ label: okLabel, cls: 'primary', onclick: () => res(true) }, { label: 'Abbrechen', cls: 'ghost', onclick: () => res(false) }]));
   // Gegenlesen im Stapel: gefundene stillschweigende Verbesserungen gleich zurücknehmen (die Lehrkraft sieht sie später als „übernommen“)
   function uniqueHint(line, hint) {
