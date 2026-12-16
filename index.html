@@ -4111,7 +4111,10 @@ ${list}`;
   const MASSSTAB = `Maßstab sind die Formulierungen der Abiturvorgaben:
    - Etwa die HÄLFTE der Punkte: Die Anforderung ist in Grundzügen erfüllt – einige der erwarteten Aspekte, insgesamt plausibel, hinreichend klar, präzise und fachlich korrekt.
    - Die VOLLE Punktzahl: Die Anforderung ist im Rahmen einer differenzierten Schwerpunktsetzung schlüssig, präzise und fachlich korrekt erfüllt. Dafür müssen NICHT alle im Erwartungshorizont genannten Gesichtspunkte vorkommen – der Erwartungshorizont nennt mögliche Aspekte, keine Liste zum Abhaken. Gleichwertige eigene Lösungen zählen genauso.
-   - Beispielhafte Angaben im Erwartungshorizont („z. B.“, „etwa“, „u. a.“, „beispielsweise“, „wie“) sind Möglichkeiten, keine Pflicht: Andere passende Beispiele, Belege oder Formulierungen gelten gleichwertig, und fehlt ein dort genanntes Beispiel, ist das kein Abzug. Hier grundsätzlich großzügig bewerten.
+   - Angaben im Erwartungshorizont mit „z. B.“, „etwa“ oder „u. a.“ sind keine Liste zum Abhaken. Jeweils gilt: Andere passende Beispiele zählen gleich, ein fehlendes ist kein Abzug.
+     „z. B.“ (auch „beispielsweise“): Beispiele der genannten Art müssen vorkommen – eines der genannten oder ein gleichwertiges eigenes.
+     „etwa“: Die Antwort soll ungefähr den Inhalt haben, der dort ausgeschärft ist – sinngemäß, nicht wörtlich.
+     „u. a.“: Mehrere Beispiele der genannten Art müssen vorkommen – nicht alle genannten, eigene passende zählen mit.
    - Stehen die Aussagen zu einem Kriterium verteilt an verschiedenen Stellen des Textes, zählen sie inhaltlich voll – nicht auf inhaltlicher Ebene abwerten. Ein Mangel in Aufbau oder Gliederung betrifft höchstens die Darstellungsleistung.
    - Dazwischen und darunter entsprechend abstufen; 0 nur, wenn die Anforderung nicht bearbeitet oder ganz verfehlt ist.
    Ganze Punkte (0 bis max.; keine halben Punkte, im Zweifel aufrunden). Bewerte nach dem Erwartungshorizont wie eine erfahrene, faire Lehrkraft und nach dem Korrekturprofil (falls angegeben): Es zählt, was im Text steht. Gepflegte Sprache und saubere Form ersetzen keine inhaltliche Leistung; Qualität zählt mehr als Vollständigkeit. Zusatzpunkte nur, wenn der Text sie hergibt. Die Fehlerdichte steht unten fertig ausgerechnet: übernimm sie, rechne nicht selbst.`;
@@ -6238,7 +6241,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.6';
+  KT.VERSION = '10.6.1';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -8559,7 +8562,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         if (hnt.error) { hl.append(h('li', { class: 'hint-err' }, hnt.error)); continue; }
         const li = h('li', { class: 'hint-item' },
           h('span', { class: 'hz' }, `Z. ${hnt.zeile}`),
-          h('span', null, hnt.abschrift ? `„${hnt.abschrift}“` : '(nichts)', ' → beim Gegenlesen gelesen als ', h('strong', null, hnt.original ? `„${hnt.original}“` : '(nichts)'), hnt.art ? h('span', { class: 'muted' }, ` · ${hnt.art}`) : null));
+          h('span', null, hnt.abschrift ? `„${hnt.abschrift}“` : '(nichts)', ' unsicher → gelesen als ', h('strong', null, hnt.original ? `„${hnt.original}“` : '(nichts)'), hnt.art ? h('span', { class: 'muted' }, ` · ${hnt.art}`) : null));
         if (hnt.auto) { li.classList.add('done'); li.append(h('span', { class: 'muted' }, ' · im Stapel übernommen')); hl.append(li); continue; }
         const apply = h('button', { class: 'btn small', type: 'button', onclick: () => {
           const ok = setLine(hnt.zeile, (line) => {
