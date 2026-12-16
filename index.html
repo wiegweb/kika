@@ -1931,6 +1931,10 @@ function widenPunct(L, seg) {
 /* ---------- Markierungen platzieren ---------- */
 let MARK_SEQ = 1;
 function newId() { return 'm' + MARK_SEQ++; }
+// gespeicherte Arbeit geladen: neue Kennungen oberhalb der vorhandenen (sonst gäbe es „m1“ zweimal in einer Arbeit)
+function reserveIds(lists) {
+  for (const l of lists) for (const m of l || []) { const n = /^m(\d+)$/.exec(String(m && m.id)); if (n && +n[1] >= MARK_SEQ) MARK_SEQ = +n[1] + 1; }
+}
 // Unleserliche Stellen ([unleserlich] bzw. [?] in der Abschrift) bekommen „unleserlich“ am Rand, das Zeichen wird unterstrichen
 function illegibleMarks(lines, fach) {
   if (!isOn(fach, 'unleserlich')) return [];
@@ -2498,12 +2502,10 @@ function num(v) {
 function gradeFor(total, max, key) {
   const k = (key || []).filter((e) => e && String(e.note || '').trim() && isFinite(num(e.ab)));
   if (!k.length) return '';
-  const pct = max ? (total / max) * 100 : 0;
-  const sorted = k.slice().sort((a, b) => num(b.ab) - num(a.ab));
-  for (const e of sorted) {
-    const val = e.einheit === 'prozent' ? pct : total;
-    if (val >= num(e.ab) - 1e-9) return String(e.note).trim();
-  }
+  // Schwellen in Punkten (Prozent umgerechnet): so stimmt die Reihenfolge auch, wenn Einheiten gemischt sind
+  const need = (e) => (e.einheit === 'prozent' ? (max ? (num(e.ab) / 100) * max : (num(e.ab) <= 0 ? 0 : Infinity)) : num(e.ab));
+  const sorted = k.slice().sort((a, b) => need(b) - need(a));
+  for (const e of sorted) if (total >= need(e) - 1e-9) return String(e.note).trim();
   return String(sorted[sorted.length - 1].note).trim();
 }
 function fmtNum(x) {
@@ -2517,7 +2519,7 @@ Object.assign(KT, {
   makeLine, makeLines, modelText, einschuebe, normMap, locateSpan, placeMarks, dedupe, overlaps, spanText,
   applyRepeats, sortMarks, renderLine, pieces, marginFor, markLabel, applyLabelText, adjOf, adjAdd, underlineRanges, aroundGap, gapPos, isPunctInsert, illegibleMarks, fixPlace, shortFix, languageLabel, contentLabel, contentSymbol, showFix,
   partRange, gapsIn, genderInsert, genderAt, labelSep, joinLabels,
-  insertText, errorStats, errorDensity, berichtigung, statsText, statsSummary, gradeFor, num, fmtNum, widenPunct, newId, countWords, sim
+  insertText, errorStats, errorDensity, berichtigung, statsText, statsSummary, gradeFor, num, fmtNum, widenPunct, newId, reserveIds, countWords, sim
 });
 
 </script>
@@ -2684,7 +2686,7 @@ Object.assign(KT, {
      Texte als Textfelder (umbrechen, wachsen mit dem Text), Unterstreichungen als Linien, Wellen, Pfeile und Bögen als
      Freihandformen. In Word und Pages lassen sie sich anklicken, verschieben, ändern und löschen. */
   const TINY = '<w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr>';
-  const R0 = (v) => Math.round(v);
+  const R0 = (v) => (Number.isFinite(v) ? Math.round(v) : 0); // nie „NaN“ im Dokument – Word öffnete es sonst nicht
   function anchorRun(idn, name, xE, yE, cx, cy, z, behind, graphic) {
     return `<w:r>${TINY}<w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${z}" behindDoc="${behind ? 1 : 0}" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>${R0(xE)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>${R0(yE)}</wp:posOffset></wp:positionV><wp:extent cx="${Math.max(0, R0(cx))}" cy="${Math.max(0, R0(cy))}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${idn}" name="${x(name)}"/><wp:cNvGraphicFramePr/>${graphic}</wp:anchor></w:drawing></w:r>`;
   }
@@ -2697,7 +2699,7 @@ Object.assign(KT, {
     let z = 251659264, out = '';
     const put = (name, x0, y0, cx, cy, graphic) => { out += anchorRun(nextId(), name, ox + x0 * s, oy + y0 * s, cx * s, cy * s, z++, false, graphic); };
     const txt = (name, str, x0, yTop, wpx, hpx, sizePx, extra) => {
-      const sz = Math.max(8, Math.round(((sizePx * s) / 12700) * 2 * hand.k)); // halbe Punkt
+      const sz = Math.max(8, Math.round(((sizePx * s) / 12700) * 2 * hand.k) || 8); // halbe Punkt
       const rp = rPr({ font: hand.name, sz, color: RED, noProof: true });
       const sp = extra && extra.pitch ? `<w:spacing w:before="0" w:after="0" w:line="${Math.round((extra.pitch * s) / 635)}" w:lineRule="exact"/>` : '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>';
       const para1 = `<w:p><w:pPr><w:pStyle w:val="Normal"/>${sp}${rp}</w:pPr><w:r>${rp}<w:t xml:space="preserve">${x(str)}</w:t></w:r></w:p>`;
@@ -2739,7 +2741,7 @@ Object.assign(KT, {
   /* ---------- Teile des Pakets ---------- */
   function stylesXml(lang, hand) {
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:styles ${W_NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="${lang}" w:eastAsia="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:color w:val="1F2328"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="${lang}"/></w:rPr></w:style><w:style w:type="character" w:default="1" w:styleId="Absatz-Standardschriftart"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/><w:unhideWhenUsed/></w:style><w:style w:type="table" w:default="1" w:styleId="NormaleTabelle"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style><w:style w:type="character" w:customStyle="1" w:styleId="Rotstift"><w:name w:val="Rotstift (Korrektur)"/><w:qFormat/><w:rPr><w:rFonts w:ascii="${x(hand.name)}" w:hAnsi="${x(hand.name)}" w:eastAsia="${x(hand.name)}" w:cs="${x(hand.name)}"/><w:noProof/><w:color w:val="${RED}"/><w:sz w:val="${Math.round(25 * hand.k)}"/><w:szCs w:val="${Math.round(25 * hand.k)}"/></w:rPr></w:style><w:style w:type="paragraph" w:customStyle="1" w:styleId="KTUeberschrift"><w:name w:val="KT Überschrift"/><w:basedOn w:val="Normal"/><w:next w:val="Standard"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr></w:style></w:styles>`;
+<w:styles ${W_NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="${lang}" w:eastAsia="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:color w:val="1F2328"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="${lang}"/></w:rPr></w:style><w:style w:type="character" w:default="1" w:styleId="Absatz-Standardschriftart"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/><w:unhideWhenUsed/></w:style><w:style w:type="table" w:default="1" w:styleId="NormaleTabelle"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style><w:style w:type="character" w:customStyle="1" w:styleId="Rotstift"><w:name w:val="Rotstift (Korrektur)"/><w:qFormat/><w:rPr><w:rFonts w:ascii="${x(hand.name)}" w:hAnsi="${x(hand.name)}" w:eastAsia="${x(hand.name)}" w:cs="${x(hand.name)}"/><w:noProof/><w:color w:val="${RED}"/><w:sz w:val="${Math.round(25 * hand.k)}"/><w:szCs w:val="${Math.round(25 * hand.k)}"/></w:rPr></w:style><w:style w:type="paragraph" w:customStyle="1" w:styleId="KTUeberschrift"><w:name w:val="KT Überschrift"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr></w:style></w:styles>`;
   }
   function settingsXml() {
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -3096,12 +3098,12 @@ Object.assign(KT, {
   let active = 0;
   const waiting = [];
   const MAX_PAR = 2;
+  // Beim Freigeben geht der Platz direkt an die nächste wartende Anfrage – so laufen nie mehr als MAX_PAR gleichzeitig
   async function slot() {
     if (active < MAX_PAR) { active++; return; }
     await new Promise((r) => waiting.push(r));
-    active++;
   }
-  function release() { active--; const w = waiting.shift(); if (w) w(); }
+  function release() { const w = waiting.shift(); if (w) w(); else active--; }
 
   /* ---------- Zwei Wege zur KI ----------
      1. Claude-Artefakt: window.claude.use('sample') – ohne Schlüssel, über den Claude-Zugang der Lehrkraft.
@@ -6192,7 +6194,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.5';
+  KT.VERSION = '10.5.1';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -6330,14 +6332,26 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (j.fach === 'Deutsch' || j.fach === 'Englisch') S.fach = j.fach;
     if (['5', '6', '7', '8', '9', '10', 'EF', 'Q1', 'Q2'].includes(j.stufe)) S.stufe = j.stufe;
     S.depth = j.depth === 'intensiv' ? 'intensiv' : 'standard';
-    S.vertieft = j.vertieft === true;
+    if (typeof j.vertieft === 'boolean') S.vertieft = j.vertieft; // ältere Sicherungen ohne Angabe: unverändert
     if (j.fbLang === 'de' || j.fbLang === 'en') S.fbLang = j.fbLang;
     if (j.anrede === 'du' || j.anrede === 'Sie') S.anrede = j.anrede;
     if (j.fbTouched) S.touched.fbLang = true;
     if (j.ewh && Array.isArray(j.ewh.kriterien) && j.ewh.kriterien.length) S.ewh = normEwh(j.ewh);
     S.material = String(j.material || '');
     S.extra = String(j.extra || '');
-    if (j.strenge && typeof j.strenge === 'object' && j.strenge.k && typeof j.strenge.k === 'object') S.strenge = { kurs: j.strenge.kurs === 'LK' ? 'LK' : 'GK', k: j.strenge.k };
+    if (j.strenge && typeof j.strenge === 'object' && j.strenge.k && typeof j.strenge.k === 'object') S.strenge = { kurs: j.strenge.kurs === 'LK' ? 'LK' : 'GK', k: strClean(j.strenge.k) };
+  }
+  // Reglerstände aus Speicher oder Datei: nur Zahlen 0–100 (fehlt etwas, gilt „mittel“)
+  function strClean(k) {
+    const n = (x) => { const v = Number(x); return Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : 50; };
+    const out = {};
+    for (const [id, st] of Object.entries(k)) {
+      if (id === '__proto__' || !st || typeof st !== 'object') continue;
+      const sub = {};
+      if (st.sub && typeof st.sub === 'object') for (const [g, x] of Object.entries(st.sub)) if (g !== '__proto__' && x != null && Number.isFinite(Number(x))) sub[g] = n(x);
+      out[id] = { v: n(st.v), sub };
+    }
+    return out;
   }
   function loadSetup() {
     try { applySetup(JSON.parse(localStorage.getItem(SETUP_KEY) || 'null')); } catch (e) { /* ohne Speicher beginnt die Einrichtung leer */ }
@@ -6811,6 +6825,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   function showTab(id) {
     if (KT.stapelQuiet) return;
+    if (id === 'korrektur' && S.correcting && S.relined) id = 'abschrift'; // Korrektur wird gerade auf der geänderten Abschrift neu erstellt
     const t = TABS.find((x) => x.id === id) || TABS[0];
     if (!tabOpen(t)) return;
     S.tab = t.id;
@@ -6938,7 +6953,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       b.setAttribute('aria-label', `Durchgang ${i + 1}: ${v === 'sprache' ? 'Sprache (Darstellungsleistung)' : 'Inhalt (Verstehensleistung)'}${done ? ' – erledigt' : ''}`);
     });
   }
-  const dirty = () => { S.exported = false; updateNav(); };
+  /* Änderung an der Arbeit: „exportiert“ gilt, solange der Inhalt dem der gespeicherten Word-Datei entspricht.
+     Bloßes Neuzeichnen (Lupe, Textmarker, Durchgang wechseln, Arbeit wieder öffnen) ändert daran nichts. */
+  const SIG_SKIP = new Set(['view', 'pass', 'pg', 'seen', 'exported', 'langCache', 'workId', 'darStr']);
+  const contentSig = () => { try { return JSON.stringify(EXAM_KEYS.filter((k) => !SIG_SKIP.has(k)).map((k) => S[k])); } catch (e) { return ''; } };
+  const dirty = () => { if (S.exported && !(S.exportSig && contentSig() === S.exportSig)) S.exported = false; updateNav(); };
   S.strenge = { kurs: 'GK', k: {} }; S.darBasis = {}; S.inhBasis = {}; S.darStr = '';
   const RUN = {}; // gesperrte Starter (siehe unten)
   // Rückgängig für Änderungen direkt im Foto (verschieben, entfernen, Text ändern)
@@ -6997,7 +7016,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     return {
       app: 'KI-KA', format: 1, version: KT.VERSION, datum: new Date().toISOString().slice(0, 10),
       zeichen: KT.SIGN_STATE, positiv: KT.FIX_STATE, profil: profileStore,
-      einrichtung: { modus: S.modus, umfang: S.umfang, bau: S.bau, fach: S.fach, stufe: S.stufe, depth: S.depth, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra },
+      einrichtung: { modus: S.modus, umfang: S.umfang, bau: S.bau, fach: S.fach, stufe: S.stufe, depth: S.depth, vertieft: !!S.vertieft, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra, strenge: S.strenge },
       word: wordState(), abgleich: loadLog(), abgleichNutzen: logUse()
     };
   }
@@ -7054,8 +7073,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   async function unpackBlobs(v) {
     if (Array.isArray(v)) { const o = []; for (const x of v) o.push(await unpackBlobs(x)); return o; }
     if (v && typeof v === 'object') {
-      if (typeof v.__blob === 'string') return (await fetch(v.__blob)).blob();
-      const o = {}; for (const [k, x] of Object.entries(v)) o[k] = await unpackBlobs(x); return o;
+      if (typeof v.__blob === 'string') {
+        if (!/^data:/i.test(v.__blob)) throw new Error('Die Datei enthält ungültige Bilddaten.'); // nur eingebettete Daten, nie eine Adresse aus dem Netz
+        return (await fetch(v.__blob)).blob();
+      }
+      const o = {}; for (const [k, x] of Object.entries(v)) if (k !== '__proto__') o[k] = await unpackBlobs(x); return o;
     }
     return v;
   }
@@ -7486,12 +7508,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     return { text: parts.join('\n\n'), images };
   }
   function uniqueIds(list) {
-    const seen = new Map();
-    for (const k of list) {
-      let id = k.id || String(list.indexOf(k) + 1);
-      if (seen.has(id)) { const n = seen.get(id) + 1; seen.set(id, n); id = `${id}-${n}`; } else seen.set(id, 1);
-      k.id = id;
-    }
+    const used = new Set();
+    list.forEach((k, i) => {
+      const base = String(k.id || i + 1);
+      let id = base;
+      for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+      used.add(id); k.id = id;
+    });
     return list;
   }
   function normEwh(j) {
@@ -7560,22 +7583,33 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (S.corrected) renderGrading();
       updateNav();
     };
+    const idMsg = h('p', { class: 'msg', hidden: true });
     const tbl = h('table', { class: 'edit-t' }, h('thead', null, h('tr', null, h('th', null, 'Nr.'), h('th', null, 'Bereich'), h('th', null, 'Kriterium'), h('th', null, 'max.'), h('th', null, ''))));
     const tb = h('tbody');
     E.kriterien.forEach((k, i) => {
       const sel = h('select', { 'aria-label': 'Bereich', onchange: (e) => { k.bereich = e.target.value; updInfo(); } }, h('option', { value: 'Inhalt' }, 'Inhalt'), h('option', { value: 'Darstellung' }, 'Darstellung'));
       sel.value = k.bereich;
       tb.append(h('tr', null,
-        h('td', null, h('input', { class: 'w-id', value: k.id, 'aria-label': 'Nummer', oninput: (e) => { const old = k.id; k.id = e.target.value.trim(); if (S.points[old] !== undefined) { S.points[k.id] = S.points[old]; delete S.points[old]; } } })),
+        h('td', null, h('input', { class: 'w-id', value: k.id, 'aria-label': 'Nummer', onchange: (e) => {
+          const neu = e.target.value.trim(), old = String(k.id);
+          if (neu === old) return;
+          if (!neu || E.kriterien.some((x) => x !== k && String(x.id).trim() === neu)) {
+            e.target.value = old;
+            say(idMsg, neu ? `Die Nummer „${neu}“ gibt es schon – bitte eine andere wählen.` : 'Bitte eine Nummer eintragen.', 'warn');
+            return;
+          }
+          say(idMsg, '');
+          renameKrit(old, neu); k.id = neu; updInfo();
+        } })),
         h('td', null, sel),
         h('td', null, h('textarea', { rows: 2, 'aria-label': 'Kriterium', oninput: (e) => { k.text = e.target.value; } }, k.text)),
         h('td', null, h('input', { class: 'w-num', type: 'number', step: '0.5', min: '0', value: isFinite(k.max) ? k.max : '', 'aria-label': 'Höchstpunktzahl', oninput: (e) => { k.max = KT.num(e.target.value); updInfo(); } }),
           h('label', { class: 'zus', title: 'Zusatzpunkte zählen nicht zur Gesamtpunktzahl' }, (() => { const c = h('input', { type: 'checkbox', 'aria-label': 'Zusatzpunkte', onchange: (e) => { k.zusatz = e.target.checked; updInfo(); } }); c.checked = !!k.zusatz; return c; })(), ' Zusatz')),
-        h('td', null, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Kriterium löschen', onclick: () => { E.kriterien.splice(i, 1); renderEwh(); } }, ic('close')))
+        h('td', null, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Kriterium löschen', onclick: () => { E.kriterien.splice(i, 1); renderEwh(); saveSetup(); } }, ic('close')))
       ));
     });
     tbl.append(tb);
-    det.append(h('div', { class: 'scroll-x' }, tbl), h('button', { class: 'btn ghost small', type: 'button', onclick: () => { E.kriterien.push({ id: String(E.kriterien.length + 1), bereich: 'Inhalt', text: '', max: NaN }); renderEwh(); } }, '+ Kriterium'));
+    det.append(h('div', { class: 'scroll-x' }, tbl), idMsg, h('button', { class: 'btn ghost small', type: 'button', onclick: () => { let n = E.kriterien.length + 1; while (E.kriterien.some((x) => String(x.id).trim() === String(n))) n++; E.kriterien.push({ id: String(n), bereich: 'Inhalt', text: '', max: NaN }); renderEwh(); saveSetup(); } }, '+ Kriterium'));
     det.append(h('h4', null, 'Notenschlüssel'));
     const kt = h('table', { class: 'edit-t key-t' }, h('thead', null, h('tr', null, h('th', null, 'Note'), h('th', null, 'ab'), h('th', null, 'Einheit'), h('th', null, ''))));
     const kb = h('tbody');
@@ -7587,10 +7621,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         h('td', null, h('input', { value: e2.note, 'aria-label': 'Note', oninput: (ev) => { e2.note = ev.target.value; keyChanged(); } })),
         h('td', null, h('input', { class: 'w-num', type: 'number', step: '0.5', value: isFinite(e2.ab) ? e2.ab : '', 'aria-label': 'ab', oninput: (ev) => { e2.ab = KT.num(ev.target.value); keyChanged(); } })),
         h('td', null, u),
-        h('td', null, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Zeile löschen', onclick: () => { E.notenschluessel.splice(i, 1); renderEwh(); } }, ic('close')))));
+        h('td', null, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Zeile löschen', onclick: () => { E.notenschluessel.splice(i, 1); renderEwh(); saveSetup(); } }, ic('close')))));
     });
     kt.append(kb);
-    det.append(h('div', { class: 'scroll-x' }, kt), h('button', { class: 'btn ghost small', type: 'button', onclick: () => { E.notenschluessel.push({ note: '', ab: NaN, einheit: E.notenschluessel[0] ? E.notenschluessel[0].einheit : 'punkte' }); renderEwh(); } }, '+ Notenstufe'));
+    det.append(h('div', { class: 'scroll-x' }, kt), h('button', { class: 'btn ghost small', type: 'button', onclick: () => { E.notenschluessel.push({ note: '', ab: NaN, einheit: E.notenschluessel[0] ? E.notenschluessel[0].einheit : 'punkte' }); renderEwh(); saveSetup(); } }, '+ Notenstufe'));
     box.append(line, det);
     updInfo();
     renderStrenge();
@@ -7683,6 +7717,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     renderThumbs();
   }
   const pageCanvas = (p) => KT.AI.fileToCanvas(p.blob, 6000);
+  // nummerierte Fotoansicht der Abschrift verwerfen (passt nach Drehen, Zuschneiden oder Anpassen nicht mehr)
+  const freeAbs = (p) => { if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url); p.absNum = null; };
   async function rotatePage(p, deg) {
     const c = await pageCanvas(p);
     const r = KT.AI.rotated(c, deg);
@@ -7692,8 +7728,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     URL.revokeObjectURL(p.url);
     p.url = URL.createObjectURL(p.blob);
     KT.AI.free(c); KT.AI.free(r);
-    p.tr = null; p.text = ''; p.geo = null; p.prev = null; p.adjBase = null; p.adj = null;
-    if (S.corrected) markStale('Die Seiten wurden geändert.');
+    // die Abschrift bleibt (derselbe Text, auch eigene Änderungen daran) – wie beim Zuschneiden; Lage im Foto wird neu
+    // ausgemessen. Wer neu lesen lassen will, nimmt „Neu abschreiben“.
+    p.geo = null; p.prev = null; p.adjBase = null; p.adj = null; freeAbs(p);
+    if (S.corrected) markStale('Eine Seite wurde gedreht.');
   }
   /* ---------- Bild anpassen: Helligkeit, Kontrast, Schwarz- und Weißpunkt, auf Wunsch wie gescannt ----------
      Wirkt auf das Foto selbst – also auch auf das Abschreiben durch die KI, die Ansicht und die Word-Datei.
@@ -7737,7 +7775,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     p.url = URL.createObjectURL(p.blob);
     KT.AI.free(c);
     // die Abschrift bleibt gültig (derselbe Text); Lage im Foto wird neu ausgemessen
-    p.geo = null; p.prev = null; p.absNum = null;
+    p.geo = null; p.prev = null; freeAbs(p);
     if (S.corrected) markStale('Ein Foto wurde angepasst.');
   }
   async function openAdjust(p, i) {
@@ -7833,7 +7871,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     p.url = URL.createObjectURL(p.blob);
     KT.AI.free(c); KT.AI.free(o);
     // die Abschrift bleibt gültig (derselbe Text); Lage im Foto wird neu ausgemessen
-    p.geo = null; p.prev = null; p.absNum = null; p.adjBase = null; p.adj = null;
+    p.geo = null; p.prev = null; freeAbs(p); p.adjBase = null; p.adj = null;
     if (S.corrected) markStale('Eine Seite wurde zugeschnitten.');
   }
   async function openCrop(p, i) {
@@ -7909,7 +7947,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           h('button', { class: 'icon-btn', type: 'button', title: 'nach vorne', 'aria-label': 'nach vorne', disabled: i === 0, onclick: () => { [S.pages[i - 1], S.pages[i]] = [S.pages[i], S.pages[i - 1]]; if (S.corrected) markStale('Die Seitenreihenfolge wurde geändert.'); renderThumbs(); } }, ic('links')),
           h('button', { class: 'icon-btn', type: 'button', title: 'nach hinten', 'aria-label': 'nach hinten', disabled: i === S.pages.length - 1, onclick: () => { [S.pages[i + 1], S.pages[i]] = [S.pages[i], S.pages[i + 1]]; if (S.corrected) markStale('Die Seitenreihenfolge wurde geändert.'); renderThumbs(); } }, ic('rechts')),
           h('button', { class: 'icon-btn', type: 'button', title: 'entfernen', 'aria-label': 'Seite entfernen', onclick: (e) => {
-            const fig = e.currentTarget.closest('.thumb'), go = () => { URL.revokeObjectURL(p.url); const k = S.pages.indexOf(p); if (k >= 0) S.pages.splice(k, 1); if (S.corrected) markStale('Eine Seite wurde entfernt.'); renderThumbs(); };
+            const fig = e.currentTarget.closest('.thumb'), go = () => { URL.revokeObjectURL(p.url); if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url); const k = S.pages.indexOf(p); if (k >= 0) S.pages.splice(k, 1); if (S.corrected) markStale('Eine Seite wurde entfernt.'); renderThumbs(); };
             if (fig._gone) return;
             fig._gone = true;
             if (REDUCED() || !fig.animate) return go();
@@ -8358,8 +8396,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   function deepBox(p) {
     const close = h('button', { class: 'btn ghost small', type: 'button', onclick: () => { p.deep = null; renderTranscripts(); dirty(); } }, 'Vergleich schließen');
     if (!p.deep.zeilen) return h('div', { class: 'deep-box' }, h('p', { class: 'hint-err' }, 'Erneutes Lesen fehlgeschlagen: ' + p.deep.err), close);
-    const cur = p.text.split('\n'), blocks = lineDiff(cur, p.deep.zeilen);
+    const base = p.text, cur = base.split('\n'), blocks = lineDiff(cur, p.deep.zeilen);
     const adopt = (bs) => {
+      // inzwischen von Hand geändert: Vergleich neu aufbauen statt an verschobener Stelle einzusetzen
+      if (p.text !== base) { p.deepNeu = true; renderTranscripts(); return; }
       const arr = p.text.split('\n');
       for (const b of bs.slice().sort((x, y) => y.a0 - x.a0)) arr.splice(b.a0, b.a1 - b.a0, ...p.deep.zeilen.slice(b.b0, b.b1));
       p.text = arr.join('\n');
@@ -8368,6 +8408,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     };
     const box = h('div', { class: 'deep-box' }, h('div', { class: 'deep-head' }, h('strong', null, 'Erneute Lesung (leistungsstärkstes Modell)'),
       blocks.length > 1 ? h('button', { class: 'btn small', type: 'button', onclick: () => adopt(blocks) }, 'Alle Unterschiede übernehmen') : null, close));
+    if (p.deepNeu) { delete p.deepNeu; box.append(h('p', { class: 'mhint' }, 'Die Abschrift wurde inzwischen geändert – der Vergleich ist jetzt auf dem neuen Stand. Bitte noch einmal wählen.')); }
     if (!blocks.length) { box.append(h('p', { class: 'muted' }, 'Keine Unterschiede zur aktuellen Abschrift.')); return box; }
     const ul = h('ul', { class: 'hints' });
     for (const b of blocks) {
@@ -8513,20 +8554,24 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         const rows = key.replace(/\s+$/, '').split('\n');
         const ls = KT.makeLines([rows]);
         const geo = await KT.LAYOUT.analyze(p.blob, ls.map((L) => L.display));
-        if (!geo || !geo.pitch || geo.quality.lines < 0.5) { p.absNum = { key, url: null }; return; }
+        const drop = () => { if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url); };
+        if (!geo || !geo.pitch || geo.quality.lines < 0.5) { drop(); p.absNum = { key, url: null }; return; }
         const r = await KT.LAYOUT.compose(p.blob, geo, ls.map((L, idx) => ({ li: L.idx, idx })), [], ls, S.fach, { width: 1400, lnum: true });
         const blob = await KT.AI.canvasToBlob(r.canvas, 0.88);
         KT.AI.free(r.canvas);
         if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url);
         p.absNum = { key, url: URL.createObjectURL(blob) };
         if (document.contains(img) && p.text === key) img.src = p.absNum.url;
-      } catch (e) { p.absNum = { key, url: null }; }
+      } catch (e) { if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url); p.absNum = { key, url: null }; }
     });
   }
 
   /* ---------- Schritt 4 → 5: Korrektur ---------- */
   function buildLines() {
-    const pagesText = S.pages.filter((p) => p.tr).map((p) => p.text.replace(/\s+$/, '').split('\n'));
+    const tp = S.pages.filter((p) => p.tr);
+    S.pages.forEach((p) => { delete p.ln; });
+    tp.forEach((p, i) => { p.ln = i; }); // Foto → seine Zeilen (bleibt richtig, wenn Seiten danach umsortiert werden)
+    const pagesText = tp.map((p) => p.text.replace(/\s+$/, '').split('\n'));
     S.lines = KT.makeLines(pagesText);
     S.pageLines = pagesText.map(() => []);
     for (const L of S.lines) S.pageLines[L.page].push(L.idx);
@@ -8596,7 +8641,24 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   async function runCorrection() {
     S.correcting = true;
-    try { return await runCorrection0(); } finally { S.correcting = false; }
+    // misslingt der Lauf oder wird er abgebrochen, gilt die bisherige Korrektur weiter – mit den Zeilen, auf denen sie beruht
+    const keep = { marks: S.marks, lines: S.lines, pageLines: S.pageLines, zweitFail: S.zweitFail, ln: new Map(S.pages.map((p) => [p, p.ln])) };
+    const txt0 = new Map(S.pages.map((p) => [p, p.text])); // Text, auf dem diese Korrektur beruht
+    const run = runCorrection0(); // legt die neuen Zeilen gleich zu Beginn an (vor dem ersten Warten)
+    // Abschrift geändert: Die bisherigen Markierungen passen bis zum Ende des Laufs nicht zu den neuen Zeilen –
+    // so lange zeigt KI-KA den Fortschritt statt der Korrektur
+    const sig = (ls) => JSON.stringify((ls || []).map((L) => [L.page, L.raw]));
+    S.relined = S.corrected && S.lines !== keep.lines && sig(S.lines) !== sig(keep.lines);
+    if (S.relined && S.tab === 'korrektur') showTab('abschrift');
+    try { return await run; } finally {
+      S.correcting = false; S.relined = false;
+      if (S.marks === keep.marks) {
+        S.lines = keep.lines; S.pageLines = keep.pageLines; S.zweitFail = keep.zweitFail; S._prevKeep = null;
+        S.pages.forEach((p) => { const v = keep.ln.get(p); if (v === undefined) delete p.ln; else p.ln = v; });
+      } else if (S.corrected && S.pages.some((p) => p.tr && txt0.has(p) && txt0.get(p) !== p.text)) {
+        markStale('Die Abschrift wurde während der Korrektur geändert – diese Änderungen sind noch nicht berücksichtigt.');
+      }
+    }
   }
   // Fehlerbilanz für die Bewertung (Auftrag an die KI) – auch für die vertiefte Prüfung einzelner Kriterien
   // gewertete Sprachfehler je Art (Wiederholungen „s. o.“ und bei Nachteilsausgleich R nicht mitgezählt)
@@ -8760,8 +8822,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     unplaced.push(...P3.unplaced);
     for (const m of KT.illegibleMarks(S.lines, S.fach)) if (!marks.some((x) => KT.overlaps(x, m))) marks.push(m);
     S.lkLost = keepTeacherMarks(marks, unplaced);
-    S.marks = marks;
-    S.sel = null; S.gsAdj = null; UNDO.length = 0;
+    S.marks = marks; S.relined = false; // neue Markierungen passen zu den neuen Zeilen
+    S.sel = null; S.gsAdj = null; UNDO.length = 0; S.rbDone = {};
     S.unplaced = unplaced;
     S.points = {}; S.reasons = {}; S.notAssessed = {}; S.darBasis = {}; S.inhBasis = {}; S.stellen = {};
     const krit = (S.ewh && S.ewh.kriterien) || [];
@@ -8823,8 +8885,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       }], mitInhalt ? 'Einschätzung' : 'Darstellung', 3);
     } catch (e) { if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err'); return; }
     S.lkLost = keepTeacherMarks(marks, unplaced);
-    S.marks = marks;
-    S.sel = null; S.gsAdj = null; UNDO.length = 0;
+    S.marks = marks; S.relined = false; // neue Markierungen passen zu den neuen Zeilen
+    S.sel = null; S.gsAdj = null; UNDO.length = 0; S.rbDone = {};
     S.unplaced = unplaced;
     S.points = {}; S.reasons = {}; S.notAssessed = {}; S.darBasis = {}; S.inhBasis = {}; S.stellen = {};
     const krit = (S.ewh && S.ewh.kriterien) || [];
@@ -8889,7 +8951,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const L = S.lines[z - 1];
     if (!L) return;
     if (S.view === 'foto' && $$('#photos figure.photo').length) {
-      showPage(L.page, 0, true);
+      showPage(Math.max(0, photoOf(L.page)), 0, true);
       const t = $('#pager').hidden ? $('#photos') : $('#pager');
       t.scrollIntoView({ block: 'start', behavior: smooth() });
     } else {
@@ -8961,7 +9023,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const kk = kritById(it.id), did = domId('hd-', it.id);
       const ptsEl = h('span', { class: 'hk-p', tabindex: '-1', 'aria-live': 'polite' }, `${isFinite(it.pts) ? KT.fmtNum(it.pts) : '–'} / ${mxT}`);
       const meta = h('span', { class: 'kmeta' });
-      const paintMeta = () => { meta.innerHTML = ''; meta.append(...[changed ? h('span', { class: 'mc' }, `KI: ${KT.fmtNum(it.ptsKi)}`) : null, kk ? strChip(kk, true) : null].filter(Boolean)); };
+      const paintMeta = () => { meta.innerHTML = ''; meta.append(...[isFinite(it.ptsKi) && it.pts !== it.ptsKi ? h('span', { class: 'mc' }, `KI: ${KT.fmtNum(it.ptsKi)}`) : null, kk ? strChip(kk, true) : null].filter(Boolean)); };
       const tog = h('button', { class: 'ktog', type: 'button', 'aria-controls': did }, h('span', { class: 'kchev', 'aria-hidden': 'true' }), h('span', { class: 'kid' }, it.id), h('span', { class: 'ktx' }, it.text));
       const det = h('div', { class: 'hk-det', id: did },
         changed ? h('p', { class: 'hk-ki' }, `Vorschlag der KI: ${KT.fmtNum(it.ptsKi)} · `, h('button', { class: 'linkbtn', type: 'button', onclick: () => { it.pts = it.ptsKi; dirty(); renderHints(); } }, 'zurücksetzen')) : null,
@@ -8988,9 +9050,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const runs = taskRuns(H.items);
     for (const run of runs || [{ key: null, items: H.items }]) {
       if (run.key !== null) {
-        const pts = run.items.reduce((a, it) => a + (isFinite(it.pts) ? it.pts : 0), 0), mx = run.items.filter((it) => !it.zusatz).reduce((a, it) => a + (isFinite(it.max) ? it.max : 0), 0);
+        const add = (z, f) => run.items.filter((it) => !!it.zusatz === z).reduce((a, it) => a + (isFinite(f(it)) ? f(it) : 0), 0);
         const tt = taskText(run.key);
-        box.append(h('div', { class: 'tg-h hk-tg' }, h('span', { class: 'tg-n' }, `Aufgabe ${run.key}`), tt ? h('span', { class: 'tg-t' }, tt) : null, h('span', { class: 'tg-s' }, `${KT.fmtNum(Math.min(pts, mx || pts))} / ${KT.fmtNum(mx)}`)));
+        box.append(h('div', { class: 'tg-h hk-tg' }, h('span', { class: 'tg-n' }, `Aufgabe ${run.key}`), tt ? h('span', { class: 'tg-t' }, tt) : null, h('span', { class: 'tg-s' }, subTxt(add(false, (it) => it.pts), add(true, (it) => it.pts), run.items.some((it) => !it.zusatz) ? add(false, (it) => it.max) : null))));
       }
       for (const it of run.items) box.append(card(it));
     }
@@ -9120,10 +9182,22 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     say(el, `Die Einrichtung weicht von der dieser Arbeit ab (${d.join(', ')}). Bitte zuerst oben die Einrichtung der Arbeit wiederherstellen oder neu korrigieren.`, 'warn');
     return true;
   }
+  // Kriterium umbenennen: alles, was an der Nummer hängt, zieht mit (Punkte, Begründung, Strenge, Bestätigung, Fundstellen …)
+  function renameKrit(old, neu) {
+    const has = (o) => o && Object.prototype.hasOwnProperty.call(o, old);
+    for (const o of [S.points, S.reasons, S.notAssessed, S.suggested, S.darBasis, S.inhBasis, S.kritOk, S.stellen, S.deepChk, S.strenge && S.strenge.k, S.kiOrig && S.kiOrig.points, S.kiOrig && S.kiOrig.reasons]) {
+      if (has(o)) { o[neu] = o[old]; delete o[old]; }
+    }
+    if (S.roundUp && String(S.roundUp.id) === old) S.roundUp.id = neu;
+    for (const it of (S.hints && S.hints.items) || []) if (String(it.id) === old) it.id = neu;
+    for (const x of S.abschn || []) if (String(x.kid) === old) x.kid = neu;
+    for (const m of [].concat(S.marks || [], S.unplaced || [])) if (m && String(m.kriterium || '').trim() === old) m.kriterium = neu;
+    if (kOpen.has(old)) { kOpen.delete(old); kOpen.add(neu); }
+  }
   function applyVorlage(v) {
     const f = v.fach;
     S.ewh = null;
-    applySetup({ umfang: v.umfang, bau: v.bau, fach: v.fach, stufe: v.stufe, depth: v.depth, vertieft: v.vertieft, fbLang: v.fbLang, anrede: v.anrede, fbTouched: true, ewh: v.ewh, material: v.material, extra: v.extra });
+    applySetup({ umfang: v.umfang, bau: v.bau, fach: v.fach, stufe: v.stufe, depth: v.depth, vertieft: !!v.vertieft, fbLang: v.fbLang, anrede: v.anrede, fbTouched: true, ewh: v.ewh, material: v.material, extra: v.extra });
     S.ewh = v.ewh ? plain(v.ewh) : null; // genau der damalige Stand
     if (typeof v.profil === 'string') { if (v.profil === (KT.PROFILE_DEFAULT[f] || '')) delete profileStore[f]; else profileStore[f] = v.profil; saveProfile(); }
     if (v.zeichen && typeof v.zeichen === 'object') { KT.SIGN_STATE[f] = Object.assign({}, v.zeichen); saveSigns(); }
@@ -9241,13 +9315,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     for (let i = S.pageLines.length - 1; i >= 0; i--) if (S.pageLines[i].length) { if (last < 0) last = i; if (!starPage(i)) return i; }
     return last;
   };
-  const composeOpt = (pi, width, more) => Object.assign({ width, gesamtsatz: gesamtsatzOn() && pi === lastTextPage() ? S.gesamtsatz : '', gsAdj: S.gsAdj, side: (S.pages[pi] || {}).side, randW: (S.pages[pi] || {}).randW || 0 }, more || null);
+  const composeOpt = (pi, width, more) => Object.assign({ width, gesamtsatz: gesamtsatzOn() && lnOf(pi) === lastTextPage() ? S.gesamtsatz : '', gsAdj: S.gsAdj, side: (S.pages[pi] || {}).side, randW: (S.pages[pi] || {}).randW || 0 }, more || null);
   // In der App: im Durchgang Sprache nur Sprache (ohne Gesamtsatz), im Durchgang Inhalt alles, die Sprache blass und nicht anwählbar
   const passMarks = (list) => (S.pass === 'inhalt' ? list : list.filter((m) => m.kind !== 'inhalt'));
   const appOpt = (pi, width) => {
     const o = composeOpt(pi, width);
     o.lnum = true;
-    if (S.pass === 'inhalt') { o.faint = new Set(S.marks.filter((m) => m.kind !== 'inhalt').map((m) => m.id)); if (hlShown()) o.hl = hlSegs(new Set(S.pageLines[pi] || [])); }
+    if (S.pass === 'inhalt') { o.faint = new Set(S.marks.filter((m) => m.kind !== 'inhalt').map((m) => m.id)); if (hlShown()) o.hl = hlSegs(new Set(S.pageLines[lnOf(pi)] || [])); }
     else o.gesamtsatz = '';
     return o;
   };
@@ -9465,12 +9539,16 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
 
   /* ---------- Schritt 5: Korrektur im Foto ---------- */
   const geoOk = (p) => !!(p.geo && p.geo.geo && p.geo.geo.pitch && p.geo.geo.quality.lines >= 0.5);
-  const rowsOf = (pi) => (S.pageLines[pi] || []).map((li, idx) => ({ li, idx }));
+  // Foto-Seite → Index ihrer Zeilen in S.pageLines (Stand der Korrektur). Nach Umsortieren oder Entfernen von Seiten
+  // behält jedes Foto seine eigenen Zeilen; neu dazugekommene Seiten haben noch keine. Ältere Arbeiten: gleiche Reihenfolge.
+  const lnOf = (pi) => { const p = S.pages[pi]; if (!p) return -1; if (Number.isInteger(p.ln)) return p.ln; return S.pages.some((q) => Number.isInteger(q.ln)) ? -1 : pi; };
+  const photoOf = (j) => S.pages.findIndex((p, pi) => lnOf(pi) === j); // Zeilen-Seite → Foto (−1: Foto entfernt)
+  const rowsOf = (pi) => (S.pageLines[lnOf(pi)] || []).map((li, idx) => ({ li, idx }));
   // Zeilen und Wörter im Foto suchen (lokal, ohne KI); Ergebnis je Seite und Abschrift zwischengespeichert
   async function measurePages(msg) {
     for (let pi = 0; pi < S.pages.length; pi++) {
       const p = S.pages[pi];
-      const texts = (S.pageLines[pi] || []).map((li) => S.lines[li].display);
+      const texts = (S.pageLines[lnOf(pi)] || []).map((li) => S.lines[li].display);
       const key = texts.join('\n');
       if (p.geo && p.geo.key === key && p.prev) continue;
       say(msg, `Fotos werden ausgemessen … Seite ${pi + 1} von ${S.pages.length}`, 'info');
@@ -10387,9 +10465,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   function photoLineOf(m) {
     const li = m.pos ? m.pos.li : m.segs && m.segs.length ? m.segs[0].li : null;
     if (li === null || (m.segs && m.segs.some((g) => g.li !== li))) return null;
-    const pi = S.lines[li] ? S.lines[li].page : -1, p = S.pages[pi];
+    const j = S.lines[li] ? S.lines[li].page : -1, p = S.pages[photoOf(j)];
     if (!p || !geoOk(p)) return null;
-    const G = p.geo.geo.lines[(S.pageLines[pi] || []).indexOf(li)];
+    const G = p.geo.geo.lines[(S.pageLines[j] || []).indexOf(li)];
     return G && G.ok ? li : null;
   }
   function startPhotoFix(m, pi, li) {
@@ -10410,7 +10488,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   function photoTap(xd) {
     const f = S.photoFix, m = markById(f.id), p = S.pages[f.pi];
     if (!m || !p || !geoOk(p)) { S.photoFix = null; showPhotoHint(); return; }
-    const G = p.geo.geo.lines[(S.pageLines[f.pi] || []).indexOf(f.li)];
+    const G = p.geo.geo.lines[(S.pageLines[lnOf(f.pi)] || []).indexOf(f.li)];
     if (f.gap) { m.photo = { li: f.li, x: KT.LAYOUT.snapPiece(G, xd, 'gap') }; }
     else {
       f.taps.push(xd);
@@ -10581,7 +10659,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     return runs;
   }
   const taskText = (key) => { const a = ((S.ewh && S.ewh.aufgaben) || []).find((x) => String(x.nr).trim() === key); return a ? String(a.text || '').trim() : ''; };
-  const domId = (pre, id) => pre + String(id).replace(/[^A-Za-z0-9_-]/g, '_');
+  let DOMSEQ = 0;
+  const domId = (pre, id) => pre + String(id).replace(/[^A-Za-z0-9_-]/g, '_') + '-' + ++DOMSEQ;
+  // Zwischensumme einer Teilaufgabe: Zusatzpunkte getrennt (sie zählen erst in der Gesamtsumme)
+  // mx === null: die Teilaufgabe hat nur Zusatzkriterien
+  const subTxt = (base, z, mx) => (mx !== null ? `${KT.fmtNum(base)} / ${KT.fmtNum(mx)}` + (z ? ` + ${KT.fmtNum(z)} Zusatz` : '') : `Zusatz ${KT.fmtNum(z)}`);
   // kleine Hinweise in der Zeile: was ohne Aufklappen wichtig ist
   function strChip(k, inh) {
     const st = (S.strenge && S.strenge.k && S.strenge.k[k.id]) || { v: 50, sub: {} };
@@ -10619,8 +10701,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       }
       dock.hidden = !totalEl.childNodes.length;
       for (const sb of subs) {
-        const pts = sum(sb.items.map((k) => KT.num(S.points[k.id]))), mx = sum(sb.items.filter((k) => !k.zusatz).map((k) => KT.num(k.max)));
-        sb.el.textContent = `${KT.fmtNum(Math.min(pts, mx || pts))} / ${KT.fmtNum(mx)}`;
+        const of = (z) => sb.items.filter((k) => !!k.zusatz === z);
+        sb.el.textContent = subTxt(sum(of(false).map((k) => KT.num(S.points[k.id]))), sum(of(true).map((k) => KT.num(S.points[k.id]))), of(false).length ? sum(of(false).map((k) => KT.num(k.max))) : null);
       }
       $$('tr[data-kid]', tb).forEach((tr) => {
         const id = tr.dataset.kid, v = KT.num(S.points[id]);
@@ -10635,7 +10717,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const id = String(k.id), na = !!S.notAssessed[k.id];
       const kc = inh ? kritCol(k.id) : null, ok = inh && !!(S.kritOk || {})[k.id];
       const style = kc ? `--kc:${kc.ink};--kf:${kc.fill}` : null;
-      const inp = h('input', { type: 'text', inputmode: COARSE() ? 'none' : 'numeric', pattern: '[0-9]*', autocomplete: 'off', min: '0', max: isFinite(k.max) ? String(k.max) : null, class: 'w-num pts', onfocus: (e) => numPad(e.currentTarget), value: isFinite(KT.num(S.points[k.id])) ? S.points[k.id] : '', placeholder: na ? '?' : null, 'aria-label': `Punkte ${k.id}`, oninput: (e) => { S.points[k.id] = KT.num(e.target.value); if (inh) { S.kritOk = S.kritOk || {}; S.kritOk[k.id] = true; } updTotal(); paintMeta(); dirty(); } });
+      const inp = h('input', { type: 'text', inputmode: COARSE() ? 'none' : 'numeric', pattern: '[0-9]*', autocomplete: 'off', min: '0', max: isFinite(k.max) ? String(k.max) : null, class: 'w-num pts', onfocus: (e) => numPad(e.currentTarget), value: isFinite(KT.num(S.points[k.id])) ? S.points[k.id] : '', placeholder: na ? '?' : null, 'aria-label': `Punkte ${k.id}`, oninput: (e) => { let v = KT.num(e.target.value); const mx = KT.num(k.max);
+        if (isFinite(v) && (v < 0 || (isFinite(mx) && v > mx))) { v = Math.max(0, isFinite(mx) ? Math.min(mx, v) : v); e.target.value = KT.fmtNum(v); }
+        S.points[k.id] = v; if (inh) { S.kritOk = S.kritOk || {}; S.kritOk[k.id] = true; } updTotal(); paintMeta(); dirty(); } });
       const meta = h('span', { class: 'kmeta' });
       const paintMeta = () => {
         meta.innerHTML = '';
@@ -10928,7 +11012,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         KT.AI.free(r.canvas);
       }
     }
-    const missing = wantPhotos && S.pages.some((p) => !geoOk(p));
+    // Foto nicht ausgemessen oder Seite nach der Korrektur entfernt: sonst fehlten Markierungen → Abschrift dazu
+    const missing = wantPhotos && (S.pages.some((p) => !geoOk(p)) || S.pageLines.some((ls, j) => ls.length > 0 && photoOf(j) < 0));
     const transcript = basis === 'abschrift' || (wantPhotos && (!photos.length || $('#optAbschrift').checked || missing));
     const light = isLight(), bew = bewOn();
     const out = await KT.DOCX.build({
@@ -11008,7 +11093,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     KT.lastDocx = out.blob;
     const filename = `${isLight() ? 'Sprachkorrektur' : 'Korrektur'}_${S.fach}_${S.stufe}_${String(S.examNo).padStart(2, '0')}${draft ? '_Entwurf' : ''}.docx`;
     // Entwurf: gilt nicht als exportiert und geht nicht in den Abgleich
-    const done = () => { if (draft) return; S.exported = true; logExam(); };
+    const done = () => { if (draft) return; S.exported = true; logExam(); S.exportSig = contentSig(); };
     const chkOk = isLight() ? S.chkS : S.checked, chkNote = chkOk ? '' : isLight() ? ' Hinweis: „Darstellung geprüft“ ist noch nicht angehakt.' : ' Hinweis: „Punkte geprüft“ ist noch nicht angehakt.';
     const dl = await downloads();
     if (dl) {
@@ -11026,7 +11111,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       document.body.append(a);
       a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
-      say(msg, `Erstellt: ${filename} – ` + (KT.AI.AI.host ? 'falls kein Download startet, das Tool auf claude.ai im Browser öffnen.' : 'die Datei liegt im Downloads-Ordner deines Geräts (am iPad: Dateien › Downloads).') + mapNote + chkNote, chkOk && !mapNote ? 'ok' : 'warn');
+      say(msg, `Erstellt: ${filename} – ` + (KT.AI.AI.host ? 'falls kein Download startet, das Tool auf claude.ai im Browser öffnen.' : 'die Datei liegt im Downloads-Ordner deines Geräts (am iPad: Dateien › Downloads).') + mapNote + chkNote, chkOk && !mapNote && !draft ? 'ok' : 'warn');
       // fertige Word-Datei direkt weitergeben (iPad/Mac: Teilen-Menü mit AirDrop)
       KT.lastDocxName = filename;
       const sh = $('#shareDocx'), f = new File([out.blob], filename, { type: DOCX_MIME });
@@ -11042,7 +11127,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.workId = (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'));
     for (const p of S.pages) { URL.revokeObjectURL(p.url); if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url); }
     S.pages = []; S.lines = []; S.pageLines = []; S.marks = []; S.unplaced = []; S.points = {}; S.reasons = {}; S.notAssessed = {}; S.gesamtsatz = ''; S.gsAdj = null; S.sel = null; UNDO.length = 0; S.feedback = null; S.fbAlt = null; S.fbPick = 0; S.corrected = false; S.stale = false; S.assign = null;
-    S.suggested = {}; S.darBasis = {}; S.inhBasis = {}; S.darStr = ''; S.checked = false; S.chkS = false; S.seen = { hinweise: false, hinweiseS: false, feedback: false, inhaltH: false }; S.pass = 'sprache'; S.pg = 0; S.roundUp = null; S.hints = null; S.darstFrei = []; S.korrModus = null; S.gsAlt = null; S.gsPick = 0; S.lrs = false; S.zweitFail = []; S.auffaellig = ''; S.langCache = null; S.abschn = []; S.kritOk = {}; S.stellen = {}; S.kiOrig = null; S.deepChk = {}; S.fbVer = null; S.vorlage = null; S.statBasis = null; S.statAck = '';
+    S.suggested = {}; S.darBasis = {}; S.inhBasis = {}; S.darStr = ''; S.checked = false; S.chkS = false; S.seen = { hinweise: false, hinweiseS: false, feedback: false, inhaltH: false }; S.pass = 'sprache'; S.pg = 0; S.roundUp = null; S.hints = null; S.darstFrei = []; S.korrModus = null; S.gsAlt = null; S.gsPick = 0; S.lrs = false; S.zweitFail = []; S.auffaellig = ''; S.langCache = null; S.abschn = []; S.kritOk = {}; S.stellen = {}; S.kiOrig = null; S.deepChk = {}; S.fbVer = null; S.vorlage = null; S.statBasis = null; S.statAck = ''; S.rbDone = {};
     $('#optLrs').checked = false;
     $('#shareDocx').hidden = true; KT.lastDocx = null;
     ['#sec4', '#sec5', '#sec6', '#staleBar', '#driftBar'].forEach((s) => { $(s).hidden = true; });
@@ -11054,7 +11139,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     ph.replaceChildren();
     say($('#exportMsg'), '');
     setBig(false);
-    S.hints = null; S.darstFrei = []; S.korrModus = null; S.korrBau = null; S.stapelId = null; S.exported = false;
+    S.hints = null; S.darstFrei = []; S.korrModus = null; S.korrBau = null; S.stapelId = null; S.exported = false; S.exportSig = null;
   }
   function stapelBack() { const b = $('#backStapelBtn'); if (b) b.hidden = !S.stapelId; }
   async function backToStapel() {
@@ -11128,9 +11213,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   // o.neu: frisch korrigiert (alles übernehmen); o.dar === false: Darstellung nicht anfassen (dort schon bestätigt)
   function applyStrenge(render, o = {}) {
-    if (o.dar !== false) for (const k of darKrit()) {
+    // Darstellung: nach einer neuen Korrektur alles; sonst nicht mehr nach „Darstellung geprüft“, und eigene Punkte
+    // der Lehrkraft (weichen vom Vorschlag ab) bleiben stehen – wie beim Inhalt
+    if (o.dar !== false && (o.neu || !S.chkS)) for (const k of darKrit()) {
       const r = calcDar(k);
       if (!r) continue;
+      const sv = KT.num(S.suggested[k.id]);
+      if (!o.neu && isFinite(sv) && KT.num(S.points[k.id]) !== sv) continue;
       S.points[k.id] = r.P; S.suggested[k.id] = r.P;
       if (S.roundUp && S.roundUp.id === k.id) S.roundUp = null;
     }
@@ -11362,7 +11451,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const pr = Object.getPrototypeOf(v);
     if (pr !== Object.prototype && pr !== null) return undefined;
     const o = {};
-    for (const [k, x] of Object.entries(v)) { const y = plain(x, d + 1); if (y !== undefined) o[k] = y; }
+    for (const [k, x] of Object.entries(v)) { if (k === '__proto__') continue; const y = plain(x, d + 1); if (y !== undefined) o[k] = y; }
     return o;
   }
   const EXAM_KEYS = ['workId', 'darBasis', 'inhBasis', 'darStr', 'lines', 'pageLines', 'marks', 'unplaced', 'points', 'reasons', 'notAssessed', 'suggested', 'checked', 'chkS', 'lrs', 'zweitFail', 'auffaellig', 'langCache', 'gesamtsatz', 'gsAdj', 'feedback', 'fbAlt', 'fbPick', 'gsAlt', 'gsPick', 'seen', 'roundUp', 'corrected', 'stale', 'exported', 'view', 'korrModus', 'korrBau', 'hints', 'darstFrei', 'pass', 'pg', 'abschn', 'kritOk', 'examNo', 'stellen', 'kiOrig', 'deepChk', 'fbVer', 'vorlage', 'statBasis', 'statAck'];
@@ -11375,12 +11464,15 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     clearExam();
     S.pages = (snap.pages || []).map((p) => Object.assign(p, { url: URL.createObjectURL(p.blob) }));
     for (const k of EXAM_KEYS) if (snap[k] !== undefined) S[k] = snap[k];
+    KT.reserveIds([S.marks, S.unplaced]);
     // ältere Arbeiten ohne Bausteine: aus dem Umfang ableiten
     if (snap.korrBau === undefined) S.korrBau = S.corrected ? (S.korrModus === 'voll' ? { rand: true, gs: !!String(S.gesamtsatz || '').trim() || (S.gsAlt || []).length > 0, rm: !!S.feedback } : { rand: false, gs: false, rm: false }) : null;
     fbRelink(); // Fassungen der Rückmeldung wieder mit der gewählten verbinden; frühere A/B-Fassungen überführen
     $('#optLrs').checked = !!S.lrs;
     // über Nacht korrigiert, inzwischen Regler verschoben: noch nicht geprüfte Darstellung nachziehen
+    const wasExp = !!S.exported, sig0 = wasExp ? contentSig() : '';
     if (S.corrected && S.darStr !== JSON.stringify(S.strenge)) applyStrenge(false, { dar: !S.chkS && !!S.darBasis && Object.keys(S.darBasis).length > 0 });
+    const keepExp = wasExp && contentSig() === sig0; // exportiert bleibt, wenn sich beim Laden nichts geändert hat
     renderThumbs();
     if (S.pages.some((p) => p.tr)) { renderTranscripts(); $('#sec4').hidden = false; }
     if (S.corrected) {
@@ -11391,6 +11483,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       renderFeedback(); renderHints(); setPane('hinweise');
       showTab('korrektur');
     } else showTab(S.pages.some((p) => p.tr) ? 'abschrift' : 'fotos');
+    if (keepExp) { S.exported = true; S.exportSig = contentSig(); }
     updateNav();
   }
   const ST_TXT = { wartet: 'wartet', 'läuft': 'läuft', fertig: 'bereit', fehler: 'Fehler', offen: 'geöffnet', korrigiert: 'korrigiert' };
@@ -11426,7 +11519,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     $('#stapelClear').hidden = STAPEL.running || !L.length;
     updateNav();
   }
-  const nextFreeNo = () => Math.max(S.examNo, ...STAPEL.list.map((r) => r.examNo)) + 1;
+  const nextFreeNo = () => Math.max(S.examNo, ...STAPEL.list.map((r) => r.examNo).filter(Number.isFinite)) + 1;
   async function stapelAdd(files) {
     const msg = $('#stapelMsg');
     say(msg, '');
@@ -11608,7 +11701,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const cur = S.stapelId && STAPEL.list.find((x) => x.id === S.stapelId);
     if (cur) cur.snap = snapshot(); // geöffnete Arbeit mit ihrem jetzigen Stand
     const arbeiten = [];
-    for (const r of STAPEL.list) arbeiten.push(await packBlobs(plain(Object.assign({}, r, { status: r.status === 'offen' ? 'fertig' : r.status === 'läuft' ? 'wartet' : r.status }))));
+    // die geöffnete Arbeit: exportiert → „korrigiert“, sonst wieder „bereit“ (wie beim Zurück in den Stapel)
+    const stOut = (r) => (r === cur ? (S.exported ? 'korrigiert' : 'fertig') : r.status === 'offen' ? 'fertig' : r.status === 'läuft' ? 'wartet' : r.status);
+    for (const r of STAPEL.list) arbeiten.push(await packBlobs(plain(Object.assign({}, r, { status: stOut(r) }))));
     return new Blob([JSON.stringify(Object.assign(meta, { art: 'stapel', einstellungen: backupData(), arbeiten }))], { type: 'application/json' });
   }
   mvBtn.addEventListener('click', async () => {
@@ -11669,6 +11764,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           if (r.status === 'offen') r.status = 'fertig';
           if (r.status === 'läuft') r.status = 'wartet';
           r.t = Date.now(); // die 14 Tage zählen ab dem Laden auf diesem Gerät
+          const used = STAPEL.list.filter((x) => x.id !== r.id).concat(recs).map((x) => x.examNo).filter(Number.isFinite);
+          if (!Number.isFinite(r.examNo) || used.includes(r.examNo) || ((S.pages.length || S.corrected) && r.id !== S.stapelId && r.examNo === S.examNo)) {
+            const no = Math.max(S.examNo, ...used) + 1;
+            if (/^Arbeit \d+$/.test(String(r.name || ''))) r.name = `Arbeit ${no}`;
+            r.examNo = no;
+            if (r.snap) r.snap.examNo = no;
+          }
           recs.push(r);
         }
         const fu = await mvAdd(recs);
@@ -11689,8 +11791,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   $('label[for="moveImport"]').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#moveImport').click(); } });
   $('#deviceMove').addEventListener('toggle', () => { if ($('#deviceMove').open) mvPaint(); });
   stapelLoad();
-  KT._stapel = { STAPEL, snapshot, restore, stapelRun, stapelOpen, stAll };
-  Object.assign(KT._t, { retryMap: (pi) => retryMap(pi, document.createElement('button')), mapStatus, mapAll: (b) => mapAll(b || document.createElement('div')), exportOpen, vorlageDiff, templateDrift, statShift, renderDrift, buildDocx, logStats, logExam, ewhSig2, updExport, doExport });
+  KT._stapel = { STAPEL, snapshot, restore, stapelRun, stapelOpen, stAll, nextFreeNo };
+  Object.assign(KT._t, { lnOf, photoOf, rowsOf, backupData, applySetup, clearExam, retryMap: (pi) => retryMap(pi, document.createElement('button')), mapStatus, mapAll: (b) => mapAll(b || document.createElement('div')), exportOpen, vorlageDiff, templateDrift, statShift, renderDrift, buildDocx, logStats, logExam, ewhSig2, updExport, doExport });
 
   /* ---------- Drag & Drop, Eingaben ---------- */
   const hasFiles = (e) => !!(e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files'));
@@ -11723,7 +11825,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   $('#ewhRun').addEventListener('click', exclusive('ewh', '#ewhRun', runEwh));
   $('#trRun').addEventListener('click', () => RUN.tr());
   $('#corrRun').addEventListener('click', () => RUN.corr());
-  $('#recorrect').addEventListener('click', () => RUN.corr());
+  // Fortschritt und mögliche Fehlermeldungen stehen bei der Abschrift – dorthin wechseln
+  $('#recorrect').addEventListener('click', () => { showTab('abschrift'); RUN.corr(); requestAnimationFrame(() => $('#corrRun').scrollIntoView({ behavior: smooth(), block: 'start' })); });
   $('#optBegr').addEventListener('change', renderBegrEd);
   $('#exportBtn').addEventListener('click', exclusive('export', '#exportBtn', doExport));
   $('#shareDocx').addEventListener('click', async () => {
@@ -11738,10 +11841,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   $('#optLrs').addEventListener('change', () => {
     if (!S.corrected) return;
     S.lrs = $('#optLrs').checked;
-    if (!S.chkS && S.darBasis && Object.keys(S.darBasis).length) applyStrenge(false);
+    const wasChk = S.chkS;
+    if (!wasChk && S.darBasis && Object.keys(S.darBasis).length) applyStrenge(false);
     S.chkS = false; // Grundlage der Darstellung hat sich geändert: Prüfhaken zurücksetzen
     renderGrading(); refresh(); dirty();
-    markStale(`Der Nachteilsausgleich wurde ${S.lrs ? 'eingeschaltet' : 'ausgeschaltet'}. Zählung${S.chkS ? '' : ' und Darstellungsvorschlag'} sind angepasst; Bewertung und Rückmeldung beruhen noch auf der bisherigen Fehlerbilanz. Beim erneuten Korrigieren werden die sprachlichen Markierungen wiederverwendet.`);
+    markStale(`Der Nachteilsausgleich wurde ${S.lrs ? 'eingeschaltet' : 'ausgeschaltet'}. ${wasChk ? 'Die Zählung ist' : 'Zählung und Darstellungsvorschlag sind'} angepasst; Bewertung und Rückmeldung beruhen noch auf der bisherigen Fehlerbilanz. Beim erneuten Korrigieren werden die sprachlichen Markierungen wiederverwendet.`);
   });
   $('#toFotos').addEventListener('click', () => { if (needStufe($('#setupMsg'))) return; say($('#setupMsg'), ''); showTab('fotos'); });
   $('#nextBtn').addEventListener('click', () => nextExam());
