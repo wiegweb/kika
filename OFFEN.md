@@ -13,9 +13,14 @@ Stand: 17.12.2026 (Version 10.7.1)
    - Anleitung: 2–3 Arbeiten zuerst von Hand korrigieren, ohne das KI-Ergebnis zu kennen, dann Fotos hochladen.
    - KI-KA vergleicht sie mit der KI-Korrektur und schlägt Ergänzungen für das Profil vor.
 
+3. **Batch-Verarbeitung im Korrekturstapel (−50 % Listenpreis, langsamer)**
+   - Konzept mit Begründung, Sicherungen, Code-Bausteinen und Prüfauftrag: `BATCH-KONZEPT.md`. Am Code ist noch nichts geändert.
+   - Vor dem Bau: Mini-Test (unter 1 Cent, nur mit Freigabe), ob die Batch-Endpunkte im Browser erreichbar sind.
+   - Etwa 6 Runden je Durchgang, KI-KA muss dafür geöffnet bleiben. Die tatsächliche Ersparnis erst nach Vergleich mit echten Arbeiten.
+
 ## Später durchdenken
 
-3. **Abschrift auslagern, um Kosten zu sparen (und ggf. Datenschutz zu vereinfachen)**
+4. **Abschrift auslagern, um Kosten zu sparen (und ggf. Datenschutz zu vereinfachen)**
    - Idee: Die Texterkennung übernimmt ein anderes Programm, KI-KA arbeitet nur mit dem Text weiter.
    - Möglicher erster Schritt: Option „Abschrift selbst einfügen“ je Seite, ohne KI-Aufruf, z. B. aus Apple Live Text. Die Lage der Zeilen im Foto bestimmt KI-KA weiter lokal.
    - Kandidaten:
@@ -29,7 +34,7 @@ Stand: 17.12.2026 (Version 10.7.1)
 
 ## Praxistest mit echten Arbeiten
 
-4. Erst damit lassen sich Korrekturqualität und Kosten belegen. Neu zu prüfen:
+5. Erst damit lassen sich Korrekturqualität und Kosten belegen. Neu zu prüfen:
    - Lesehilfe aus Aufgabe und Material
    - strengere Regeln für Lesart-Vorschläge
    - Maßstab für „z. B.“, „etwa“, „u. a.“
