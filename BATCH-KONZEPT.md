@@ -422,9 +422,11 @@ Getestet (Abschnitt 6) sind die beiden geänderten Bedingungen. Die Zeilen mit `
      const result = await request(prompt, o);
 ```
 
-### 9.3 Anfragekörper herauslösen (verhaltensneutraler Umbau) [Entwurf]
+### 9.3 Anfragekörper herauslösen (verhaltensneutraler Umbau) [umgesetzt in 10.8.2]
 
 Damit Batch und live **denselben** Körper bauen, werden zwei Teile herausgelöst. Die Abnahme erfolgt über alle bestehenden Regressions-Simulationen: Die Anfrage-Protokolle müssen identisch bleiben.
+
+**Stand 10.8.2:** `buildBody` und `optsFor` sind herausgelöst. Abnahme: In allen Regressions-Simulationen (Standard mit 7 Abläufen, OpenAI, Fixes, Wortzuordnung, Bedienung, Vorlage, Fehlerfälle, Strenge, Wiederverwendung) ist jeder gesendete Anfragekörper **bytegleich** zu 10.8.1 (SHA-256 je Körper verglichen). `AI.conn` kommt erst mit dem Batch selbst (Phase 3), damit der Schlüssel nicht ohne Bedarf an einer weiteren Stelle liegt.
 
 ```js
   // aus request(): Optionen aus dem Auftrag ableiten (Modell/Aufwand über route(), Bilder, Ausgaberahmen, Cache)
@@ -656,8 +658,8 @@ In der Aufschlüsselung eine eigene Zeile bzw. Markierung „Batch“.
 | **0a Kostenvergleich** | **Umgesetzt in KI-KA 10.8** (Entwicklungszweig): „Bisherige Kosten“ → „Rechenbeispiel: als Batch“, je Schritt und je Arbeit, mit **zwei Grenzen** (bester Fall: Zwischenspeicher wie bisher, genau halber Preis; schlechtester Fall: kein Zwischenspeicher). Reine Anzeige, keine KI-Aufrufe. | keine | Rechenbeispiele stimmen von Hand; alle Regressions-Simulationen unverändert; **danach Entscheidung, ob und für welche Schritte sich Batch lohnt** |
 | 0b Konzept | Dieses Dokument (Version 2) und getesteter Kern (Anhang A/B) | keine | erledigt: 36 Tests, Gegenproben rot |
 | 0c Zusatz-Simulationen | „Schwer lesbare Seite“ im Sammelmodus: **erledigt** (Abschnitt 6, kein Fehlalarm). Offen: Verzögerungen und Reihenfolgen des Anbieters, Neuladen zwischen allen Schritten (in Phase 3 im Browser) | keine | keine Fehlalarme, keine doppelten Sendungen |
-| **1 Machbarkeit** | Kleine Testseite (nicht in KI-KA; vom selben Ursprung wie KI-KA und danach wieder entfernt): 1 Mini-Anfrage als Batch anlegen, Status abfragen, Ergebnis laden, löschen. Je Anbieter, auf Mac-Safari und iPad. Auch: `FormData`-Upload (OpenAI), Antwortzeilen, Löschen, `output_expires_after`. | < 1 Cent je Anbieter, **nur mit Freigabe** | Alle Endpunkte im Browser erreichbar (CORS); Felder wie in Abschnitt 3 |
-| 2 Umbau | `optsFor`/`buildBody` herauslösen, `AI.conn` | keine | Alle Regressions-Simulationen (ALL, OAI, FIX, MAP, UI, VB, ERR, STR, NEU) **ohne Abweichung** |
+| **1 Machbarkeit** | Testseite `batchtest.html` liegt bereit (offline gegen simulierte Anbieter geprüft). Kleine Testseite (nicht in KI-KA; vom selben Ursprung wie KI-KA und danach wieder entfernt): 1 Mini-Anfrage als Batch anlegen, Status abfragen, Ergebnis laden, löschen. Je Anbieter, auf Mac-Safari und iPad. Auch: `FormData`-Upload (OpenAI), Antwortzeilen, Löschen, `output_expires_after`. | < 1 Cent je Anbieter, **nur mit Freigabe** | Alle Endpunkte im Browser erreichbar (CORS); Felder wie in Abschnitt 3 |
+| 2 Umbau | `optsFor`/`buildBody` herauslösen: **erledigt (10.8.2)**, alle Anfragekörper bytegleich | keine | Alle Regressions-Simulationen **ohne Abweichung** |
 | 3 Kern in der App | `runTasks`-Änderung, `KT.batch`, IndexedDB-Version 2 (Auftrag, Zwischenablage der Anfragen), Stapel-Integration (9.5), Sicherungen S1–S17 | keine | Neue Simulation „BATCH“ im Browser mit nachgebildeten Batch-Endpunkten (unten) |
 | 4 Bedienung | Einstellung „Verarbeitung“, Start-Dialog mit Kostenobergrenze, Statuszeile, Abbrechen, „Rest direkt fertigstellen“, Fragen bei `frage`/`gesperrt`/`stopp` | keine | Bildschirmfotos iPad-Breite und Mac |
 | **5 Praxistest** | 2–3 echte Arbeiten: einmal normal, einmal per Batch | echte Kosten, **nur mit Freigabe** | Kosten je Arbeit vergleichen; Ergebnisse sichten (nicht als Qualitätsnachweis) |

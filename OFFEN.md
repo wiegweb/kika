@@ -1,6 +1,6 @@
 # KI-KA – offene Punkte und Ideen
 
-Stand: 17.12.2026 (Version 10.8.1)
+Stand: 17.12.2026 (Version 10.8.2)
 
 ## Geplant
 
@@ -15,7 +15,7 @@ Stand: 17.12.2026 (Version 10.8.1)
 
 3. **Batch-Verarbeitung im Korrekturstapel (−50 % Listenpreis, langsamer)**
    - Konzept mit Begründung, Sicherungen, getestetem Kern und Prüfauftrag: `BATCH-KONZEPT.md` (Version 2, nach Zweitprüfung). Am Code von KI-KA ist noch nichts geändert.
-   - Vor dem Bau, in dieser Reihenfolge: (1) Kostenvergleich aus den eigenen Nutzungsdaten (nur Rechnung, entscheidet, ob es sich lohnt): **seit 10.8 in „Bisherige Kosten“ → „Rechenbeispiel: als Batch“, jetzt mit echten Arbeiten ansehen**, (2) Mini-Test (unter 1 Cent, nur mit Freigabe), ob die Batch-Endpunkte im Browser erreichbar sind.
+   - Vor dem Bau, in dieser Reihenfolge: (1) Kostenvergleich aus den eigenen Nutzungsdaten (nur Rechnung, entscheidet, ob es sich lohnt): **seit 10.8 in „Bisherige Kosten“ → „Rechenbeispiel: als Batch“, jetzt mit echten Arbeiten ansehen**, (2) Mini-Test (unter 1 Cent, nur mit Freigabe), ob die Batch-Endpunkte im Browser erreichbar sind. Die Testseite `batchtest.html` ist gebaut und offline geprüft; sie wird nur für den Test veröffentlicht und danach wieder entfernt.
    - Etwa 6 Runden je Durchgang, KI-KA muss dafür geöffnet bleiben. Die tatsächliche Ersparnis erst nach Vergleich mit echten Arbeiten.
 
 ## Später durchdenken

@@ -3301,7 +3301,8 @@ Object.assign(KT, {
   // liest. Darum wartet jede weitere Anfrage mit demselben Anfang (gleiches Modell, gleicher Aufwand), bis die erste streamt.
   const cacheGate = new Map();
   const strHash = (t) => { let x = 2166136261; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36) + ':' + t.length; };
-  async function complete(c, prompt, o = {}, maxTok = o.bigOut ? 64000 : 32000) {
+  // Anfragekörper bauen (aus complete() herausgelöst, unverändert): live und später im Batch derselbe Körper
+  async function buildBody(c, prompt, o = {}, maxTok = o.bigOut ? 64000 : 32000) {
     const anth = c.art !== 'openai';
     const content = [];
     for (const b of o.images || []) {
@@ -3316,6 +3317,15 @@ Object.assign(KT, {
       content.push({type:'text',text:prompt.slice(0,split),cache_control:{type:'ephemeral'}});
       content.push({type:'text',text:prompt.slice(split)});
     } else content.push({ type: 'text', text: String(prompt) });
+    const body = { model: o.routeModel || c.model, stream: true, messages: [{ role: 'user', content }] };
+    if (!anth && o.routeModel && o.effort) body.reasoning_effort = o.effort;
+    if (!anth && !o.noUsage) body.stream_options = { include_usage: true }; // Verbrauch am Ende mitschicken
+    if (anth) body.max_tokens = o.maxTokens || maxTok;
+    if (anth && o.effort && !o.noEffort) body.output_config = { effort: o.effort };
+    return { anth, body, content };
+  }
+  async function complete(c, prompt, o = {}, maxTok = o.bigOut ? 64000 : 32000) {
+    const { anth, body, content } = await buildBody(c, prompt, o, maxTok);
     let gate = null, gk = '';
     const cached = content.find((b) => b.type === 'text' && b.cache_control);
     if (anth && cached && !o.gated) {
@@ -3325,11 +3335,6 @@ Object.assign(KT, {
       else { let open; gate = { t: Date.now(), ready: new Promise((r) => { open = r; }) }; gate.open = open; cacheGate.set(gk, gate); }
     }
     const openGate = (failed) => { if (gate && gate.open) { gate.open(); gate.open = null; if (failed && cacheGate.get(gk) === gate) cacheGate.delete(gk); } };
-    const body = { model: o.routeModel || c.model, stream: true, messages: [{ role: 'user', content }] };
-    if (!anth && o.routeModel && o.effort) body.reasoning_effort = o.effort;
-    if (!anth && !o.noUsage) body.stream_options = { include_usage: true }; // Verbrauch am Ende mitschicken
-    if (anth) body.max_tokens = o.maxTokens || maxTok;
-    if (anth && o.effort && !o.noEffort) body.output_config = { effort: o.effort };
     let r;
     try { r = await call(c, anth ? '/messages' : '/chat/completions', { method: 'POST', body: JSON.stringify(body), signal: o.signal }); }
     catch (e) {
@@ -3596,6 +3601,21 @@ Object.assign(KT, {
     return result;
   }
   const bigSteps = new Set(); // Schritte, deren Antwort schon einmal zu lang war: gleich mit größerem Ausgaberahmen
+  // Optionen für den Anbieter aus dem Auftrag ableiten (aus request() herausgelöst, unverändert): Modell und Aufwand
+  // über route(), Bilder, Ausgaberahmen, Zwischenspeicher
+  function optsFor(o, signal) {
+    const opts = { modelTier: o.tier || 'complex' };
+    if (signal) opts.signal = signal;
+    const plan = route(o), eff = plan.effort;
+    if (plan.managed) opts.routeModel = plan.model;
+    opts.step = o.step;
+    if (eff) opts.effort = eff;
+    if (o.images && o.images.length) opts.images = o.images;
+    if (bigSteps.has(o.step)) opts.bigOut = true;
+    if (o.cache === false) opts.cache = false;
+    if (o.cacheImages && AI.mode === 'schluessel') opts.cacheImages = true;
+    return { opts, plan };
+  }
   async function request(prompt, o = {}) {
     if (!AI.s) throw { code: 'unavailable', message: 'KI nicht verfügbar' };
     await slot();
@@ -3608,15 +3628,7 @@ Object.assign(KT, {
         if (o.signal.aborted) throw { code: 'cancelled' };
         o.signal.addEventListener('abort', onAbort, { once: true });
       }
-      const opts = { modelTier: o.tier || 'complex', signal: ctl.signal };
-      const plan = route(o), eff = plan.effort;
-      if (plan.managed) opts.routeModel = plan.model;
-      opts.step = o.step;
-      if (eff) opts.effort = eff;
-      if (o.images && o.images.length) opts.images = o.images;
-      if (bigSteps.has(o.step)) opts.bigOut = true;
-      if (o.cache === false) opts.cache = false;
-      if (o.cacheImages && AI.mode === 'schluessel') opts.cacheImages = true;
+      const { opts, plan } = optsFor(o, ctl.signal), eff = plan.effort;
       let streamed = 0, exact = null;
       opts.onText = (ev) => { if (ev && typeof ev.text === 'string') streamed = ev.text.length; if (o.onText) o.onText(ev); };
       opts.onUsage = (u) => { exact = u; };
@@ -6318,7 +6330,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.8.1';
+  KT.VERSION = '10.8.2';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
