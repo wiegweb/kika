@@ -2,6 +2,11 @@
 
 Stand: 17.12.2026 · **Version 2 (nach Zweitprüfung durch eine andere KI)** · Grundlage: KI-KA 10.7.1 (`index.html`, Stand main `7a62eab`)
 **Am Code von KI-KA ist noch nichts geändert.** Dieses Dokument ist für die Lehrkraft und zur Gegenprüfung durch eine weitere KI gedacht. Zeilennummern beziehen sich auf `index.html` 10.7.1.
+> **Ergebnis des Mini-Tests (17.12.2026, Mac/Safari, Seite auf GitHub Pages):**
+> - **Anthropic lässt die Batch-Schnittstelle nicht aus dem Browser zu.** `POST /v1/messages/batches` scheiterte in Safari („Load failed“). Nachgeprüft ohne Schlüssel: Die Vorabanfrage des Browsers (`OPTIONS`) auf `/v1/messages/batches` (ebenso `/v1/files`) beantwortet Anthropic mit **HTTP 400 „Disallowed CORS origin“** und ohne `Access-Control-Allow-Origin`. `/v1/messages` und `/v1/models`, die KI-KA heute nutzt, erlauben den Browser (`Access-Control-Allow-Origin: *`). Weil die Vorabanfrage scheitert, sendet der Browser den eigentlichen Auftrag gar nicht: **Es wurde kein Batch angelegt, es sind keine Kosten entstanden.**
+> - **Folge:** Batch mit Claude geht nur über einen eigenen Server zwischen Browser und Anthropic. Das widerspricht der Bauweise von KI-KA (läuft nur im Browser, Schülerarbeiten gehen direkt und nur an den Anbieter). Nicht empfohlen.
+> - **OpenAI** lässt den Browser zu: Datei hochladen, Batch anlegen und Liste lesen (Kennung in `metadata` kommt zurück) liefen in Safari. Ergebnis laden und Löschen sind ungeprüft, weil der Test durch Neuladen der Seite unterbrochen wurde.
+
 Die Version 1 wurde von einer anderen KI geprüft. Abschnitt 0a zeigt, welche Befunde stimmen, was daraus geworden ist und was ich anders sehe. Der in Version 1 nur skizzierte Batch-Kern liegt jetzt als **getesteter Code mit simuliertem Anbieter und eingebauten Fehlern** vor (Anhang A und B, 36 Tests).
 
 ---
@@ -684,7 +689,7 @@ In der Aufschlüsselung eine eigene Zeile bzw. Markierung „Batch“.
 
 ## 11. Offene Punkte und Unsicherheiten
 
-1. **CORS der Batch-Endpunkte** (Anthropic und OpenAI, auch OpenAI `/files` mit `multipart`) ist nicht dokumentiert. Ohne Phase 1 nicht bauen.
+1. **CORS der Batch-Endpunkte:** geprüft (siehe Kasten oben). Anthropic: vom Browser aus gesperrt („Disallowed CORS origin“). OpenAI: Hochladen, Anlegen, Liste gehen; Ergebnis laden und Löschen noch ungeprüft.
 2. **OpenAI-Details** konnten nicht direkt in der Doku gelesen werden (die Seiten sind von dieser Umgebung aus gesperrt). Aus Suchergebnissen bestätigt: ein Modell je Eingabedatei, abgeschlossene Arbeit wird bei `expired` oder Abbruch berechnet. **Noch zu prüfen:** genaue Form von `output_expires_after`, was `request_counts` bei `expired` enthält, ob `message.refusal` in Batch-Ausgaben so erscheint (der Kern behandelt es vorsorglich als Ablehnung), Verhalten der Fehlerdatei.
 3. **Bytegleiche Bildwiedergabe in Safari** ist ungeprüft (nur Chromium). Abgesichert durch S11 und S6, aber wenn sie nicht hält, ist Batch auf dem iPad nicht nutzbar.
 4. **Tatsächliche Ersparnis** ist offen. Der Batch-Preis ist halbiert, die heutige Zwischenspeicher-Ersparnis (Bilder Abschrift→Gegenlesen, Regeltexte über Abschnitte und Arbeiten) fällt aber weitgehend weg. Die Zahl der Zweitprüfung (20–45 %) ist eine Arbeitshypothese. Erst Phase 0a (Rechnung aus den eigenen Daten) und Phase 5 (echter Vergleich) geben Antworten.
