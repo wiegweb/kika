@@ -17,15 +17,20 @@ Stand: 17.12.2026 (Version 10.8.3)
 
 3. **Abschrift auslagern, um Kosten zu sparen (und ggf. Datenschutz zu vereinfachen)**
    - Idee: Die Texterkennung übernimmt ein anderes Programm, KI-KA arbeitet nur mit dem Text weiter.
+   - Anforderungen: zeilengetreu, Fehler buchstabengetreu erhalten (nichts still verbessern), Durchstreichungen erkannt, vom iPad oder Mac aus nutzbar, günstiger als die heutige Abschrift mit dem normalen Claude-Modell.
    - Möglicher erster Schritt: Option „Abschrift selbst einfügen“ je Seite, ohne KI-Aufruf, z. B. aus Apple Live Text. Die Lage der Zeilen im Foto bestimmt KI-KA weiter lokal.
    - Kandidaten:
      - Apple Live Text: lokal, kostenlos; Qualität bei Schülerhandschrift unklar, verbessert evtl. Fehler still.
-     - Transkribus: zeilengetreu und buchstabengetreu, in der Cloud, kostet Guthaben; Durchgestrichenes wohl nicht automatisch.
+     - Transkribus (Anbieter in Österreich): zeilengetreu, in der Cloud, kostet Guthaben (kostenloses Kontingent zum Ausprobieren); Buchstabentreue ungeprüft; Durchgestrichenes nicht automatisch, nur mit selbst trainiertem Modell.
+     - Microsoft Azure (Read) und Google Document AI: Cloud-Dienste, liefern Zeilen mit Position, auch Handschrift (Microsoft nennt Deutsch ausdrücklich); Durchgestrichenes wird nicht erkannt, bei Microsoft sogar als gültiger Text mitgelesen.
      - eScriptorium/Kraken: lokal, frei; Einrichtung und Training aufwendig, am iPad kaum praktikabel.
-     - günstigeres KI-Modell für die Abschrift innerhalb von KI-KA.
+     - günstigeres KI-Modell für die Abschrift innerhalb von KI-KA (Haiku): dieselbe Anweisung wie heute, also auch Durchgestrichenes und unsichere Stellen; Format unverändert; wenig Umbau.
+   - Recherche am 17.12.2026: Zeilengetreue Handschrifterkennung gibt es. Durchstreichungen erkennt keins der gängigen Programme von selbst; in der Forschung gilt das noch als schwierig. Solche Programme setzen oft das wahrscheinlichste Wort ein, ob dabei Rechtschreibfehler geglättet werden, ist ungeprüft. Ob ein Cloud-Dienst direkt aus dem Browser nutzbar ist (wie beim Batch), ist ebenfalls ungeprüft. Dazu käme jeweils ein weiteres Konto bei einem weiteren Anbieter.
+   - Zur Ersparnis: Wegfallen würde nur der Schritt „Abschrift“. Gegenlesen, „Zeilen nachlesen“ und „Wörter im Foto finden“ schicken weiter Fotos. Das Gegenlesen wird sogar etwas teurer, weil es die Fotos nicht mehr aus dem Zwischenspeicher der Abschrift lesen kann. Den Anteil der Abschrift zeigt KI-KA unter „bisherige Kosten“ → „Tokens dieser Arbeit je Schritt“.
    - Datenschutz: Lokal bleiben Fotos, Handschrift und Namensfelder auf dem Gerät. Der Schülertext geht für Sprache und Inhalt weiter an die KI.
    - Offene Fragen: Reicht die Qualität für Zeilentreue, Durchgestrichenes und buchstabengetreue Fehler? Wie hoch ist der Kostenanteil der Abschrift wirklich?
-   - Vorgehen: Vergleich an 2–3 echten Arbeiten.
+   - Vorgehen: Vergleich an 2–3 echten Arbeiten. Das Gegenlesen mit Fotos bleibt in jedem Fall als Sicherheitsnetz.
+   - Stand: Eine zweite Meinung von jemandem, der sich auskennt und unkonventionelle Wege kennt, ist angefragt.
 
 4. **Batch-Verarbeitung (−50 % Listenpreis) – probiert am 17.12.2026, vorerst zurückgestellt**
    - Probiert: Konzept mit getestetem Kern (`BATCH-KONZEPT.md`), Kostenvergleich aus echten Daten (rund 0,35 € weniger je Arbeit) und Mini-Test aus Safari.
