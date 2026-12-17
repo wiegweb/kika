@@ -1,6 +1,6 @@
 # KI-KA – offene Punkte und Ideen
 
-Stand: 17.12.2026 (Version 10.8.2)
+Stand: 17.12.2026 (Version 10.8.3)
 
 ## Geplant
 
@@ -13,15 +13,9 @@ Stand: 17.12.2026 (Version 10.8.2)
    - Anleitung: 2–3 Arbeiten zuerst von Hand korrigieren, ohne das KI-Ergebnis zu kennen, dann Fotos hochladen.
    - KI-KA vergleicht sie mit der KI-Korrektur und schlägt Ergänzungen für das Profil vor.
 
-3. **Batch-Verarbeitung im Korrekturstapel (−50 % Listenpreis, langsamer)**
-   - **Stand 17.12.2026: Mit Claude nicht machbar.** Anthropic sperrt die Batch-Schnittstelle für Aufrufe aus dem Browser (Mini-Test und Nachprüfung, siehe `BATCH-KONZEPT.md`). Ginge nur über einen eigenen Server – passt nicht zu KI-KA. Mit OpenAI wäre es technisch möglich (noch nicht vollständig geprüft).
-   - Konzept mit Begründung, Sicherungen, getestetem Kern und Prüfauftrag: `BATCH-KONZEPT.md` (Version 2, nach Zweitprüfung). Am Code von KI-KA ist noch nichts geändert.
-   - Vor dem Bau, in dieser Reihenfolge: (1) Kostenvergleich aus den eigenen Nutzungsdaten (nur Rechnung, entscheidet, ob es sich lohnt): **seit 10.8 in „Bisherige Kosten“ → „Rechenbeispiel: als Batch“, jetzt mit echten Arbeiten ansehen**, (2) Mini-Test (unter 1 Cent, nur mit Freigabe), ob die Batch-Endpunkte im Browser erreichbar sind. Die Testseite `batchtest.html` ist gebaut und offline geprüft; sie wird nur für den Test veröffentlicht und danach wieder entfernt.
-   - Etwa 6 Runden je Durchgang, KI-KA muss dafür geöffnet bleiben. Die tatsächliche Ersparnis erst nach Vergleich mit echten Arbeiten.
-
 ## Später durchdenken
 
-4. **Abschrift auslagern, um Kosten zu sparen (und ggf. Datenschutz zu vereinfachen)**
+3. **Abschrift auslagern, um Kosten zu sparen (und ggf. Datenschutz zu vereinfachen)**
    - Idee: Die Texterkennung übernimmt ein anderes Programm, KI-KA arbeitet nur mit dem Text weiter.
    - Möglicher erster Schritt: Option „Abschrift selbst einfügen“ je Seite, ohne KI-Aufruf, z. B. aus Apple Live Text. Die Lage der Zeilen im Foto bestimmt KI-KA weiter lokal.
    - Kandidaten:
@@ -35,9 +29,16 @@ Stand: 17.12.2026 (Version 10.8.2)
 
 ## Praxistest mit echten Arbeiten
 
-5. Erst damit lassen sich Korrekturqualität und Kosten belegen. Neu zu prüfen:
+4. Erst damit lassen sich Korrekturqualität und Kosten belegen. Neu zu prüfen:
    - Lesehilfe aus Aufgabe und Material
    - strengere Regeln für Lesart-Vorschläge
    - Maßstab für „z. B.“, „etwa“, „u. a.“
    - „V“ nur für fehlende Wörter, fehlende Aspekte als „hier vielleicht auch: …“
    - Genderhinweise nur bei offenen Gruppen
+
+## Verworfen
+
+- **Batch-Verarbeitung im Korrekturstapel (17.12.2026, 10.8.3)**
+   - Mit Claude nicht machbar: Anthropic sperrt die Batch-Schnittstelle für Aufrufe aus dem Browser (Mini-Test und Nachprüfung). Ginge nur über einen eigenen Server oder ein Hilfsprogramm auf dem Mac – passt nicht zu KI-KA.
+   - Mit OpenAI technisch möglich, aber Modellwechsel und lange Wartezeiten (1 Mini-Anfrage > 1 Stunde, ein Klassensatz etwa 6 Runden). Für rund 0,35 € je Arbeit nicht lohnend.
+   - Begründung und Bausteine bleiben in `BATCH-KONZEPT.md`. Wieder aufgreifen nur, falls Anthropic den Browser-Zugriff erlaubt.

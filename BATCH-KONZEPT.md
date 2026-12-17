@@ -1,11 +1,13 @@
 # KI-KA: Batch-Verarbeitung im Korrekturstapel – Konzept zur Prüfung
 
+> **Beendet am 17.12.2026 (KI-KA 10.8.3).** Anthropic sperrt die Batch-Schnittstelle für Aufrufe aus dem Browser; mit Claude ist Batch in KI-KA deshalb nicht möglich. Mit OpenAI wäre es technisch möglich, aber nur mit Modellwechsel und langen Wartezeiten (eine einzelne Mini-Anfrage war nach über einer Stunde noch nicht fertig; ein Klassensatz braucht etwa 6 Runden nacheinander). Für rund 0,35 € Ersparnis je Arbeit lohnt das nicht. Die Testseite und das „Rechenbeispiel: als Batch“ sind wieder entfernt. Erhalten bleibt der verhaltensneutrale Umbau (`buildBody`/`optsFor`, 10.8.2). Das Dokument bleibt als Begründung stehen.
+
 Stand: 17.12.2026 · **Version 2 (nach Zweitprüfung durch eine andere KI)** · Grundlage: KI-KA 10.7.1 (`index.html`, Stand main `7a62eab`)
 **Am Code von KI-KA ist noch nichts geändert.** Dieses Dokument ist für die Lehrkraft und zur Gegenprüfung durch eine weitere KI gedacht. Zeilennummern beziehen sich auf `index.html` 10.7.1.
 > **Ergebnis des Mini-Tests (17.12.2026, Mac/Safari, Seite auf GitHub Pages):**
 > - **Anthropic lässt die Batch-Schnittstelle nicht aus dem Browser zu.** `POST /v1/messages/batches` scheiterte in Safari („Load failed“). Nachgeprüft ohne Schlüssel: Die Vorabanfrage des Browsers (`OPTIONS`) auf `/v1/messages/batches` (ebenso `/v1/files`) beantwortet Anthropic mit **HTTP 400 „Disallowed CORS origin“** und ohne `Access-Control-Allow-Origin`. `/v1/messages` und `/v1/models`, die KI-KA heute nutzt, erlauben den Browser (`Access-Control-Allow-Origin: *`). Weil die Vorabanfrage scheitert, sendet der Browser den eigentlichen Auftrag gar nicht: **Es wurde kein Batch angelegt, es sind keine Kosten entstanden.**
 > - **Folge:** Batch mit Claude geht nur über einen eigenen Server zwischen Browser und Anthropic. Das widerspricht der Bauweise von KI-KA (läuft nur im Browser, Schülerarbeiten gehen direkt und nur an den Anbieter). Nicht empfohlen.
-> - **OpenAI** lässt den Browser zu: Datei hochladen, Batch anlegen und Liste lesen (Kennung in `metadata` kommt zurück) liefen in Safari. Ergebnis laden und Löschen sind ungeprüft, weil der Test durch Neuladen der Seite unterbrochen wurde.
+> - **OpenAI** lässt den Browser zu: Datei hochladen, Batch anlegen, Liste lesen (Kennung in `metadata` kommt zurück) und Status abfragen liefen in Safari. Ergebnis laden und Löschen blieben ungeprüft. Die eine Mini-Anfrage (gpt-6-luna) war nach 67 Minuten noch „in_progress“.
 
 Die Version 1 wurde von einer anderen KI geprüft. Abschnitt 0a zeigt, welche Befunde stimmen, was daraus geworden ist und was ich anders sehe. Der in Version 1 nur skizzierte Batch-Kern liegt jetzt als **getesteter Code mit simuliertem Anbieter und eingebauten Fehlern** vor (Anhang A und B, 36 Tests).
 
