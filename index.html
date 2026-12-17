@@ -6318,7 +6318,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.7.1';
+  KT.VERSION = '10.8';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -6669,8 +6669,29 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   const USD_EUR = 0.9;
   const PRICE = { 'gpt-6-luna':[0.1,0.5,0.01], 'gpt-6.2-sol':[2,10,0.1], 'gpt-6.2-astra':[8,40,0.4], 'gpt-6.3-astra':[8,40,0.4], opus: [4, 20, 0.2], sonnet: [2, 10, 0.1], haiku: [0.1, 0.5, 0.01], fable: [8, 40, 0.2] };
   const priceOf = (m) => { m = String(m || '').toLowerCase(); for (const k of Object.keys(PRICE)) if (m.includes(k)) return PRICE[k]; return PRICE.sonnet; };
-  const eurOf = (e) => { const [pi, po, pr] = (/haiku-5-5/.test(e.model) && e.in+e.cw+e.cr > 100000 ? [0.5,2.5,0.05] : priceOf(e.model)); return (USD_EUR * ((e.in || 0) * pi + 1.25 * (e.cw || 0) * pi + (e.cr || 0) * pr + (e.out || 0) * po)) / 1e6; };
+  const priceFor = (e) => (/haiku-5-5/.test(e.model) && e.in+e.cw+e.cr > 100000 ? [0.5,2.5,0.05] : priceOf(e.model));
+  const eurOf = (e) => { const [pi, po, pr] = priceFor(e); return (USD_EUR * ((e.in || 0) * pi + 1.25 * (e.cw || 0) * pi + (e.cr || 0) * pr + (e.out || 0) * po)) / 1e6; };
   const eurSum = (L) => L.reduce((a, e) => a + eurOf(e), 0);
+  /* Kostenvergleich „als Batch“ (reine Rechnung aus den vorhandenen Verbrauchszahlen, es wird nichts gesendet).
+     Batch kostet bei Anthropic und OpenAI den halben Listenpreis. Ob Zwischenspeicher-Treffer im Batch klappen, ist nur
+     „nach bestem Bemühen“ zugesagt. Deshalb zwei Grenzen:
+       schlechtester Fall: keine Treffer, jedes Token zum vollen Eingabepreis (Schreibaufschlag und Lese-Rabatt entfallen), alles halbiert
+       bester Fall:        Treffer und Schreibaufschläge wie bisher, alles halbiert (= genau der halbe heutige Preis)
+     Abgebrochene Aufrufe sind auf allen Seiten gleich gerechnet. Keine Prognose und kein Qualitätsvergleich. */
+  const batchWorstEur = (e) => { const [pi, po] = priceFor(e); return (0.5 * USD_EUR * (((e.in || 0) + (e.cw || 0) + (e.cr || 0)) * pi + (e.out || 0) * po)) / 1e6; };
+  const batchBestEur = (e) => 0.5 * eurOf(e);
+  function batchVergleich(list) {
+    const by = new Map();
+    for (const e of list) {
+      const r = by.get(e.step) || { step: e.step, n: 0, now: 0, worst: 0, best: 0, est: false };
+      r.n++; r.now += eurOf(e); r.worst += batchWorstEur(e); r.best += batchBestEur(e); r.est = r.est || !!e.est;
+      by.set(e.step, r);
+    }
+    const rows = [...by.values()].sort((a, b) => TOK_ORDER.indexOf(a.step) - TOK_ORDER.indexOf(b.step));
+    const tot = rows.reduce((a, r) => ({ n: a.n + r.n, now: a.now + r.now, worst: a.worst + r.worst, best: a.best + r.best }), { n: 0, now: 0, worst: 0, best: 0 });
+    return { rows, tot, est: list.some((e) => e.est) };
+  }
+  KT.batchVergleich = batchVergleich;
   const eur = (v) => v > 0 && v < 0.01 ? 'unter 1 Cent' : v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function updTok() {
     const b = $('#tokBtn');
@@ -6731,6 +6752,26 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       body.append(h('p', { class: 'tok-note' }, `Größter Posten: „${top}“ mit ${Math.round(100 * tv / wsum)} % der Kosten je Arbeit.`
         + (lost.length ? ` ${lost.length} ${lost.length === 1 ? 'Aufruf wurde' : 'Aufrufe wurden'} abgebrochen (≈ ${eur(lostEur)}).` : '')
         + (top === 'Wörter im Foto finden' ? ' Dieser Schritt ordnet nur Positionen zu und läuft deshalb mit dem normalen Modell: auf mittlerem Aufwand, beim zweiten Versuch einzelner Zeilen auf hohem.' : '')));
+    }
+    // Rechnung: Was hätten die bisherigen Aufrufe als Batch gekostet? (nur Anzeige, nichts wird gesendet)
+    if (all.length && !all.every((e) => e.est)) {
+      const V = batchVergleich(all);
+      const per = exams.map((id) => groups.get(id)).filter((g) => g.length && eurSum(g) > 0).map((g) => batchVergleich(g).tot);
+      const mean = (k) => per.reduce((x, t) => x + t[k], 0) / per.length;
+      const pct = (a, b) => { if (!(b > 0)) return ''; const p = Math.round((100 * (a - b)) / b); return ` (${p > 0 ? '+' : p < 0 ? '−' : '±'}${Math.abs(p)} %)`; };
+      const range = (v) => `${eur(v.tot.best)} bis ${eur(v.tot.worst)}`;
+      const d = h('details', { class: 'tok-more' }, h('summary', null, `Rechenbeispiel: als Batch ${range(V)} statt ${eur(V.tot.now)}`));
+      d.append(h('p', { class: 'tok-note' }, 'Reine Rechnung mit deinen bisherigen Verbrauchszahlen, es wird nichts gesendet. Batch kostet den halben Preis, dauert aber länger. Ob der Zwischenspeicher dort greift, sagt der Anbieter nur „nach bestem Bemühen“ zu. Deshalb zwei Grenzen: im besten Fall greift er wie bisher (genau die Hälfte), im schlechtesten gar nicht.'));
+      const wrap = { scope: 'col', style: 'white-space:normal' };
+      const cell = (a, b) => h('td', { style: 'white-space:normal' }, eur(a), h('div', { class: 'muted', style: 'font-size:12px' }, pct(a, b).trim() || '\u00a0'));
+      d.append(h('div', { class: 'tok-wrap' }, h('table', { class: 'tok-t' },
+        h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Schritt'), h('th', { scope: 'col' }, 'Jetzt'), h('th', wrap, 'Batch, bester Fall'), h('th', wrap, 'Batch, schlechtester Fall'))),
+        h('tbody', null, ...V.rows.map((r) => h('tr', null, h('td', null, r.step), h('td', { style: 'white-space:normal' }, eur(r.now)), cell(r.best, r.now), cell(r.worst, r.now)))),
+        h('tfoot', null, h('tr', null, h('td', null, 'Summe'), h('td', { style: 'white-space:normal' }, eur(V.tot.now)), cell(V.tot.best, V.tot.now), cell(V.tot.worst, V.tot.now))))));
+      if (per.length) d.append(h('p', { class: 'tok-note' }, `Im Schnitt je Arbeit (${per.length} ${per.length === 1 ? 'Arbeit' : 'Arbeiten'}, ohne die einmaligen Schritte): jetzt ≈ ${eur(mean('now'))}, als Batch ≈ ${eur(mean('best'))} bis ${eur(mean('worst'))}.`));
+      d.append(h('p', { class: 'tok-note' }, 'Das ist keine Vorhersage: Ob die Korrekturen im Batch gleich gut und die Kosten wirklich so niedrig ausfallen, zeigt erst ein Vergleich mit echten Arbeiten. Steht ein Schritt im schlechtesten Fall teurer da als jetzt, lebt er heute stark vom Zwischenspeicher.'
+        + (V.est ? ' Ein Teil der Zahlen ist geschätzt (Claude-Artefakt).' : '')));
+      body.append(d);
     }
     body.append(h('p', { class: 'tok-note' }, 'Schätzung zu Standardtarifen für Claude 5.5, GPT-6 Luna und GPT-6.2 Sol/Astra bzw. 6.3 Astra (1 $ ≈ 0,90 €). Unbekannte Modelle werden näherungsweise wie Sonnet berechnet. Frühere Sitzungen ohne eindeutige ID sind nach Nummer gruppiert.'
       + (KT.AI.AI.host ? ' Im Claude-Artefakt zahlst du über dein Abo, nicht je Aufruf – die Summe ist nur ein Vergleichswert.' : '')));

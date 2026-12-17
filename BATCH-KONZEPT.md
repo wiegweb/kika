@@ -652,7 +652,7 @@ In der Aufschlüsselung eine eigene Zeile bzw. Markierung „Batch“.
 
 | Phase | Inhalt | Kosten | Abnahme |
 |---|---|---|---|
-| **0a Kostenvergleich** | Rechenfunktion aus 9.8 in der Aufschlüsselung („Als Batch ohne Zwischenspeicher wäre das … gewesen“). Reine Anzeige, keine KI-Aufrufe. | keine | Rechenbeispiele stimmen von Hand; alle Regressions-Simulationen unverändert; **danach Entscheidung, ob und für welche Schritte sich Batch lohnt** |
+| **0a Kostenvergleich** | **Umgesetzt in KI-KA 10.8** (Entwicklungszweig): „Bisherige Kosten“ → „Rechenbeispiel: als Batch“, je Schritt und je Arbeit, mit **zwei Grenzen** (bester Fall: Zwischenspeicher wie bisher, genau halber Preis; schlechtester Fall: kein Zwischenspeicher). Reine Anzeige, keine KI-Aufrufe. | keine | Rechenbeispiele stimmen von Hand; alle Regressions-Simulationen unverändert; **danach Entscheidung, ob und für welche Schritte sich Batch lohnt** |
 | 0b Konzept | Dieses Dokument (Version 2) und getesteter Kern (Anhang A/B) | keine | erledigt: 36 Tests, Gegenproben rot |
 | 0c Zusatz-Simulationen | Weitere Fehlersimulationen am Kern: „schwer lesbare Seite“ im Sammelmodus (Drift-Fehlalarm?), Verzögerungen und Reihenfolgen des Anbieters, Neuladen zwischen allen Schritten | keine | keine Fehlalarme, keine doppelten Sendungen |
 | **1 Machbarkeit** | Kleine Testseite (nicht in KI-KA; vom selben Ursprung wie KI-KA und danach wieder entfernt): 1 Mini-Anfrage als Batch anlegen, Status abfragen, Ergebnis laden, löschen. Je Anbieter, auf Mac-Safari und iPad. Auch: `FormData`-Upload (OpenAI), Antwortzeilen, Löschen, `output_expires_after`. | < 1 Cent je Anbieter, **nur mit Freigabe** | Alle Endpunkte im Browser erreichbar (CORS); Felder wie in Abschnitt 3 |
