@@ -14,8 +14,8 @@ Stand: 17.12.2026 (Version 10.7.1)
    - KI-KA vergleicht sie mit der KI-Korrektur und schlägt Ergänzungen für das Profil vor.
 
 3. **Batch-Verarbeitung im Korrekturstapel (−50 % Listenpreis, langsamer)**
-   - Konzept mit Begründung, Sicherungen, Code-Bausteinen und Prüfauftrag: `BATCH-KONZEPT.md`. Am Code ist noch nichts geändert.
-   - Vor dem Bau: Mini-Test (unter 1 Cent, nur mit Freigabe), ob die Batch-Endpunkte im Browser erreichbar sind.
+   - Konzept mit Begründung, Sicherungen, getestetem Kern und Prüfauftrag: `BATCH-KONZEPT.md` (Version 2, nach Zweitprüfung). Am Code von KI-KA ist noch nichts geändert.
+   - Vor dem Bau, in dieser Reihenfolge: (1) Kostenvergleich aus den eigenen Nutzungsdaten (nur Rechnung, entscheidet, ob es sich lohnt), (2) Mini-Test (unter 1 Cent, nur mit Freigabe), ob die Batch-Endpunkte im Browser erreichbar sind.
    - Etwa 6 Runden je Durchgang, KI-KA muss dafür geöffnet bleiben. Die tatsächliche Ersparnis erst nach Vergleich mit echten Arbeiten.
 
 ## Später durchdenken
