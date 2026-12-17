@@ -6318,7 +6318,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.8';
+  KT.VERSION = '10.8.1';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -6677,14 +6677,18 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
      „nach bestem Bemühen“ zugesagt. Deshalb zwei Grenzen:
        schlechtester Fall: keine Treffer, jedes Token zum vollen Eingabepreis (Schreibaufschlag und Lese-Rabatt entfallen), alles halbiert
        bester Fall:        Treffer und Schreibaufschläge wie bisher, alles halbiert (= genau der halbe heutige Preis)
-     Abgebrochene Aufrufe sind auf allen Seiten gleich gerechnet. Keine Prognose und kein Qualitätsvergleich. */
+     Abgebrochene Aufrufe sind auf allen Seiten gleich gerechnet. Keine Prognose und kein Qualitätsvergleich.
+     Nur Schritte, die der Korrekturstapel selbst ausführt, kämen in den Batch. Was die Lehrkraft selbst auslöst (Seite erneut
+     lesen, Vertieft prüfen, Alternativen, Wortzuordnung im Export) und das einmalige Einlesen laufen weiter direkt. */
+  const BATCH_STEPS = new Set(['Abschrift', 'Zeilen nachlesen', 'Gegenlesen', 'Sprache', 'Zweitkorrektur', 'Inhalt', 'Einschätzung']);
   const batchWorstEur = (e) => { const [pi, po] = priceFor(e); return (0.5 * USD_EUR * (((e.in || 0) + (e.cw || 0) + (e.cr || 0)) * pi + (e.out || 0) * po)) / 1e6; };
   const batchBestEur = (e) => 0.5 * eurOf(e);
   function batchVergleich(list) {
     const by = new Map();
     for (const e of list) {
-      const r = by.get(e.step) || { step: e.step, n: 0, now: 0, worst: 0, best: 0, est: false };
-      r.n++; r.now += eurOf(e); r.worst += batchWorstEur(e); r.best += batchBestEur(e); r.est = r.est || !!e.est;
+      const live = !BATCH_STEPS.has(e.step), v = eurOf(e);
+      const r = by.get(e.step) || { step: e.step, n: 0, now: 0, worst: 0, best: 0, est: false, live };
+      r.n++; r.now += v; r.worst += live ? v : batchWorstEur(e); r.best += live ? v : batchBestEur(e); r.est = r.est || !!e.est;
       by.set(e.step, r);
     }
     const rows = [...by.values()].sort((a, b) => TOK_ORDER.indexOf(a.step) - TOK_ORDER.indexOf(b.step));
@@ -6761,12 +6765,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const pct = (a, b) => { if (!(b > 0)) return ''; const p = Math.round((100 * (a - b)) / b); return ` (${p > 0 ? '+' : p < 0 ? '−' : '±'}${Math.abs(p)} %)`; };
       const range = (v) => `${eur(v.tot.best)} bis ${eur(v.tot.worst)}`;
       const d = h('details', { class: 'tok-more' }, h('summary', null, `Rechenbeispiel: als Batch ${range(V)} statt ${eur(V.tot.now)}`));
-      d.append(h('p', { class: 'tok-note' }, 'Reine Rechnung mit deinen bisherigen Verbrauchszahlen, es wird nichts gesendet. Batch kostet den halben Preis, dauert aber länger. Ob der Zwischenspeicher dort greift, sagt der Anbieter nur „nach bestem Bemühen“ zu. Deshalb zwei Grenzen: im besten Fall greift er wie bisher (genau die Hälfte), im schlechtesten gar nicht.'));
+      d.append(h('p', { class: 'tok-note' }, 'Reine Rechnung mit deinen bisherigen Verbrauchszahlen, es wird nichts gesendet. Batch kostet den halben Preis, dauert aber länger. Ob der Zwischenspeicher dort greift, sagt der Anbieter nur „nach bestem Bemühen“ zu. Deshalb zwei Grenzen: im besten Fall greift er wie bisher (genau die Hälfte), im schlechtesten gar nicht. In den Batch kämen nur die Schritte, die der Korrekturstapel selbst ausführt. Was du selbst auslöst (z. B. „Seite erneut lesen“, „Vertieft prüfen“) und das einmalige Einlesen bleiben direkt und kosten gleich viel.'));
       const wrap = { scope: 'col', style: 'white-space:normal' };
       const cell = (a, b) => h('td', { style: 'white-space:normal' }, eur(a), h('div', { class: 'muted', style: 'font-size:12px' }, pct(a, b).trim() || '\u00a0'));
       d.append(h('div', { class: 'tok-wrap' }, h('table', { class: 'tok-t' },
         h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Schritt'), h('th', { scope: 'col' }, 'Jetzt'), h('th', wrap, 'Batch, bester Fall'), h('th', wrap, 'Batch, schlechtester Fall'))),
-        h('tbody', null, ...V.rows.map((r) => h('tr', null, h('td', null, r.step), h('td', { style: 'white-space:normal' }, eur(r.now)), cell(r.best, r.now), cell(r.worst, r.now)))),
+        h('tbody', null, ...V.rows.map((r) => h('tr', null, h('td', null, r.step, r.live ? h('div', { class: 'muted', style: 'font-size:12px' }, 'bleibt direkt') : null), h('td', { style: 'white-space:normal' }, eur(r.now)), cell(r.best, r.now), cell(r.worst, r.now)))),
         h('tfoot', null, h('tr', null, h('td', null, 'Summe'), h('td', { style: 'white-space:normal' }, eur(V.tot.now)), cell(V.tot.best, V.tot.now), cell(V.tot.worst, V.tot.now))))));
       if (per.length) d.append(h('p', { class: 'tok-note' }, `Im Schnitt je Arbeit (${per.length} ${per.length === 1 ? 'Arbeit' : 'Arbeiten'}, ohne die einmaligen Schritte): jetzt ≈ ${eur(mean('now'))}, als Batch ≈ ${eur(mean('best'))} bis ${eur(mean('worst'))}.`));
       d.append(h('p', { class: 'tok-note' }, 'Das ist keine Vorhersage: Ob die Korrekturen im Batch gleich gut und die Kosten wirklich so niedrig ausfallen, zeigt erst ein Vergleich mit echten Arbeiten. Steht ein Schritt im schlechtesten Fall teurer da als jetzt, lebt er heute stark vom Zwischenspeicher.'

@@ -290,6 +290,7 @@ Ablauf:
 | Sammelmodus, geändertes `runTasks` (9.1) | Fertig nach **6 Runden** (Abschrift aller Seiten in Runde 1). 10 Anfragen, 0 doppelt, 0 ungenutzt, Ergebnis identisch |
 | Zwei Arbeiten gleichzeitig | **6 Runden** (nicht 12). Beide Ergebnisse identisch mit dem normalen Lauf. Inhaltlich gleiche Anfragen (Testtexte teils gleich) wurden einmal gestellt und beiden zugeordnet. |
 | Einrichtung nach Runde 2 geändert (Aufgabentext) | Abschriften aller Seiten wären neu fällig (Lesehilfe im Prompt). Die **Drift-Sicherung meldet das vor dem erneuten Senden** (Arbeit 1: 6, Arbeit 2: 4 bisherige Antworten nicht mehr abgefragt). Ohne Sicherung: 24 statt 14 Anfragen. |
+| **Schwer lesbare Seite** (Seite 2 beider Arbeiten wird ganz neu und genauer gelesen, 5 Bilder; Stand 10.8) | Weiter **6 Runden**: die genauere Lesung fällt in Runde 2, ihr Gegenlesen in Runde 3. 16 Anfragen statt 22 live, keine doppelte, **kein Drift-Fehlalarm**, beide Ergebnisse identisch mit dem Live-Lauf. |
 | Gegenlesen **vor** der ersten Gegenlese-Antwort abgeschaltet (Runde 2) | **Keine Drift-Meldung**, Ergebnis weicht ab (Schritt still ausgelassen). Beleg für Befund 3.2; S5 behebt das. |
 | Gegenlesen **nach** der ersten Gegenlese-Antwort abgeschaltet (Runde 3) | Drift-Sicherung meldet es für beide Arbeiten. |
 | Rundenfolge | 1 Abschrift · 2 Gegenlesen + Nachlesen · 3 Gegenlesen (nach Nachlesen) · 4 Sprache · 5 Zweitkorrektur · 6 Inhalt |
@@ -654,7 +655,7 @@ In der Aufschlüsselung eine eigene Zeile bzw. Markierung „Batch“.
 |---|---|---|---|
 | **0a Kostenvergleich** | **Umgesetzt in KI-KA 10.8** (Entwicklungszweig): „Bisherige Kosten“ → „Rechenbeispiel: als Batch“, je Schritt und je Arbeit, mit **zwei Grenzen** (bester Fall: Zwischenspeicher wie bisher, genau halber Preis; schlechtester Fall: kein Zwischenspeicher). Reine Anzeige, keine KI-Aufrufe. | keine | Rechenbeispiele stimmen von Hand; alle Regressions-Simulationen unverändert; **danach Entscheidung, ob und für welche Schritte sich Batch lohnt** |
 | 0b Konzept | Dieses Dokument (Version 2) und getesteter Kern (Anhang A/B) | keine | erledigt: 36 Tests, Gegenproben rot |
-| 0c Zusatz-Simulationen | Weitere Fehlersimulationen am Kern: „schwer lesbare Seite“ im Sammelmodus (Drift-Fehlalarm?), Verzögerungen und Reihenfolgen des Anbieters, Neuladen zwischen allen Schritten | keine | keine Fehlalarme, keine doppelten Sendungen |
+| 0c Zusatz-Simulationen | „Schwer lesbare Seite“ im Sammelmodus: **erledigt** (Abschnitt 6, kein Fehlalarm). Offen: Verzögerungen und Reihenfolgen des Anbieters, Neuladen zwischen allen Schritten (in Phase 3 im Browser) | keine | keine Fehlalarme, keine doppelten Sendungen |
 | **1 Machbarkeit** | Kleine Testseite (nicht in KI-KA; vom selben Ursprung wie KI-KA und danach wieder entfernt): 1 Mini-Anfrage als Batch anlegen, Status abfragen, Ergebnis laden, löschen. Je Anbieter, auf Mac-Safari und iPad. Auch: `FormData`-Upload (OpenAI), Antwortzeilen, Löschen, `output_expires_after`. | < 1 Cent je Anbieter, **nur mit Freigabe** | Alle Endpunkte im Browser erreichbar (CORS); Felder wie in Abschnitt 3 |
 | 2 Umbau | `optsFor`/`buildBody` herauslösen, `AI.conn` | keine | Alle Regressions-Simulationen (ALL, OAI, FIX, MAP, UI, VB, ERR, STR, NEU) **ohne Abweichung** |
 | 3 Kern in der App | `runTasks`-Änderung, `KT.batch`, IndexedDB-Version 2 (Auftrag, Zwischenablage der Anfragen), Stapel-Integration (9.5), Sicherungen S1–S17 | keine | Neue Simulation „BATCH“ im Browser mit nachgebildeten Batch-Endpunkten (unten) |
@@ -689,7 +690,7 @@ In der Aufschlüsselung eine eigene Zeile bzw. Markierung „Batch“.
 6. **Anthropic-Abgleich nach Absturz:** Zeitfenster und Anzahl, weil es kein Metadatenfeld gibt; die Kennungen eines laufenden Batches sind nicht einsehbar, die Prüfung greift erst am Ende. Bei Mehrdeutigkeit wird gefragt.
 7. Ob `cache_control` im Batch (1-h-Cache auf dem Regeltext) sich lohnt, wird später gemessen (Phase 6).
 8. **Speicher auf dem iPad** bei sehr großen Klassensätzen im Modus „Intensiv“: Die Zwischenablage in IndexedDB mildert das, gemessen ist es nicht.
-9. **Drift-Fehlalarme** beim Pfad „schwer lesbare Seite, ganze Seite neu lesen“ sind nicht simuliert (Phase 0c).
+9. **Drift-Fehlalarme** beim Pfad „schwer lesbare Seite, ganze Seite neu lesen“: simuliert, kein Fehlalarm (Abschnitt 6). „Seite erneut lesen“ mit dem leistungsstärksten Modell ist dagegen ein Knopf für die Lehrkraft und gehört nicht zum Stapel: Er bleibt direkt (ab 10.8.1 auch im Kostenvergleich so gerechnet).
 10. **Berechnet, aber nicht geliefert:** Foren melden bei OpenAI Einzelfälle. KI-KA kann das nicht verhindern, nur sichtbar machen (Kosten in KI-KA gegen Anbieter-Übersicht).
 11. **IndexedDB-Upgrade** (Version 1 → 2) bei geöffnetem alten Tab; Verhalten von Safari bei `onblocked` ist ungeprüft.
 12. **Sicherungsfunktion:** Zu prüfen, dass sie den neuen Speicher und `kt-batch-spur` nicht enthält (kein Schlüssel, keine Zeilen).
