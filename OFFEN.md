@@ -27,18 +27,17 @@ Stand: 17.12.2026 (Version 10.8.3)
    - Offene Fragen: Reicht die Qualität für Zeilentreue, Durchgestrichenes und buchstabengetreue Fehler? Wie hoch ist der Kostenanteil der Abschrift wirklich?
    - Vorgehen: Vergleich an 2–3 echten Arbeiten.
 
+4. **Batch-Verarbeitung (−50 % Listenpreis) – probiert am 17.12.2026, vorerst zurückgestellt**
+   - Probiert: Konzept mit getestetem Kern (`BATCH-KONZEPT.md`), Kostenvergleich aus echten Daten (rund 0,35 € weniger je Arbeit) und Mini-Test aus Safari.
+   - Ergebnis: Anthropic sperrt die Batch-Schnittstelle für Aufrufe aus dem Browser, also für KI-KA. Für Programme außerhalb des Browsers ist sie offen. OpenAI lässt den Browser zu, braucht aber einen Modellwechsel und hat lange Wartezeiten (1 Mini-Anfrage > 1 Stunde, ein Klassensatz etwa 6 Runden nacheinander).
+   - Mögliche Wege mit Claude: Hilfsprogramm auf dem Mac, Auftragsdateien von Hand (6 Runden je Klassensatz), eigener Server, Apple Kurzbefehle als Brücke. Alle mit spürbarem Mehraufwand.
+   - Wieder aufgreifen, wenn Anthropic den Browser-Zugriff erlaubt oder die Ersparnis deutlich größer wird. Der getestete Kern ist dann sofort verwendbar.
+
 ## Praxistest mit echten Arbeiten
 
-4. Erst damit lassen sich Korrekturqualität und Kosten belegen. Neu zu prüfen:
+5. Erst damit lassen sich Korrekturqualität und Kosten belegen. Neu zu prüfen:
    - Lesehilfe aus Aufgabe und Material
    - strengere Regeln für Lesart-Vorschläge
    - Maßstab für „z. B.“, „etwa“, „u. a.“
    - „V“ nur für fehlende Wörter, fehlende Aspekte als „hier vielleicht auch: …“
    - Genderhinweise nur bei offenen Gruppen
-
-## Verworfen
-
-- **Batch-Verarbeitung im Korrekturstapel (17.12.2026, 10.8.3)**
-   - Mit Claude nicht machbar: Anthropic sperrt die Batch-Schnittstelle für Aufrufe aus dem Browser (Mini-Test und Nachprüfung). Ginge nur über einen eigenen Server oder ein Hilfsprogramm auf dem Mac – passt nicht zu KI-KA.
-   - Mit OpenAI technisch möglich, aber Modellwechsel und lange Wartezeiten (1 Mini-Anfrage > 1 Stunde, ein Klassensatz etwa 6 Runden). Für rund 0,35 € je Arbeit nicht lohnend.
-   - Begründung und Bausteine bleiben in `BATCH-KONZEPT.md`. Wieder aufgreifen nur, falls Anthropic den Browser-Zugriff erlaubt.
