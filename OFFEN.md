@@ -1,6 +1,6 @@
 # KI-KA – offene Punkte und Ideen
 
-Stand: 17.12.2026 (Version 10.8.3)
+Stand: 18.12.2026 (Version 10.8.4)
 
 ## Geplant
 
