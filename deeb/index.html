@@ -509,9 +509,11 @@ button.mk-t { cursor: pointer; }
 .mk-act { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mk-act.eins { grid-template-columns: minmax(0, 1fr); }
 .mk-act .btn.btn { min-height: 52px; padding: 0 8px; gap: 6px; white-space: nowrap; }
-@media (max-width: 560px) { .mk-act:not(.eins) .btn { font-size: 15px; gap: 4px; } .mk-act:not(.eins) .btn .bi { width: 18px; height: 18px; } }
 .mk-act .btn .bi { width: 20px; height: 20px; flex: none; }
+.mk-act:not(.eins) .btn .bi { width: 26px; height: 26px; }
 .mk-act .btn .bi svg { stroke-width: 2.2; }
+.mk-l { font-size: 12px; font-weight: 400; opacity: .85; }
+@media (max-width: 560px) { .mk-act:not(.eins) .btn.btn { gap: 2px; } }
 .mk-act .btn.ist { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); }
 .mk-f { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 22px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .mk-f:not(:has(.linkbtn)):has(span:empty) { display: none; }
@@ -6575,7 +6577,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.9.7-deeb.2';
+  KT.VERSION = '10.9.7-deeb.3';
   const $ = (s, r = document) => r.querySelector(s);
   $('#fussVersion').textContent = KT.VERSION;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10937,9 +10939,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (m) {
         const ok = mkFertig(m);
         box.append(h('div', { class: 'mk-act' },
-          h('button', { class: 'btn danger', type: 'button', 'data-act': 'nein', title: 'Zeichen entfernen', onclick: () => mkEntfernen(m.id) }, ic('close'), 'Entfernen'),
-          h('button', { class: 'btn', type: 'button', 'data-act': 'stift', title: 'Zeichen bearbeiten', onclick: () => mkStift(m.id) }, ic('stift'), 'Ändern'),
-          h('button', { class: 'btn primary' + (ok ? ' ist' : ''), type: 'button', 'data-act': 'ja', title: ok ? 'Schon geprüft – weiter zum nächsten offenen Zeichen' : 'Zeichen übernehmen', onclick: () => mkHaken(m.id) }, ic('check'), ok ? 'Geprüft' : 'Passt')));
+          h('button', { class: 'btn danger', type: 'button', 'data-act': 'nein', title: 'Zeichen entfernen', onclick: () => mkEntfernen(m.id) }, ic('close'), h('span', { class: 'mk-l' }, 'Entfernen')),
+          h('button', { class: 'btn', type: 'button', 'data-act': 'stift', title: 'Zeichen bearbeiten', onclick: () => mkStift(m.id) }, ic('stift'), h('span', { class: 'mk-l' }, 'Ändern')),
+          h('button', { class: 'btn primary' + (ok ? ' ist' : ''), type: 'button', 'data-act': 'ja', title: ok ? 'Schon geprüft – weiter zum nächsten offenen Zeichen' : 'Zeichen übernehmen', onclick: () => mkHaken(m.id) }, ic('check'), h('span', { class: 'mk-l' }, ok ? 'Geprüft' : 'Passt'))));
       } else if (offen) {
         box.append(h('div', { class: 'mk-act eins' }, h('button', { class: 'btn primary', type: 'button', 'data-act': 'ja', onclick: () => { const x = list.find((y) => !mkFertig(y)); if (x) mkZeigen(x.id); } }, offen < list.length ? 'Weiter prüfen' : 'Durchgehen')));
       } else if (mkUnten()) { // rechts in der Karte steht der Knopf zum nächsten Schritt schon darunter
