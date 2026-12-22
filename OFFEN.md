@@ -19,7 +19,7 @@ Stand: 22.12.2026 (Version 10.9.7)
 - 3–5 schon korrigierte Arbeiten in beiden Versionen vergleichen: übersehene und falsch markierte Fehler, Punkte, Lesefehler.
 - Besteht 10.9.5 den Vergleich, ersetzt es den Stand 9.0 in `stabil.html`.
 
-## Erdkunde und Biologie (`deeb/`, Version 10.9.7-deeb.3) – noch zu prüfen
+## Erdkunde und Biologie (`deeb/`, Version 10.9.7-deeb.4) – noch zu prüfen
 
 - Eigene Seite für **D**eutsch, **E**nglisch, **E**rdkunde, **B**iologie; Grundlage ist 10.9.7. Die Hauptseite `index.html` ist unverändert. Aufträge an die KI, Zeichen und Zählung für Deutsch und Englisch sind auf beiden Seiten gleich.
 - `deeb/` nutzt Schrift, pdf.js und wasm der Hauptseite mit. Einstellungen, Stapel und Kostenübersicht sind getrennt gespeichert (`kt-deeb-…`, `kika-stapel-deeb`), nur der API-Schlüssel und der bestätigte Hinweis sind gemeinsam. Beim ersten Start gelten Korrekturzeichen, Profil, Positivkorrektur und Word-Vorgaben der Hauptseite.
@@ -28,6 +28,7 @@ Stand: 22.12.2026 (Version 10.9.7)
 - Die Korrekturprofile beider Fächer sind Entwürfe aus den Vorgaben: an 2–3 eigenen, von Hand korrigierten Arbeiten je Fach prüfen und anpassen.
 - Skizzen und Diagramme der Schüler*innen werden nicht abgeschrieben und nicht bewertet; solche Kriterien soll die KI offen lassen.
 - Neu nur in `deeb/`: Randzeichen beim Durchgehen abhaken (Entfernen, Ändern, Passt). ✓ und ✕ springen zum nächsten offenen Zeichen; der Stand wird mit der Arbeit gespeichert. Bewährt sich das, auf die Hauptseite übernehmen.
+- Beim Prüfen gefunden, auf der Hauptseite noch offen: ‹ › zeigt eingefügte Zeichen (Komma, fehlendes Wort) vor den übrigen derselben Zeile (`mkOff` liest `pos.at` statt `pos.off`). In `deeb/` behoben.
 - Änderungen an der Hauptseite müssen in `deeb/index.html` nachgezogen werden.
 
 ## Später durchdenken

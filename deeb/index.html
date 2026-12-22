@@ -522,6 +522,7 @@ button.mk-t { cursor: pointer; }
 #mkDock { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 6; margin-top: 14px; }
 #mkDock .mk-nav { position: static; margin: 0; padding: 10px 12px; border-radius: 20px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 10px 30px -6px rgba(0, 0, 0, .75); }
 @media (max-height: 520px) { #mkDock .mk-nav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; } #mkDock .mk-f { grid-column: 1 / -1; } #mkDock .mk-f:not(:has(.linkbtn)) { display: none; } }
+#reviewBar { scroll-margin-top: calc(var(--top) + 10px); }
 .stats { font-size: 14px; color: var(--muted); margin: 10px 0 0; font-variant-numeric: tabular-nums; }
 .stats:empty { display: none; }
 
@@ -1124,7 +1125,7 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
 .hk-ok { min-height: 36px; margin-top: 6px; font-size: 14px; color: var(--muted); }
 .hk-prog { margin: 4px 0 6px; font-size: 14px; color: var(--muted); }
 .hk-prog.done { color: #8FD9B6; }
-.back-chip { position: fixed; z-index: 40; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .7); }
+.back-chip { position: fixed; z-index: 40; left: 50%; bottom: calc(18px + var(--dock, 0px) + env(safe-area-inset-bottom)); transform: translateX(-50%); box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .7); }
 .ptext.flash, .hk.flash, .photo-note.flash { animation: kaFlash 1.6s ease-out; }
 @keyframes kaFlash { 0% { background: rgba(245, 170, 196, .45); } 100% { background: transparent; } }
 /* Stapel */
@@ -6577,7 +6578,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.9.7-deeb.3';
+  KT.VERSION = '10.9.7-deeb.4';
   const $ = (s, r = document) => r.querySelector(s);
   $('#fussVersion').textContent = KT.VERSION;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10336,11 +10337,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (gen !== photoGen) { urls.forEach((u) => URL.revokeObjectURL(u)); return; }
     (box._urls || []).forEach((u) => URL.revokeObjectURL(u));
     box._urls = urls;
+    const hatte = mkNeu || box.querySelector('.mk-hl'); // war ein Zeichen hervorgehoben?
     box.replaceChildren(...figs);
     delete box.dataset.busy;
     showPage(S.pg || 0, 0, true);
     drawSel();
-    if (mkNeu && mkNeu === mkCur) hlPhotoMark(mkNeu);
+    if (hatte && mkCur) hlPhotoMark(mkCur);
     mkNeu = null;
   }
   // nur eine Seite neu zeichnen (nach Verschieben im Foto): schneller, die anderen Seiten bleiben stehen
@@ -10410,7 +10412,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       // Antippen wählt aus (Rahmen zum Verschieben, × zum Entfernen); daneben tippen hebt die Auswahl auf
       const b = hits[0];
       S.sel = b ? { pi, id: b.id, part: b.part, li: b.li } : null;
-      if (b && b.id && b.part !== 'gesamt') { mkCur = b.id; if (mkPaint) mkPaint(); }
+      if (b && b.id && b.part !== 'gesamt') mkWahl(b.id);
       S.selTapAt = b ? performance.now() : 0;
       drawSel();
     });
@@ -10612,6 +10614,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const o = JSON.parse(t);
     S.marks = o.marks; S.unplaced = o.unplaced; S.gesamtsatz = o.g; S.gsAdj = o.a;
     S.assign = null; S.sel = null; closeMarkTools();
+    const auf = new Set([...S.marks.filter((x) => x.zweifel || x.approx), ...S.unplaced.filter((x) => !x.discarded)].map((x) => x.id));
+    S.rbDone = Object.fromEntries(Object.entries(S.rbDone || {}).filter(([id]) => !auf.has(id)));
     renderFeedback(); drawSel(); refresh(); dirty();
   }
   function undoStep(dir) {
@@ -10769,7 +10773,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       else {
         undoMark(m);
         if (sel.part === 'rand') KT.applyLabelText(m, v, S.fach, opt);
-        else if (v) m.korrektur = v;
+        else if (v) { m.korrektur = v; mkMerken(m.id); }
         else if (m.kind === 'gender') m.deleted = true;
         else m.korrektur = '';
       }
@@ -10841,9 +10845,17 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
      ✓ bestätigt, ✕ entfernt – beides springt zum nächsten offenen Zeichen; der Stift öffnet das Bearbeiten-Fenster.
      Nebeneinander steht die Leiste rechts in der Karte, untereinander (Handy, iPad hochkant, „Foto größer“) unten am Blatt. */
   const mkLi = (m) => (m.segs && m.segs[0] ? m.segs[0].li : m.pos ? m.pos.li : -1);
-  const mkOff = (m) => (m.segs && m.segs[0] ? m.segs[0].s : m.pos ? (m.pos.at || 0) : 0);
+  const mkOff = (m) => (m.segs && m.segs[0] ? m.segs[0].s : m.pos ? m.pos.off || 0 : 0);
   var mkCur = null; // Kennung des zuletzt gezeigten Zeichens (var: wird schon beim Start in setView gelesen)
-  var mkPaint = null, mkWeg = null, mkNeu = null; // Leiste neu zeichnen · zuletzt entfernt · nach dem Neuzeichnen der Fotos wieder hervorheben
+  var mkPaint = null, mkWeg = null, mkNeu = null, mkZeit = -1e9; // Leiste neu zeichnen · zuletzt entfernt · nach dem Neuzeichnen der Fotos wieder hervorheben · letzter Wechsel
+  const mkWegOk = () => !!mkWeg && mkWeg.pass === S.pass && mkWeg.s === UNDO[UNDO.length - 1] && !REDO.length;
+  // Zeichen im Text oder Foto angetippt: in der Leiste zeigen, die alte Hervorhebung weg
+  function mkWahl(id) {
+    mkCur = id;
+    $$('#paper .mk-cur').forEach((el) => el.classList.remove('mk-cur'));
+    hlPhotoMark(null);
+    if (mkPaint) mkPaint();
+  }
   const mkSort = (live) => live.filter((m) => mkLi(m) >= 0 && S.lines[mkLi(m)]).sort((a, b) => mkLi(a) - mkLi(b) || mkOff(a) - mkOff(b));
   const mkListe = () => mkSort(S.marks.filter((m) => !m.deleted && inPass(m, S.pass || 'sprache')));
   // geprüft: abgehakt, selbst gesetzt oder selbst geändert – solange kein Zweifel offen ist
@@ -10859,14 +10871,16 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     return n ? n.id : null;
   }
   // Leiste (und bei geänderten Markierungen das Blatt) neu zeichnen, dann zur nächsten Stelle; der Tastaturfokus bleibt auf dem Knopf
-  function mkZeigen(id, neu) {
+  function mkZeigen(id, neu, blaettern) {
     const a = document.activeElement, act = a && a.closest && a.closest('.mk-nav') ? a.dataset.act : '';
     mkCur = id; S.sel = null;
-    if (neu) { mkNeu = id; refresh(); } else { drawSel(); renderReviewBar(); dirty(); }
+    // ohne Änderung an den Zeichen nur die Leiste: Listen darunter bleiben, wie sie sind (auf- oder zugeklappt)
+    if (neu) { mkNeu = id; refresh(); } else { drawSel(); if (mkPaint) mkPaint(); else renderReviewBar(); }
     const m = id && markById(id);
     if (m) showMarkAt(m);
     else { $$('#paper .mk-cur').forEach((el) => el.classList.remove('mk-cur')); hlPhotoMark(null); }
     if (act) { const b = $(`.mk-nav [data-act="${act}"]`) || $('.mk-nav button'); if (b) b.focus({ preventScroll: true }); }
+    if (!blaettern) mkZeit = performance.now(); // erst am Ende: auch ein Tipp, der während des Zeichnens kam, zählt als Doppeltipp
   }
   // Zweifel und „ungefähr gefunden“ gelten mit dem Haken als geklärt (wie „Behalten“ und „Passt“ in der Liste darunter)
   function mkGeklaert(m) {
@@ -10920,22 +10934,30 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   function markNav(live) {
     const list = mkSort(live);
-    if (!list.length) { mkPaint = null; return null; }
+    if (!list.length && !mkWegOk()) { mkPaint = null; return null; } // letztes Zeichen entfernt: „rückgängig“ bleibt erreichbar
     const box = h('div', { class: 'mk-nav', role: 'group', 'aria-label': 'Randzeichen der Reihe nach prüfen' });
+    // Doppeltipp oder gehaltene Taste darf das nächste, noch nicht gelesene Zeichen nicht mit erledigen
+    box.addEventListener('keydown', (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); });
+    box.addEventListener('mousedown', (e) => { if ($('#photos .sel-input')) e.preventDefault(); }); // sonst ginge der Tipp beim Übernehmen verloren
+    box.addEventListener('click', (e) => {
+      const inp = $('#photos .sel-input');
+      if (inp) inp.blur(); // offene Eingabe im Foto erst übernehmen
+      if (e.target.closest('.mk-act') && performance.now() - mkZeit < 400) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
     const pos = () => list.findIndex((m) => m.id === mkCur);
     const show = () => {
       box.innerHTML = '';
       const i = pos(), m = i >= 0 ? list[i] : null, offen = list.filter((x) => !mkFertig(x)).length;
       const stand = offen ? `noch ${offen} zu prüfen` : 'alle geprüft';
-      const weg = mkWeg && mkWeg.pass === S.pass && mkWeg.s === UNDO[UNDO.length - 1] && !REDO.length ? h('button', { class: 'linkbtn', type: 'button', 'data-act': 'zurueck', onclick: mkZurueck }, 'Entfernen rückgängig') : null;
+      const weg = mkWegOk() ? h('button', { class: 'linkbtn', type: 'button', 'data-act': 'zurueck', onclick: mkZurueck }, 'Entfernen rückgängig') : null;
       box.append(h('div', { class: 'mk-z' },
-        h('button', { class: 'btn ghost small mk-b', type: 'button', 'data-act': 'vor', 'aria-label': 'voriges Randzeichen', onclick: () => go(i < 0 ? list.length - 1 : i - 1) }, '‹'),
+        h('button', { class: 'btn ghost small mk-b', type: 'button', 'data-act': 'vor', disabled: !list.length, 'aria-label': 'voriges Randzeichen', onclick: () => go(i < 0 ? list.length - 1 : i - 1) }, '‹'),
         m ? h('button', { class: 'mk-t', type: 'button', title: 'Antippen: Markierung bearbeiten', onclick: () => mkStift(m.id) },
           h('span', { class: 'mk-q' }, h('span', { class: 'hz' }, `Z. ${S.lines[mkLi(m)].nr}`), ` „${mkStelle(m)}“`),
           h('span', { class: 'mk-w' }, ...mkText(m)),
           m.zweifel || m.approx ? h('span', { class: 'mk-zw' }, m.zweifel ? `Zweitkorrektur: ${m.zweifel}` : `Stelle nur ungefähr gefunden (gesucht: „${m.quote || ''}“)`) : null)
-          : h('span', { class: 'mk-t' }, h('span', { class: 'mk-q' }, offen ? `${list.length} Randzeichen prüfen` : `Alle ${list.length} Randzeichen geprüft`)),
-        h('button', { class: 'btn ghost small mk-b', type: 'button', 'data-act': 'nach', 'aria-label': 'nächstes Randzeichen', onclick: () => go(i + 1) }, '›')));
+          : h('span', { class: 'mk-t' }, h('span', { class: 'mk-q' }, !list.length ? 'Keine Randzeichen mehr' : offen ? `${list.length} Randzeichen prüfen` : `Alle ${list.length} Randzeichen geprüft`)),
+        h('button', { class: 'btn ghost small mk-b', type: 'button', 'data-act': 'nach', disabled: !list.length, 'aria-label': 'nächstes Randzeichen', onclick: () => go(i + 1) }, '›')));
       if (m) {
         const ok = mkFertig(m);
         box.append(h('div', { class: 'mk-act' },
@@ -10950,11 +10972,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       }
       box.append(h('div', { class: 'mk-f' }, h('span', null, m ? `${i + 1} von ${list.length} · ${stand}` : offen ? stand : ''), weg));
     };
-    const go = (j) => { mkWeg = null; mkZeigen(list[((j % list.length) + list.length) % list.length].id); };
+    const go = (j) => { mkWeg = null; mkZeigen(list[((j % list.length) + list.length) % list.length].id, false, true); };
     mkPaint = show;
     show();
     return box;
   }
+  // Höhe der Leiste unten am Blatt: „Zurück zu …“ steht darüber statt darauf
+  new ResizeObserver((x) => { document.documentElement.style.setProperty('--dock', Math.ceil(x[0].contentRect.height) + 'px'); }).observe($('#mkDock'));
   // im Foto: Rahmen um alle Teile des Zeichens (Lage im Foto ggf. nur geschätzt – daher „ungefähr“)
   function hlPhotoMark(id, scroll) {
     $$('#photos .mk-hl').forEach((x) => x.remove());
@@ -10994,6 +11018,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (row) { row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); }
   }
   KT._t.markNav = (dir) => { const b = $$('.mk-nav .mk-b'); if (b.length) b[dir < 0 ? 0 : 1].click(); return mkCur; };
+  const rbZu = {}; // zugeklappte Listen (Zweifel, Ungefähr, Nicht gefunden)
   function renderReviewBar() {
     const bar = $('#reviewBar');
     bar.innerHTML = '';
@@ -11016,7 +11041,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (S.zweitFail.length && isS) bar.append(h('p', { class: 'warn-line', id: 'zweitFail' }, `Zweitkorrektur ausgefallen für ${S.zweitFail.map(([a, b]) => `Z. ${a + 1}–${b}`).join(', ')} – diese Zeilen wurden nur einmal geprüft.`));
     const group = (title, cls, items, render, all) => {
       if (!items.length) return;
-      const d = h('details', { class: 'rb-group ' + cls, open: true }, h('summary', null, `${title} (${items.length})`));
+      const d = h('details', { class: 'rb-group ' + cls, open: !rbZu[cls] }, h('summary', null, `${title} (${items.length})`));
+      d.addEventListener('toggle', () => { if (d.isConnected) rbZu[cls] = !d.open; });
       if (all) d.append(h('div', { class: 'rb-all' }, h('button', { class: 'btn ghost small', type: 'button', onclick: () => aiActConfirm(all.label, all.run) }, all.label)));
       const ul = h('ul');
       for (const it of items) ul.append(render(it));
@@ -11103,7 +11129,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const m = markById(id);
     if (!m) return;
     $$('#paper [data-ids]').filter((x) => x.dataset.ids.split(',').includes(id)).forEach((x) => x.classList.add('mk-sel'));
-    mkCur = id; if (mkPaint) mkPaint();
+    mkWahl(id);
     mkTools = h('div', { class: 'mk-tools', role: 'toolbar', 'aria-label': `${markName(m)}: Werkzeuge` },
       h('button', { class: 'mk-del', type: 'button', title: 'Löschen', 'aria-label': `${markName(m)} löschen`, onclick: (e) => { e.stopPropagation(); pushUndo(); const t = markById(id); if (t) t.deleted = true; closeMarkTools(); refresh(); dirty(); say($('#viewHint'), 'Gelöscht – „Rückgängig“ holt es zurück.'); } }, ic('muell')),
       h('button', { class: 'mk-edit', type: 'button', title: 'Bearbeiten', 'aria-label': `${markName(m)} bearbeiten`, onclick: (e) => { e.stopPropagation(); closeMarkTools(); editMark(m); } }, ic('zahnrad')));
@@ -11270,7 +11296,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         h('p', { class: 'ed-flag' }, 'Wird rot ergänzt, ohne Unterstreichung und ohne Randzeichen. Zählt nicht als Fehler.'),
         h('label', { class: 'field-block' }, h('span', { class: 'lbl' }, 'Form'), inp));
       return openModal('Genderhinweis', body, [
-        { label: 'Übernehmen', cls: 'primary', onclick: () => { const t = markById(m.id); if (t && inp.value.trim()) { pushUndo(); t.korrektur = inp.value.trim(); } if (t && opt && opt.nach) opt.nach(t); refresh(); } },
+        { label: 'Übernehmen', cls: 'primary', onclick: () => { const t = markById(m.id); if (t && inp.value.trim()) { pushUndo(); t.korrektur = inp.value.trim(); mkMerken(t.id); } if (t && opt && opt.nach) opt.nach(t); refresh(); } },
         { label: 'Löschen', cls: 'danger', onclick: () => { if (opt && opt.weg) return void opt.weg(); const t = markById(m.id); if (t) { pushUndo(); t.deleted = true; } refresh(); } },
         { label: 'Abbrechen', cls: 'ghost' }]);
     }
@@ -11890,7 +11916,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     kFocus = null; kOpen.clear();
     S.workId = (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'));
     for (const p of S.pages) { URL.revokeObjectURL(p.url); if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url); }
-    S.mkOk = {}; S.pages = []; S.lines = []; S.pageLines = []; S.marks = []; S.unplaced = []; S.points = {}; S.reasons = {}; S.notAssessed = {}; S.gesamtsatz = ''; S.gsAdj = null; S.sel = null; UNDO.length = 0; S.feedback = null; S.fbAlt = null; S.fbPick = 0; S.corrected = false; S.stale = false; S.assign = null;
+    S.mkOk = {}; S.rbDone = {}; mkCur = mkWeg = mkNeu = null; S.pages = []; S.lines = []; S.pageLines = []; S.marks = []; S.unplaced = []; S.points = {}; S.reasons = {}; S.notAssessed = {}; S.gesamtsatz = ''; S.gsAdj = null; S.sel = null; UNDO.length = 0; S.feedback = null; S.fbAlt = null; S.fbPick = 0; S.corrected = false; S.stale = false; S.assign = null;
     S.suggested = {}; S.darBasis = {}; S.inhBasis = {}; S.darStr = ''; S.checked = false; S.chkS = false; S.seen = { hinweise: false, hinweiseS: false, feedback: false, inhaltH: false }; S.pass = 'sprache'; S.pg = 0; S.roundUp = null; S.hints = null; S.darstFrei = []; S.korrModus = null; S.gsAlt = null; S.gsPick = 0; S.lrs = false; S.zweitFail = []; S.auffaellig = ''; S.langCache = null; S.abschn = []; S.kritOk = {}; S.stellen = {}; S.kiOrig = null; S.deepChk = {}; S.fbVer = null; S.vorlage = null; S.statBasis = null; S.statAck = ''; S.rbDone = {};
     $('#optLrs').checked = false;
     $('#shareDocx').hidden = true; KT.lastDocx = null;
