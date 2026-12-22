@@ -138,6 +138,8 @@ main > .next-bar.on, body[data-all] main > .next-bar { display: flex; }
 .card h2 .count { flex: none; font: 400 16px/1 var(--font); color: var(--muted); font-variant-numeric: tabular-nums; }
 .card h3 { font: 600 18px/1.3 var(--font); letter-spacing: -.005em; margin: 26px 0 10px; }
 .hint { color: var(--muted); margin: 0 0 14px; max-width: 75ch; }
+.namen-warn { margin: 0 0 14px; max-width: 75ch; padding: 12px 14px 12px 18px; border-radius: var(--r); background: var(--raise); box-shadow: inset 4px 0 0 var(--pink); line-height: 1.45; }
+.namen-warn strong { display: block; }
 .mhint { font-size: 14px; color: var(--muted); margin: 6px 0 10px; max-width: 80ch; }
 .row { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; margin: 6px 0 4px; }
 .field { display: grid; gap: 6px; }
@@ -173,8 +175,8 @@ input[type="checkbox"]:checked { background-color: var(--accent); border-color: 
 #qualityBox {margin-top:18px;border-top:1px solid currentColor;padding-top:15px}
 #qualityBox .seg {display:flex;max-width:18rem;padding:3px}
 #qualityBox .seg button {flex:1;min-height:34px;font-size:14px}
-#qualityHint, #inhHint {margin:10px 0 0;overflow-wrap:anywhere;font-size:13.5px;line-height:1.5;color:var(--muted)}
-#qualityBox .schritte {list-style:none;margin:10px 0 0;padding:0;font-size:13px}
+#qualityHint, #inhHint {margin:10px 0 0;overflow-wrap:anywhere;font-size:13px;line-height:1.5;color:var(--muted)}
+#qualityBox .schritte {list-style:none;margin:10px 0 0;padding:0;font-size:12.5px;opacity:.85}
 #qualityBox .schritte li {display:flex;gap:8px;margin-top:4px}
 #qualityBox .schritte li::before {content:'–'}
 #qualityBox #depthTitle {font-size:16px;color:var(--ink);margin-bottom:14px}
@@ -1318,7 +1320,8 @@ Regeln: kurze Spiegelstriche, konkret, mit Beispielen in Anführungszeichen. Nur
     <!-- ===== je Arbeit ===== -->
     <section class="card" id="sec3" data-step="3" data-view="fotos" aria-labelledby="h3sec">
       <h2 id="h3sec"><span class="ic" data-ic="fotos"></span><span class="t">Seiten der Arbeit</span> <span class="count" id="pageCount"></span></h2>
-      <p class="hint">Fotos oder besser PDF-Scan, ohne Namen!</p>
+      <p class="namen-warn"><strong>Ohne Namen fotografieren!</strong>Name vorher mit einem kleinen Zettel abdecken oder außerhalb des Bildausschnitts lassen – auf jeder Seite.</p>
+      <p class="hint">Fotos oder besser PDF-Scan.</p>
       <div class="drop big" id="pageDrop">
         <input type="file" id="pageInput" class="vh" multiple accept="image/*,application/pdf,.pdf">
         <label for="pageInput" class="btn"><span class="bi" data-ic="fotos"></span>Seiten hinzufügen</label>
@@ -1336,6 +1339,7 @@ Regeln: kurze Spiegelstriche, konkret, mit Beispielen in Anführungszeichen. Nur
       <span id="stapelBox" hidden></span>
       <h2 id="hStapel"><span class="ic" data-ic="stapel"></span><span class="t">Korrekturstapel</span> <span class="count" id="stapelMeta">noch leer</span></h2>
       <p class="mhint">Alle Arbeiten hier gehören zu einem Klassensatz und werden mit der aktuellen Korrekturvorlage (Erwartungshorizont unter „Einrichten“) korrigiert. Korrigierte Arbeiten bleiben mit Häkchen unten stehen und lassen sich mit „Öffnen“ nachbessern.</p>
+      <p class="namen-warn"><strong>Ohne Namen fotografieren oder scannen!</strong>Name vorher mit einem kleinen Zettel abdecken oder außerhalb des Bildausschnitts lassen – auf jeder Seite.</p>
       <ul class="stapel" id="stapelList"></ul>
       <div class="actions"><button class="linkbtn" id="stapelClear" type="button">Stapel leeren</button></div>
       <p class="msg" id="stapelMsg" hidden></p>
@@ -6353,7 +6357,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.9.3';
+  KT.VERSION = '10.9.4';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -7440,12 +7444,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     $('#qualityHint').textContent = (plus ? 'Alle Seiten mit vier Detailbildern und höherem Denkaufwand, auch bei der Sprachkorrektur. Für schwierige Handschrift. Höhere Kosten.' :
       'Detailbilder bei Bedarf. Für gut lesbare Arbeiten.');
     // Schritte in der Reihenfolge, in der sie laufen; Modellklasse nur, wenn die App das Modell wählt
-    const schritt = (text, o) => h('li', null, h('span', null, text + (o && managed ? ` (${klasse(o)})` : '')));
+    const schritt = (text, o) => h('li', null, h('span', null, text + (o && managed ? `: ${klasse(o)}` : '')));
     const schritte = (id, ...li) => $(id).append(h('ul', { class: 'schritte' }, ...li));
     schritte('#qualityHint',
       schritt('Gedrucktes Material lesen, falls vorhanden', {step:'Material lesen'}),
       schritt('Abschrift erstellen', {step:'Abschrift'}),
       schritt('Sprachliche Vorkorrektur', {step:'Sprache'}),
+      schritt('Wort-Lokalisierung auf den Originalbögen (nach der Korrektur)', {step:'Wörter im Foto finden'}),
       key && !managed ? schritt('Alle Schritte mit deinem festen Modell') : null);
     // Inhaltliche Vorkorrektur: „Intensiv“ = vertiefte Inhaltsbewertung (S.vertieft), nur der Bewertungsauftrag
     seg($('#inhSeg'), S.vertieft ? 'intensiv' : 'standard', (v) => {
