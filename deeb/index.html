@@ -497,9 +497,29 @@ input.str:active::-moz-range-thumb { transform: scale(1.3); box-shadow: 0 4px 12
 #undoBtn:disabled, #redoBtn:disabled { opacity: .45; }
 .mk-hl { position: absolute; z-index: 3; border-radius: 6px; background: rgba(255, 196, 0, .28); box-shadow: 0 0 0 2.5px rgba(255, 170, 0, .95); pointer-events: none; animation: mkPulse 1.4s ease-out 2; }
 @keyframes mkPulse { 50% { box-shadow: 0 0 0 6px rgba(255, 170, 0, .35); } }
-.mk-nav { display: flex; align-items: center; gap: 6px; margin: 4px 0 10px; position: sticky; top: 0; z-index: 2; background: var(--card, inherit); padding: 4px 0; }
-.mk-nav .mk-b { min-width: 40px; font-size: 20px; line-height: 1; padding: 6px 10px; }
-.mk-nav .mk-t { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 4px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.mk-nav { display: grid; gap: 8px; margin: 4px 0 12px; position: sticky; top: 0; z-index: 2; background: var(--card, inherit); padding: 4px 0; }
+.mk-z { display: flex; align-items: center; gap: 8px; }
+.mk-nav .mk-b { flex: none; min-width: 44px; font-size: 20px; line-height: 1; padding: 6px 10px; }
+.mk-nav .mk-t { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: left; background: none; border: 0; color: inherit; font: inherit; line-height: 1.3; padding: 4px 2px; }
+button.mk-t { cursor: pointer; }
+.mk-t > span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.mk-w { font-size: 15px; color: var(--muted); }
+.mk-w b { color: #fff; font-weight: 600; }
+.mk-zw { font-size: 14px; color: var(--pink); }
+.mk-act { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mk-act.eins { grid-template-columns: minmax(0, 1fr); }
+.mk-act .btn.btn { min-height: 52px; padding: 0 8px; gap: 6px; white-space: nowrap; }
+@media (max-width: 560px) { .mk-act:not(.eins) .btn { font-size: 15px; gap: 4px; } .mk-act:not(.eins) .btn .bi { width: 18px; height: 18px; } }
+.mk-act .btn .bi { width: 20px; height: 20px; flex: none; }
+.mk-act .btn .bi svg { stroke-width: 2.2; }
+.mk-act .btn.ist { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); }
+.mk-f { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 22px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mk-f:not(:has(.linkbtn)):has(span:empty) { display: none; }
+.mk-f .linkbtn { font-size: 14px; min-height: 30px; }
+/* untereinander (Handy, iPad hochkant, „Foto größer“): Leiste bleibt unten am Blatt sichtbar */
+#mkDock { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 6; margin-top: 14px; }
+#mkDock .mk-nav { position: static; margin: 0; padding: 10px 12px; border-radius: 20px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 10px 30px -6px rgba(0, 0, 0, .75); }
+@media (max-height: 520px) { #mkDock .mk-nav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; } #mkDock .mk-f { grid-column: 1 / -1; } #mkDock .mk-f:not(:has(.linkbtn)) { display: none; } }
 .stats { font-size: 14px; color: var(--muted); margin: 10px 0 0; font-variant-numeric: tabular-nums; }
 .stats:empty { display: none; }
 
@@ -1409,6 +1429,7 @@ Regeln: kurze Spiegelstriche, konkret, mit Beispielen in Anführungszeichen. Nur
           <div class="paper" id="paper"></div>
           <p class="stats" id="statsLine"></p>
           <p class="stats" id="densLine"></p>
+          <div id="mkDock" hidden></div>
         </div>
         <aside class="rv-side card" id="doneCard" data-pane="hinweise" aria-labelledby="hDone">
           <h2 id="hDone"><span class="ic" data-ic="check"></span><span class="t">Prüfen und abschließen</span></h2>
@@ -6554,7 +6575,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.9.7-deeb.1';
+  KT.VERSION = '10.9.7-deeb.2';
   const $ = (s, r = document) => r.querySelector(s);
   $('#fussVersion').textContent = KT.VERSION;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -7345,7 +7366,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   /* Änderung an der Arbeit: „exportiert“ gilt, solange der Inhalt dem der gespeicherten Word-Datei entspricht.
      Bloßes Neuzeichnen (Lupe, Textmarker, Durchgang wechseln, Arbeit wieder öffnen) ändert daran nichts. */
-  const SIG_SKIP = new Set(['view', 'pass', 'pg', 'seen', 'exported', 'langCache', 'workId', 'darStr']);
+  const SIG_SKIP = new Set(['view', 'pass', 'pg', 'seen', 'exported', 'langCache', 'workId', 'darStr', 'mkOk']);
   const contentSig = () => { try { return JSON.stringify(EXAM_KEYS.filter((k) => !SIG_SKIP.has(k)).map((k) => S[k])); } catch (e) { return ''; } };
   const dirty = () => { if (S.exported && !(S.exportSig && contentSig() === S.exportSig)) S.exported = false; updateNav(); };
   S.strenge = { kurs: 'GK', k: {} }; S.darBasis = {}; S.inhBasis = {}; S.darStr = '';
@@ -9330,7 +9351,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     for (const m of KT.illegibleMarks(S.lines, S.fach)) if (!marks.some((x) => KT.overlaps(x, m))) marks.push(m);
     S.lkLost = keepTeacherMarks(marks, unplaced);
     S.marks = marks; S.relined = false; // neue Markierungen passen zu den neuen Zeilen
-    S.sel = null; S.gsAdj = null; UNDO.length = 0; REDO.length = 0; S.rbDone = {};
+    S.sel = null; S.gsAdj = null; UNDO.length = 0; REDO.length = 0; S.rbDone = {}; S.mkOk = {};
     S.unplaced = unplaced;
     S.points = {}; S.reasons = {}; S.notAssessed = {}; S.darBasis = {}; S.inhBasis = {}; S.stellen = {};
     const krit = (S.ewh && S.ewh.kriterien) || [];
@@ -9393,7 +9414,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     } catch (e) { if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err'); return; }
     S.lkLost = keepTeacherMarks(marks, unplaced);
     S.marks = marks; S.relined = false; // neue Markierungen passen zu den neuen Zeilen
-    S.sel = null; S.gsAdj = null; UNDO.length = 0; REDO.length = 0; S.rbDone = {};
+    S.sel = null; S.gsAdj = null; UNDO.length = 0; REDO.length = 0; S.rbDone = {}; S.mkOk = {};
     S.unplaced = unplaced;
     S.points = {}; S.reasons = {}; S.notAssessed = {}; S.darBasis = {}; S.inhBasis = {}; S.stellen = {};
     const krit = (S.ewh && S.ewh.kriterien) || [];
@@ -10262,6 +10283,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   function setBig(on) {
     S.big = !!on;
     $('.rv').classList.toggle('big', S.big);
+    if (S.corrected) renderReviewBar(); // Leiste zum Durchgehen wandert mit
     const b = $('#bigBtn');
     b.setAttribute('aria-pressed', String(S.big));
     $('.bt', b).textContent = S.big ? 'Foto kleiner' : 'Foto größer';
@@ -10316,6 +10338,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     delete box.dataset.busy;
     showPage(S.pg || 0, 0, true);
     drawSel();
+    if (mkNeu && mkNeu === mkCur) hlPhotoMark(mkNeu);
+    mkNeu = null;
   }
   // nur eine Seite neu zeichnen (nach Verschieben im Foto): schneller, die anderen Seiten bleiben stehen
   async function renderPhotoPage(pi) {
@@ -10384,7 +10408,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       // Antippen wählt aus (Rahmen zum Verschieben, × zum Entfernen); daneben tippen hebt die Auswahl auf
       const b = hits[0];
       S.sel = b ? { pi, id: b.id, part: b.part, li: b.li } : null;
-      if (b && b.id && b.part !== 'gesamt') mkCur = b.id;
+      if (b && b.id && b.part !== 'gesamt') { mkCur = b.id; if (mkPaint) mkPaint(); }
       S.selTapAt = b ? performance.now() : 0;
       drawSel();
     });
@@ -10811,33 +10835,121 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     $('.rv-side').dataset.pane = v;
     seg($('#paneSeg'), v, (nv) => setPane(nv));
   }
-  /* Randzeichen der Reihe nach durchgehen (‹ ›): die Ansicht springt jeweils zur Stelle, das Zeichen wird kurz hervorgehoben.
-     Antippen des Eintrags öffnet die Markierung zum Bearbeiten. */
+  /* Randzeichen der Reihe nach prüfen (‹ ›): Die Ansicht springt jeweils zur Stelle, das Zeichen wird kurz hervorgehoben.
+     ✓ bestätigt, ✕ entfernt – beides springt zum nächsten offenen Zeichen; der Stift öffnet das Bearbeiten-Fenster.
+     Nebeneinander steht die Leiste rechts in der Karte, untereinander (Handy, iPad hochkant, „Foto größer“) unten am Blatt. */
   const mkLi = (m) => (m.segs && m.segs[0] ? m.segs[0].li : m.pos ? m.pos.li : -1);
   const mkOff = (m) => (m.segs && m.segs[0] ? m.segs[0].s : m.pos ? (m.pos.at || 0) : 0);
   var mkCur = null; // Kennung des zuletzt gezeigten Zeichens (var: wird schon beim Start in setView gelesen)
+  var mkPaint = null, mkWeg = null, mkNeu = null; // Leiste neu zeichnen · zuletzt entfernt · nach dem Neuzeichnen der Fotos wieder hervorheben
+  const mkSort = (live) => live.filter((m) => mkLi(m) >= 0 && S.lines[mkLi(m)]).sort((a, b) => mkLi(a) - mkLi(b) || mkOff(a) - mkOff(b));
+  const mkListe = () => mkSort(S.marks.filter((m) => !m.deleted && inPass(m, S.pass || 'sprache')));
+  // geprüft: abgehakt, selbst gesetzt oder selbst geändert – solange kein Zweifel offen ist
+  const mkFertig = (m) => !m.zweifel && !m.approx && !!((S.mkOk && S.mkOk[m.id]) || m.lk || m.source === 'lehrer');
+  const mkMerken = (id) => { (S.mkOk || (S.mkOk = {}))[id] = 1; };
+  const mkWide = matchMedia('(min-width: 1000px)');
+  const mkUnten = () => !mkWide.matches || !!S.big;
+  mkWide.addEventListener('change', () => { if (S.corrected) renderReviewBar(); });
+  // nächstes offenes Zeichen hinter diesem (am Ende wieder von vorn)
+  function mkNext(id) {
+    const l = mkListe(), i = l.findIndex((m) => m.id === id);
+    const n = [...l.slice(i + 1), ...l.slice(0, Math.max(0, i))].find((m) => m.id !== id && !mkFertig(m));
+    return n ? n.id : null;
+  }
+  // Leiste (und bei geänderten Markierungen das Blatt) neu zeichnen, dann zur nächsten Stelle; der Tastaturfokus bleibt auf dem Knopf
+  function mkZeigen(id, neu) {
+    const a = document.activeElement, act = a && a.closest && a.closest('.mk-nav') ? a.dataset.act : '';
+    mkCur = id; S.sel = null;
+    if (neu) { mkNeu = id; refresh(); } else { drawSel(); renderReviewBar(); dirty(); }
+    const m = id && markById(id);
+    if (m) showMarkAt(m);
+    else { $$('#paper .mk-cur').forEach((el) => el.classList.remove('mk-cur')); hlPhotoMark(null); }
+    if (act) { const b = $(`.mk-nav [data-act="${act}"]`) || $('.mk-nav button'); if (b) b.focus({ preventScroll: true }); }
+  }
+  // Zweifel und „ungefähr gefunden“ gelten mit dem Haken als geklärt (wie „Behalten“ und „Passt“ in der Liste darunter)
+  function mkGeklaert(m) {
+    const done = S.rbDone || (S.rbDone = {}), offen = !!(m.zweifel || m.approx);
+    if (m.zweifel) { m._zw = m.zweifel; m.zweifel = ''; done[m.id] = 'keep'; } else if (m.approx) done[m.id] = 'ok';
+    m.approx = false;
+    if (!m.lk) mkMerken(m.id);
+    return offen;
+  }
+  function mkHaken(id) {
+    const m = markById(id);
+    if (!m) return;
+    const n = mkNext(id);
+    mkWeg = null;
+    mkZeigen(n, mkGeklaert(m));
+  }
+  function mkEntfernen(id) {
+    const m = markById(id);
+    if (!m) return;
+    const n = mkNext(id), done = S.rbDone || (S.rbDone = {});
+    pushUndo();
+    if (m.zweifel) { m._zw = m.zweifel; m.zweifel = ''; done[id] = 'del'; }
+    m.deleted = true;
+    mkWeg = { id, pass: S.pass, s: UNDO[UNDO.length - 1] };
+    mkZeigen(n, true);
+  }
+  function mkZurueck() {
+    const w = mkWeg;
+    mkWeg = null;
+    if (!w) return;
+    if (S.rbDone) delete S.rbDone[w.id];
+    mkCur = mkNeu = w.id;
+    undoStep(-1);
+    mkZeigen(w.id);
+  }
+  const mkStift = (id) => {
+    const m = markById(id);
+    mkCur = id;
+    if (m) editMark(m, { nach: (t) => { mkWeg = null; mkGeklaert(t); mkNeu = t.id; setTimeout(() => { const x = markById(t.id); if (x && mkCur === x.id) showMarkAt(x); }, 0); }, weg: () => mkEntfernen(id) });
+  };
+  // Stelle im Text; bei Einfügungen (Komma, fehlendes Wort) die beiden Wörter davor, nicht mitten im Wort abgeschnitten
+  const mkStelle = (m) => (m.pos && !(m.segs && m.segs.length) ? S.lines[m.pos.li].display.slice(0, m.pos.off).trim().split(/\s+/).slice(-2).join(' ') : KT.spanText(S.lines, m)) || m.quote || '';
+  // Was am Rand steht und was es bedeutet
+  function mkText(m) {
+    if (m.kind === 'gender') return [h('b', null, 'Genderhinweis'), m.korrektur ? ` → ${m.korrektur}` : ''];
+    const lab = String(KT.markLabel(m, S.fach) || '').trim();
+    const d = m.kind === 'sprache' ? KT.signList(S.fach).find((x) => x.id === m.art) : null;
+    const name = m.kind === 'sprache' ? (d ? d.desc.replace(/\u00AD/g, '').split(' (')[0] : '') : m.zeichen === 'richtig' && m.kriterium ? `Kriterium ${m.kriterium} erfüllt` : m.zeichen === 'remark' ? '' : markName(m);
+    const fix = m.kind === 'sprache' && m.korrektur && !lab.includes(m.korrektur) ? ` → ${m.korrektur}` : '';
+    return [h('b', { class: 'mk-lab' }, lab || markName(m)), name && name !== lab ? ` ${name}` : '', fix];
+  }
   function markNav(live) {
-    const list = live.filter((m) => mkLi(m) >= 0 && S.lines[mkLi(m)]).sort((a, b) => mkLi(a) - mkLi(b) || mkOff(a) - mkOff(b));
-    if (!list.length) return null;
-    let i = list.findIndex((m) => m.id === mkCur);
-    const box = h('div', { class: 'mk-nav', role: 'group', 'aria-label': 'Randzeichen der Reihe nach durchgehen' });
+    const list = mkSort(live);
+    if (!list.length) { mkPaint = null; return null; }
+    const box = h('div', { class: 'mk-nav', role: 'group', 'aria-label': 'Randzeichen der Reihe nach prüfen' });
+    const pos = () => list.findIndex((m) => m.id === mkCur);
     const show = () => {
       box.innerHTML = '';
-      const m = i >= 0 ? list[i] : null, L = m && S.lines[mkLi(m)];
-      box.append(
-        h('button', { class: 'btn ghost small mk-b', type: 'button', 'aria-label': 'voriges Randzeichen', onclick: () => go(i < 0 ? list.length - 1 : i - 1) }, '‹'),
-        m ? h('button', { class: 'mk-t', type: 'button', title: 'Antippen: Markierung bearbeiten', onclick: () => openMarks([m.id]) },
-          h('span', { class: 'hz' }, `Z. ${L.nr}`), ' ', h('b', null, markName(m)), ` „${KT.spanText(S.lines, m) || m.quote || ''}“`, h('span', { class: 'muted' }, ` · ${i + 1} von ${list.length}`))
-          : h('span', { class: 'mk-t muted' }, `Randzeichen durchgehen (${list.length})`),
-        h('button', { class: 'btn ghost small mk-b', type: 'button', 'aria-label': 'nächstes Randzeichen', onclick: () => go(i + 1) }, '›'));
+      const i = pos(), m = i >= 0 ? list[i] : null, offen = list.filter((x) => !mkFertig(x)).length;
+      const stand = offen ? `noch ${offen} zu prüfen` : 'alle geprüft';
+      const weg = mkWeg && mkWeg.pass === S.pass && mkWeg.s === UNDO[UNDO.length - 1] && !REDO.length ? h('button', { class: 'linkbtn', type: 'button', 'data-act': 'zurueck', onclick: mkZurueck }, 'Entfernen rückgängig') : null;
+      box.append(h('div', { class: 'mk-z' },
+        h('button', { class: 'btn ghost small mk-b', type: 'button', 'data-act': 'vor', 'aria-label': 'voriges Randzeichen', onclick: () => go(i < 0 ? list.length - 1 : i - 1) }, '‹'),
+        m ? h('button', { class: 'mk-t', type: 'button', title: 'Antippen: Markierung bearbeiten', onclick: () => mkStift(m.id) },
+          h('span', { class: 'mk-q' }, h('span', { class: 'hz' }, `Z. ${S.lines[mkLi(m)].nr}`), ` „${mkStelle(m)}“`),
+          h('span', { class: 'mk-w' }, ...mkText(m)),
+          m.zweifel || m.approx ? h('span', { class: 'mk-zw' }, m.zweifel ? `Zweitkorrektur: ${m.zweifel}` : `Stelle nur ungefähr gefunden (gesucht: „${m.quote || ''}“)`) : null)
+          : h('span', { class: 'mk-t' }, h('span', { class: 'mk-q' }, offen ? `${list.length} Randzeichen prüfen` : `Alle ${list.length} Randzeichen geprüft`)),
+        h('button', { class: 'btn ghost small mk-b', type: 'button', 'data-act': 'nach', 'aria-label': 'nächstes Randzeichen', onclick: () => go(i + 1) }, '›')));
+      if (m) {
+        const ok = mkFertig(m);
+        box.append(h('div', { class: 'mk-act' },
+          h('button', { class: 'btn danger', type: 'button', 'data-act': 'nein', title: 'Zeichen entfernen', onclick: () => mkEntfernen(m.id) }, ic('close'), 'Entfernen'),
+          h('button', { class: 'btn', type: 'button', 'data-act': 'stift', title: 'Zeichen bearbeiten', onclick: () => mkStift(m.id) }, ic('stift'), 'Ändern'),
+          h('button', { class: 'btn primary' + (ok ? ' ist' : ''), type: 'button', 'data-act': 'ja', title: ok ? 'Schon geprüft – weiter zum nächsten offenen Zeichen' : 'Zeichen übernehmen', onclick: () => mkHaken(m.id) }, ic('check'), ok ? 'Geprüft' : 'Passt')));
+      } else if (offen) {
+        box.append(h('div', { class: 'mk-act eins' }, h('button', { class: 'btn primary', type: 'button', 'data-act': 'ja', onclick: () => { const x = list.find((y) => !mkFertig(y)); if (x) mkZeigen(x.id); } }, offen < list.length ? 'Weiter prüfen' : 'Durchgehen')));
+      } else if (mkUnten()) { // rechts in der Karte steht der Knopf zum nächsten Schritt schon darunter
+        const n = openReviewCount(S.pass || 'sprache');
+        box.append(h('div', { class: 'mk-act eins' }, h('button', { class: 'btn primary', type: 'button', 'data-act': 'ja', onclick: () => { if (n) $('#reviewBar').scrollIntoView({ block: 'start', behavior: smooth() }); else { $('#okHinweise').click(); $('#doneCard').scrollIntoView({ block: 'start', behavior: smooth() }); } } }, n ? `Noch ${n} Hinweis${n > 1 ? 'e' : ''} offen` : 'Weiter', ic('rechts'))));
+      }
+      box.append(h('div', { class: 'mk-f' }, h('span', null, m ? `${i + 1} von ${list.length} · ${stand}` : offen ? stand : ''), weg));
     };
-    const go = (j) => {
-      i = ((j % list.length) + list.length) % list.length;
-      const m = list[i];
-      mkCur = m.id;
-      show();
-      showMarkAt(m);
-    };
+    const go = (j) => { mkWeg = null; mkZeigen(list[((j % list.length) + list.length) % list.length].id); };
+    mkPaint = show;
     show();
     return box;
   }
@@ -10879,7 +10991,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     els.forEach((el) => el.classList.add('mk-cur'));
     if (row) { row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); }
   }
-  KT._t.markNav = (dir) => { const b = $$('#reviewBar .mk-nav .mk-b'); if (b.length) b[dir < 0 ? 0 : 1].click(); return mkCur; };
+  KT._t.markNav = (dir) => { const b = $$('.mk-nav .mk-b'); if (b.length) b[dir < 0 ? 0 : 1].click(); return mkCur; };
   function renderReviewBar() {
     const bar = $('#reviewBar');
     bar.innerHTML = '';
@@ -10894,7 +11006,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const sp = live.filter((m) => m.kind === 'sprache').length, inh = live.filter((m) => m.kind === 'inhalt').length, gd = live.filter((m) => m.kind === 'gender').length;
     bar.append(h('p', { class: 'rb-sum' }, isS ? `${sp} sprachlich` + (gd ? ` · ${gd} Genderhinweis${gd > 1 ? 'e' : ''}` : '') : `${inh} inhaltlich · Sprache blass im Hintergrund`));
     const mnav = markNav(live);
-    if (mnav) bar.append(mnav);
+    const dock = $('#mkDock'), unten = mkUnten();
+    dock.replaceChildren(...(mnav && unten ? [mnav] : []));
+    dock.hidden = !(mnav && unten);
+    if (mnav && !unten) bar.append(mnav);
     if (S.auffaellig) bar.append(h('p', { class: 'warn-line', id: 'auffaellig' }, h('strong', null, 'Auffällig: '), S.auffaellig));
     if (S.zweitFail.length && isS) bar.append(h('p', { class: 'warn-line', id: 'zweitFail' }, `Zweitkorrektur ausgefallen für ${S.zweitFail.map(([a, b]) => `Z. ${a + 1}–${b}`).join(', ')} – diese Zeilen wurden nur einmal geprüft.`));
     const group = (title, cls, items, render, all) => {
@@ -10913,15 +11028,15 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       h('span', { class: 'rb-act' },
         h('button', { class: 'btn small rb-b', type: 'button', 'aria-pressed': String(state === b1.state), onclick: b1.run }, b1.label),
         h('button', { class: 'btn ghost small rb-b', type: 'button', 'aria-pressed': String(state === b2.state), onclick: b2.run }, b2.label)));
-    const keep = (m) => { if (m.zweifel) m._zw = m.zweifel; m.zweifel = ''; m.deleted = false; done[m.id] = 'keep'; };
+    const keep = (m) => { if (m.zweifel) m._zw = m.zweifel; m.zweifel = ''; m.deleted = false; done[m.id] = 'keep'; mkMerken(m.id); };
     group('Zweifel', 'doubt', doubts, (m) => row(done[m.id], ref(m), h('span', null, `„${KT.spanText(S.lines, m)}“ – ${markName(m)}: `, h('em', null, m.zweifel || m._zw || '')),
       { label: 'Behalten', state: 'keep', run: () => { keep(m); refresh(); } },
       { label: 'Entfernen', state: 'del', run: () => { pushUndo(); if (m.zweifel) m._zw = m.zweifel; m.zweifel = ''; m.deleted = true; done[m.id] = 'del'; refresh(); } }),
       { label: 'Alle behalten …', run: () => { doubts.forEach((m) => { if (!done[m.id]) keep(m); }); refresh(); } });
     group('Ungefähr gefunden', 'approx', approx, (m) => row(done[m.id], ref(m), `gesucht „${m.quote}“, markiert „${KT.spanText(S.lines, m)}“ (${markName(m)})`,
-      { label: 'Passt', state: 'ok', run: () => { m.approx = false; done[m.id] = 'ok'; refresh(); } },
+      { label: 'Passt', state: 'ok', run: () => { m.approx = false; done[m.id] = 'ok'; mkMerken(m.id); refresh(); } },
       { label: 'Ändern', state: 'edit', run: () => editMark(m) }),
-      { label: 'Alle passen …', run: () => { approx.forEach((m) => { m.approx = false; done[m.id] = 'ok'; }); refresh(); } });
+      { label: 'Alle passen …', run: () => { approx.forEach((m) => { m.approx = false; done[m.id] = 'ok'; mkMerken(m.id); }); refresh(); } });
     const unpl = S.unplaced.filter((m) => inPass(m, pass) && (!m.discarded || done[m.id] === 'weg'));
     group('Nicht gefunden', 'unplaced', unpl, (m) => row(done[m.id], `Z. ${m.z || '?'}`, `${m.lkVerwaist ? 'Eigene Änderung, Zeile inzwischen geändert: ' : ''}„${m.quote || '—'}“ – ${markName(m)}${m.korrektur ? ' → ' + m.korrektur : ''}${m.kommentar ? ' · ' + m.kommentar : ''}`,
       { label: 'Im Text zuordnen', state: 'zu', run: () => { m.discarded = false; delete done[m.id]; S.assign = m; if (S.view !== 'text') setView('text'); showAssignHint(); } },
@@ -10986,7 +11101,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const m = markById(id);
     if (!m) return;
     $$('#paper [data-ids]').filter((x) => x.dataset.ids.split(',').includes(id)).forEach((x) => x.classList.add('mk-sel'));
-    mkCur = id;
+    mkCur = id; if (mkPaint) mkPaint();
     mkTools = h('div', { class: 'mk-tools', role: 'toolbar', 'aria-label': `${markName(m)}: Werkzeuge` },
       h('button', { class: 'mk-del', type: 'button', title: 'Löschen', 'aria-label': `${markName(m)} löschen`, onclick: (e) => { e.stopPropagation(); pushUndo(); const t = markById(id); if (t) t.deleted = true; closeMarkTools(); refresh(); dirty(); say($('#viewHint'), 'Gelöscht – „Rückgängig“ holt es zurück.'); } }, ic('muell')),
       h('button', { class: 'mk-edit', type: 'button', title: 'Bearbeiten', 'aria-label': `${markName(m)} bearbeiten`, onclick: (e) => { e.stopPropagation(); closeMarkTools(); editMark(m); } }, ic('zahnrad')));
@@ -11153,8 +11268,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         h('p', { class: 'ed-flag' }, 'Wird rot ergänzt, ohne Unterstreichung und ohne Randzeichen. Zählt nicht als Fehler.'),
         h('label', { class: 'field-block' }, h('span', { class: 'lbl' }, 'Form'), inp));
       return openModal('Genderhinweis', body, [
-        { label: 'Übernehmen', cls: 'primary', onclick: () => { const t = markById(m.id); if (t && inp.value.trim()) { pushUndo(); t.korrektur = inp.value.trim(); } refresh(); } },
-        { label: 'Löschen', cls: 'danger', onclick: () => { const t = markById(m.id); if (t) { pushUndo(); t.deleted = true; } refresh(); } },
+        { label: 'Übernehmen', cls: 'primary', onclick: () => { const t = markById(m.id); if (t && inp.value.trim()) { pushUndo(); t.korrektur = inp.value.trim(); } if (t && opt && opt.nach) opt.nach(t); refresh(); } },
+        { label: 'Löschen', cls: 'danger', onclick: () => { if (opt && opt.weg) return void opt.weg(); const t = markById(m.id); if (t) { pushUndo(); t.deleted = true; } refresh(); } },
         { label: 'Abbrechen', cls: 'ghost' }]);
     }
     const d = Object.assign({}, m);
@@ -11226,12 +11341,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       t.marginLi = t.segs && t.segs.length ? t.segs[0].li : t.pos.li;
       t.sortOff = t.segs && t.segs.length ? t.segs[0].s : t.pos.off;
       if (m.isNew) { delete t.isNew; S.marks.push(t); }
+      if (opt && opt.nach) opt.nach(t);
       refresh();
     };
     const buttons = [{ label: 'Übernehmen', cls: 'primary', onclick: save }];
     const fixLi = photoLineOf(m);
     if (!m.isNew && opt && opt.pi !== undefined && fixLi !== null && !mapOpen(opt.pi)) buttons.push({ label: 'Im Foto verschieben', cls: 'ghost', onclick: () => { startPhotoFix(m, opt.pi, fixLi); } });
-    if (!m.isNew) buttons.push({ label: 'Löschen', cls: 'danger', onclick: () => { const t = markById(m.id); if (t) { pushUndo(); t.deleted = true; } refresh(); } });
+    if (!m.isNew) buttons.push({ label: 'Löschen', cls: 'danger', onclick: () => { if (opt && opt.weg) return void opt.weg(); const t = markById(m.id); if (t) { pushUndo(); t.deleted = true; } refresh(); } });
     buttons.push({ label: 'Abbrechen', cls: 'ghost' });
     openModal(m.isNew ? 'Markierung setzen' : 'Markierung ändern', body, buttons);
   }
@@ -11772,7 +11888,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     kFocus = null; kOpen.clear();
     S.workId = (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'));
     for (const p of S.pages) { URL.revokeObjectURL(p.url); if (p.absNum && p.absNum.url) URL.revokeObjectURL(p.absNum.url); }
-    S.pages = []; S.lines = []; S.pageLines = []; S.marks = []; S.unplaced = []; S.points = {}; S.reasons = {}; S.notAssessed = {}; S.gesamtsatz = ''; S.gsAdj = null; S.sel = null; UNDO.length = 0; S.feedback = null; S.fbAlt = null; S.fbPick = 0; S.corrected = false; S.stale = false; S.assign = null;
+    S.mkOk = {}; S.pages = []; S.lines = []; S.pageLines = []; S.marks = []; S.unplaced = []; S.points = {}; S.reasons = {}; S.notAssessed = {}; S.gesamtsatz = ''; S.gsAdj = null; S.sel = null; UNDO.length = 0; S.feedback = null; S.fbAlt = null; S.fbPick = 0; S.corrected = false; S.stale = false; S.assign = null;
     S.suggested = {}; S.darBasis = {}; S.inhBasis = {}; S.darStr = ''; S.checked = false; S.chkS = false; S.seen = { hinweise: false, hinweiseS: false, feedback: false, inhaltH: false }; S.pass = 'sprache'; S.pg = 0; S.roundUp = null; S.hints = null; S.darstFrei = []; S.korrModus = null; S.gsAlt = null; S.gsPick = 0; S.lrs = false; S.zweitFail = []; S.auffaellig = ''; S.langCache = null; S.abschn = []; S.kritOk = {}; S.stellen = {}; S.kiOrig = null; S.deepChk = {}; S.fbVer = null; S.vorlage = null; S.statBasis = null; S.statAck = ''; S.rbDone = {};
     $('#optLrs').checked = false;
     $('#shareDocx').hidden = true; KT.lastDocx = null;
@@ -12100,7 +12216,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     for (const [k, x] of Object.entries(v)) { if (k === '__proto__') continue; const y = plain(x, d + 1); if (y !== undefined) o[k] = y; }
     return o;
   }
-  const EXAM_KEYS = ['workId', 'darBasis', 'inhBasis', 'darStr', 'lines', 'pageLines', 'marks', 'unplaced', 'points', 'reasons', 'notAssessed', 'suggested', 'checked', 'chkS', 'lrs', 'zweitFail', 'auffaellig', 'langCache', 'gesamtsatz', 'gsAdj', 'feedback', 'fbAlt', 'fbPick', 'gsAlt', 'gsPick', 'seen', 'roundUp', 'corrected', 'stale', 'exported', 'view', 'korrModus', 'korrBau', 'hints', 'darstFrei', 'pass', 'pg', 'abschn', 'kritOk', 'examNo', 'stellen', 'kiOrig', 'deepChk', 'fbVer', 'vorlage', 'statBasis', 'statAck'];
+  const EXAM_KEYS = ['workId', 'darBasis', 'inhBasis', 'darStr', 'lines', 'pageLines', 'marks', 'unplaced', 'points', 'reasons', 'notAssessed', 'suggested', 'checked', 'chkS', 'lrs', 'zweitFail', 'auffaellig', 'langCache', 'gesamtsatz', 'gsAdj', 'feedback', 'fbAlt', 'fbPick', 'gsAlt', 'gsPick', 'seen', 'roundUp', 'corrected', 'stale', 'exported', 'view', 'korrModus', 'korrBau', 'hints', 'darstFrei', 'pass', 'pg', 'abschn', 'kritOk', 'examNo', 'stellen', 'kiOrig', 'deepChk', 'fbVer', 'vorlage', 'statBasis', 'statAck', 'mkOk'];
   function snapshot() {
     const o = { pages: S.pages.map((p) => { const q = Object.assign({}, p); delete q.url; delete q.absNum; delete q.prev; return plain(q); }) };
     for (const k of EXAM_KEYS) if (S[k] !== undefined) o[k] = plain(S[k]);
