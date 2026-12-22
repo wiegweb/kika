@@ -173,8 +173,10 @@ input[type="checkbox"]:checked { background-color: var(--accent); border-color: 
 #qualityBox {margin-top:18px;border-top:1px solid currentColor;padding-top:15px}
 #qualityBox .seg {display:flex;max-width:18rem;padding:3px}
 #qualityBox .seg button {flex:1;min-height:34px;font-size:14px}
-#qualityHint, #inhHint {margin:8px 0 0;overflow-wrap:anywhere;line-height:1.45;white-space:pre-line}
-#qualityBox .modelle {display:block;margin-top:6px;font-size:13px;line-height:1.55;color:var(--muted)}
+#qualityHint, #inhHint {margin:10px 0 0;overflow-wrap:anywhere;font-size:13.5px;line-height:1.5;color:var(--muted)}
+#qualityBox .schritte {list-style:none;margin:10px 0 0;padding:0;font-size:13px}
+#qualityBox .schritte li {display:flex;gap:8px;margin-top:4px}
+#qualityBox .schritte li::before {content:'–'}
 #qualityBox #depthTitle {font-size:16px;color:var(--ink);margin-bottom:14px}
 #inhBox {margin-top:18px}
 #qualityBox .lbl {display:block;margin-bottom:8px}
@@ -1189,14 +1191,14 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
           <button type="button" data-v="standard">Standard</button>
           <button type="button" data-v="intensiv">Intensiv</button>
         </div>
-        <p class="note" id="qualityHint" aria-live="polite"></p>
+        <div class="note" id="qualityHint" aria-live="polite"></div>
         <div id="inhBox">
           <span class="lbl" id="inhLabel">Inhaltliche Vorkorrektur</span>
           <div class="seg" id="inhSeg" role="group" aria-labelledby="inhLabel" aria-describedby="inhHint">
             <button type="button" data-v="standard">Standard</button>
             <button type="button" data-v="intensiv">Intensiv</button>
           </div>
-          <p class="note" id="inhHint" aria-live="polite"></p>
+          <div class="note" id="inhHint" aria-live="polite"></div>
         </div>
         <details class="depth-help" id="depthHelp"><summary>Welche Einstellung brauche ich?</summary>
           <dl>
@@ -6351,7 +6353,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.9.2';
+  KT.VERSION = '10.9.3';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -7437,10 +7439,14 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const key = KT.AI.AI.mode === 'schluessel', managed = key && plan({step:'Inhalt'}).managed;
     $('#qualityHint').textContent = (plus ? 'Alle Seiten mit vier Detailbildern und höherem Denkaufwand, auch bei der Sprachkorrektur. Für schwierige Handschrift. Höhere Kosten.' :
       'Detailbilder bei Bedarf. Für gut lesbare Arbeiten.');
-    // Modellzeilen klein und abgesetzt unter der Erklärung
-    const modelle = (id, t) => { if (t) $(id).append(h('span', { class: 'modelle' }, t)); };
-    modelle('#qualityHint', managed ? `Abschrift erstellen (${klasse({step:'Abschrift'})})\nSprachliche Vorkorrektur (${klasse({step:'Sprache'})})\nGedrucktes Material lesen (${klasse({step:'Material lesen'})})`
-        : key ? 'Alle Schritte mit deinem festen Modell.' : '');
+    // Schritte in der Reihenfolge, in der sie laufen; Modellklasse nur, wenn die App das Modell wählt
+    const schritt = (text, o) => h('li', null, h('span', null, text + (o && managed ? ` (${klasse(o)})` : '')));
+    const schritte = (id, ...li) => $(id).append(h('ul', { class: 'schritte' }, ...li));
+    schritte('#qualityHint',
+      schritt('Gedrucktes Material lesen, falls vorhanden', {step:'Material lesen'}),
+      schritt('Abschrift erstellen', {step:'Abschrift'}),
+      schritt('Sprachliche Vorkorrektur', {step:'Sprache'}),
+      key && !managed ? schritt('Alle Schritte mit deinem festen Modell') : null);
     // Inhaltliche Vorkorrektur: „Intensiv“ = vertiefte Inhaltsbewertung (S.vertieft), nur der Bewertungsauftrag
     seg($('#inhSeg'), S.vertieft ? 'intensiv' : 'standard', (v) => {
       const on = v === 'intensiv';
@@ -7451,7 +7457,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     $('#inhHint').textContent = (S.vertieft ? 'Für komplexe Aufgabenstellungen, anspruchsvolle Interpretationen und eigenständige Lösungswege. Nur die Bewertung ändert sich. Erhöhte Kosten.' :
       'Für die meisten Arbeiten, auch mit detailliertem Erwartungshorizont.') +
       (S.vertieft && S.corrected ? '\nGilt ab der nächsten Bewertung; bereits bewertete Arbeiten bleiben, wie sie sind.' : '');
-    modelle('#inhHint', managed ? `Inhaltliche Vorkorrektur (${klasse({step:'Inhalt', deep:!!S.vertieft})})` : '');
+    schritte('#inhHint',
+      schritt('Abschrift und sprachliche Vorkorrektur werden verwendet'),
+      schritt('Inhaltliche Vorkorrektur', {step:'Inhalt', deep:!!S.vertieft}));
   }
   // Bausteine der Vollkorrektur
   function bauChanged() {
