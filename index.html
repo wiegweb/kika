@@ -171,11 +171,11 @@ input[type="checkbox"]:checked { background-color: var(--accent); border-color: 
 .seg.wrap button { flex: 1 1 auto; border-radius: 22px; }
 #stufeSel { width: 12em; min-height: 52px; border-radius: 999px; padding-left: 18px; }
 #qualityBox {margin-top:18px;border-top:1px solid currentColor;padding-top:15px}
-#qualityBox .seg {display:flex;max-width:28rem}
-#qualityBox button {flex:1;min-height:44px}
-#qualityHint {margin:8px 0 0;overflow-wrap:anywhere;line-height:1.45}
+#qualityBox .seg {display:flex;max-width:18rem;padding:3px}
+#qualityBox .seg button {flex:1;min-height:34px;font-size:14px}
+#qualityHint, #inhHint {margin:8px 0 0;overflow-wrap:anywhere;line-height:1.45}
+#inhBox {margin-top:18px}
 #qualityBox .lbl {display:block;margin-bottom:8px}
-#qualityBox .vert-box {margin-top:14px}
 .exp-open ul { margin: 0 0 10px; padding-left: 20px; }
 .exp-open li { margin: 4px 0; }
 .kp-deep { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -1181,19 +1181,26 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
         </div>
       </div>
       <div id="qualityBox">
-        <span class="lbl" id="qualityLabel">Korrekturtiefe</span>
+        <span class="lbl" id="qualityLabel">Handschrifterkennung</span>
         <div class="seg" id="qualitySeg" role="group" aria-labelledby="qualityLabel" aria-describedby="qualityHint">
           <button type="button" data-v="standard">Standard</button>
           <button type="button" data-v="intensiv">Intensiv</button>
         </div>
         <p class="note" id="qualityHint" aria-live="polite"></p>
-        <label class="check vert-box" id="vertBox"><input type="checkbox" id="optVertieft"> <span>Vertiefte Inhaltsbewertung – <span class="check-inl">Leistungsstärkstes Modell für komplexe Aufgabenstellungen, anspruchsvolle Interpretationen und eigenständige Lösungswege. Erhöhte Kosten.</span></span></label>
-        <p class="note" id="vertNote" hidden></p>
+        <div id="inhBox">
+          <span class="lbl" id="inhLabel">Inhaltliche Korrektur</span>
+          <div class="seg" id="inhSeg" role="group" aria-labelledby="inhLabel" aria-describedby="inhHint">
+            <button type="button" data-v="standard">Standard</button>
+            <button type="button" data-v="intensiv">Intensiv</button>
+          </div>
+          <p class="note" id="inhHint" aria-live="polite"></p>
+        </div>
         <details class="depth-help" id="depthHelp"><summary>Welche Einstellung brauche ich?</summary>
           <dl>
-            <dt>Standard</dt><dd>Für die meisten Klassenarbeiten und Klausuren mit gut lesbarer Handschrift. Auch für die vollständige inhaltliche Bewertung anhand eines differenzierten Erwartungshorizonts geeignet.</dd>
-            <dt>Intensiv</dt><dd>Für schwer lesbare Handschriften, zahlreiche handschriftliche Ergänzungen und eine besonders gründliche sprachliche Überprüfung. Höhere Kosten durch zusätzliche Bildinformationen und erhöhten Denkaufwand.</dd>
-            <dt>Vertiefte Inhaltsbewertung</dt><dd>Für Aufgaben, bei denen komplexe Zusammenhänge, eigenständige Interpretationen oder ungewöhnliche Lösungswege differenziert beurteilt werden müssen – etwa literarische Interpretationen mit eigenständigen Deutungsansätzen, anspruchsvolle materialgestützte Argumentationen, vergleichende Analysen, komplexe philosophische oder sprachtheoretische Fragestellungen und Aufgaben mit mehreren fachlich vertretbaren Lösungswegen. Für klar strukturierte Aufgaben mit einem detaillierten Erwartungshorizont reicht die reguläre Inhaltsbewertung in der Regel aus. Einzelne Kriterien lassen sich auch nachträglich vertieft prüfen.</dd>
+            <dt>Handschrifterkennung: Standard</dt><dd>Für die meisten Klassenarbeiten und Klausuren mit gut lesbarer Handschrift.</dd>
+            <dt>Handschrifterkennung: Intensiv</dt><dd>Für schwer lesbare Handschriften, zahlreiche handschriftliche Ergänzungen und eine besonders gründliche sprachliche Überprüfung. Höhere Kosten durch zusätzliche Bildinformationen und erhöhten Denkaufwand.</dd>
+            <dt>Inhaltliche Korrektur: Standard</dt><dd>Für klar strukturierte Aufgaben mit einem detaillierten Erwartungshorizont in der Regel ausreichend, auch für die vollständige inhaltliche Bewertung.</dd>
+            <dt>Inhaltliche Korrektur: Intensiv</dt><dd>Für Aufgaben, bei denen komplexe Zusammenhänge, eigenständige Interpretationen oder ungewöhnliche Lösungswege differenziert beurteilt werden müssen – etwa literarische Interpretationen mit eigenständigen Deutungsansätzen, anspruchsvolle materialgestützte Argumentationen, vergleichende Analysen, komplexe philosophische oder sprachtheoretische Fragestellungen und Aufgaben mit mehreren fachlich vertretbaren Lösungswegen. Einzelne Kriterien lassen sich auch nachträglich vertieft prüfen.</dd>
           </dl>
         </details>
       </div>
@@ -3269,7 +3276,7 @@ Object.assign(KT, {
   /* ---------- Zentrale Modellsteuerung ----------
      Stufen je Anbieter: klein (Haiku/Luna), normal (Sonnet/Sol), groß (Opus/Astra). Die Stufe folgt dem Nutzen des
      Schritts – nicht der Schwierigkeit, Länge, Note oder einem Fehler. Das große Modell gibt es NUR, wenn die Lehrkraft
-     es ausdrücklich verlangt (o.deep): „Vertiefte Inhaltsbewertung“, „Vertieft prüfen“ eines Kriteriums,
+     es ausdrücklich verlangt (o.deep): „Inhaltliche Korrektur: Intensiv“, „Vertieft prüfen“ eines Kriteriums,
      „Mit leistungsstärkstem Modell erneut lesen“. Unleserliches, Durchstreichungen, Fehler, Wiederholungen,
      Zeitüberschreitungen, lange Texte, gute Noten oder „Intensiv“ führen nie dorthin.
      Schritt: [Stufe, Aufwand Standard, Aufwand Intensiv]. o.hard (schwierige Stelle) hebt nur den Aufwand auf „hoch“. */
@@ -6341,7 +6348,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.9.0';
+  KT.VERSION = '10.9.1';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -7416,7 +7423,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     seg($('#qualitySeg'), S.depth, (v) => {
       if (v === S.depth || KT.stapelQuiet) return;
       S.depth = v; saveSetup(); paintDepth();
-      if (S.corrected) markStale('Korrekturtiefe geändert. Für eine neue Abschrift die Seite erneut verarbeiten.');
+      if (S.corrected) markStale('Handschrifterkennung geändert. Für eine neue Abschrift die Seite erneut verarbeiten.');
     });
     const plus = S.depth === 'intensiv', plan = KT.AI.route;
     const label = (o) => {
@@ -7424,18 +7431,23 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const name = p.model.replace('claude-opus-5-6','Opus').replace('claude-sonnet-5-6','Sonnet').replace('gpt-6.2-sol','Sol').replace(/^gpt-6\.[23]-astra$/, 'Astra').replace('claude-haiku-5-5','Haiku').replace('gpt-6-luna','Luna');
       return name + (p.managed ? ' ('+({low:'niedrig',medium:'mittel',high:'hoch'})[p.effort]+')' : '');
     };
-    $('#qualityHint').textContent = (plus ? 'Alle Seiten mit vier Detailbildern und höherem Denkaufwand. Für schwierige Handschrift. Höhere Kosten.' :
+    const key = KT.AI.AI.mode === 'schluessel', managed = key && plan({step:'Inhalt'}).managed;
+    $('#qualityHint').textContent = (plus ? 'Alle Seiten mit vier Detailbildern und höherem Denkaufwand, auch bei der Sprachkorrektur. Für schwierige Handschrift. Höhere Kosten.' :
       'Detailbilder bei Bedarf. Für gut lesbare Arbeiten.') +
-      (KT.AI.AI.mode === 'schluessel' ? (plan({step:'Inhalt'}).managed ?
-        ' Abschrift und Sprache: '+label('Abschrift')+' · Bewertung: '+label('Inhalt')+' · Druckmaterial: '+label('Material lesen')+'.'
-        : ' Festes Modell: '+label('Inhalt')+'.') : '');
-    const vOn = vertieftOn(), vb = $('#vertBox');
-    vb.hidden = S.umfang === 'sprache';
-    $('#optVertieft').checked = !!S.vertieft;
-    $('#vertNote').hidden = vb.hidden || !vOn;
-    if (vOn) $('#vertNote').textContent = 'Nur der Bewertungsauftrag läuft mit dem leistungsstärksten Modell' + (KT.AI.AI.mode === 'schluessel' && plan({step:'Inhalt'}).managed ? ` (${label({step:'Inhalt', deep:true})})` : '') + '. Abschrift, Sprache, Gegenlesen und Wortzuordnung bleiben unverändert.' + (S.corrected ? ' Gilt ab der nächsten Bewertung; bereits bewertete Arbeiten bleiben, wie sie sind.' : '');
+      (managed ? ' Abschrift und Sprache: '+label('Abschrift')+' · Druckmaterial: '+label('Material lesen')+'.'
+        : key ? ' Festes Modell: '+label('Inhalt')+'.' : '');
+    // Inhaltliche Korrektur: „Intensiv“ = vertiefte Inhaltsbewertung (S.vertieft), nur der Bewertungsauftrag
+    seg($('#inhSeg'), S.vertieft ? 'intensiv' : 'standard', (v) => {
+      const on = v === 'intensiv';
+      if (on === !!S.vertieft || KT.stapelQuiet) return;
+      S.vertieft = on; saveSetup(); paintDepth();
+    });
+    $('#inhBox').hidden = S.umfang === 'sprache';
+    $('#inhHint').textContent = (S.vertieft ? 'Leistungsstärkstes Modell für komplexe Aufgabenstellungen, anspruchsvolle Interpretationen und eigenständige Lösungswege. Nur die Bewertung ändert sich. Erhöhte Kosten.' :
+      'Für die meisten Arbeiten, auch mit detailliertem Erwartungshorizont.') +
+      (managed ? ' Bewertung: ' + label({step:'Inhalt', deep:!!S.vertieft}) + '.' : '') +
+      (S.vertieft && S.corrected ? ' Gilt ab der nächsten Bewertung; bereits bewertete Arbeiten bleiben, wie sie sind.' : '');
   }
-  $('#optVertieft').addEventListener('change', (e) => { if (KT.stapelQuiet) { e.target.checked = !!S.vertieft; return; } S.vertieft = e.target.checked; saveSetup(); paintDepth(); });
   // Bausteine der Vollkorrektur
   function bauChanged() {
     saveSetup(); renderSettings();
@@ -7452,7 +7464,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       S.umfang = v; syncModus(); bauChanged();
     });
     $('#bauBox').hidden = S.umfang === 'sprache';
-    paintDepth(); // Schalter „Vertiefte Inhaltsbewertung“ nur bei vorgesehener Inhaltsbewertung
+    paintDepth(); // „Inhaltliche Korrektur“ nur bei vorgesehener Inhaltsbewertung
     $('#bauRand').checked = !!S.bau.rand; $('#bauGs').checked = !!S.bau.gs; $('#bauRm').checked = !!S.bau.rm;
     $('#modusHint').textContent = modusHint();
     seg($('#fachSeg'), S.fach, (v) => { if (v === S.fach) return; S.fach = v; if (!S.touched.fbLang) S.fbLang = defaultFbLang(); changed(); });
