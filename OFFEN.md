@@ -1,6 +1,6 @@
 # KI-KA – offene Punkte und Ideen
 
-Stand: 22.12.2026 (Version 10.9.6)
+Stand: 22.12.2026 (Version 10.9.7)
 
 ## Geplant
 
@@ -15,7 +15,7 @@ Stand: 22.12.2026 (Version 10.9.6)
 
 ## Modellwechsel 10.9.0 (Sonnet 5.6 und Opus 5.6) – noch zu prüfen
 
-- 10.9.0 unterscheidet sich von 10.8.4 nur durch die Modelle, 10.9.1 bis 10.9.5 ändern dazu nur die Anzeige (Korrekturtiefe, Namenshinweis, Fußzeile). 10.9.5 ist seit dem 22.12.2026 die Hauptseite. 10.9.6 ergänzt den Hinweis vor der ersten Nutzung (noch nicht auf der Hauptseite). Der alte Stand mit Sonnet 5.5 und Opus 5.5 liegt unverändert in `version-10.8.4.html`.
+- 10.9.0 unterscheidet sich von 10.8.4 nur durch die Modelle, 10.9.1 bis 10.9.5 ändern dazu nur die Anzeige (Korrekturtiefe, Namenshinweis, Fußzeile). 10.9.5 ist seit dem 22.12.2026 die Hauptseite. 10.9.6/10.9.7 ergänzen den Hinweis vor der ersten Nutzung mit Quellenlinks (noch nicht auf der Hauptseite). Der alte Stand mit Sonnet 5.5 und Opus 5.5 liegt unverändert in `version-10.8.4.html`.
 - 3–5 schon korrigierte Arbeiten in beiden Versionen vergleichen: übersehene und falsch markierte Fehler, Punkte, Lesefehler.
 - Besteht 10.9.5 den Vergleich, ersetzt es den Stand 9.0 in `stabil.html`.
 

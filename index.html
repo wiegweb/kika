@@ -145,6 +145,8 @@ main > .next-bar.on, body[data-all] main > .next-bar { display: flex; }
 .hinweis-dlg h3 { margin: 0 0 6px; font: 600 18px/1.3 var(--font); outline: none; }
 .hinweis-dlg p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
 .hinweis-dlg p strong { display: block; }
+.hinweis-dlg .quelle { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+.hinweis-dlg a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .hinweis-dlg .test { color: var(--muted); font-size: 13px; }
 .hinweis-dlg .check { font-size: 14px; margin-bottom: 12px; }
 .fuss { margin: 28px 0 0; padding: 0 0 max(8px, env(safe-area-inset-bottom)); text-align: center; font-size: 11.5px; color: var(--muted); opacity: .75; }
@@ -1470,9 +1472,9 @@ Regeln: kurze Spiegelstriche, konkret, mit Beispielen in Anführungszeichen. Nur
   <dialog class="hinweis-dlg" id="hinweisDlg" aria-labelledby="hinweisTitel">
     <h3 id="hinweisTitel" tabindex="-1" autofocus>Bevor du startest</h3>
     <p class="test">Testversion für einen kleinen Kreis – Nutzung in eigener Verantwortung.</p>
-    <p><strong>Jeden Vorschlag kritisch prüfen</strong>KI zur Bewertung von Schülerleistungen gilt nach der EU-KI-Verordnung (AI Act) als Hochrisiko-Bereich. KI-KA ist keine vollautomatische Korrektur: Was die KI erzeugt, kann falsch sein. Korrektur und Note verantwortest du.</p>
-    <p><strong>Schülerdaten</strong>Schon die Handschrift ist streng genommen ein personenbezogenes Datum, auch ohne Namen. Die Daten gehen an den KI-Anbieter. Das kann datenschutzrechtlich ein Problem sein – kläre, ob du das darfst, und fotografiere ohne Namen.</p>
-    <p><strong>Speicherung bei intensiver Korrektur</strong>Bei „Inhaltliche Vorkorrektur: Intensiv“, „Vertieft prüfen“ und beim erneuten Lesen mit dem stärksten Modell speichert Anthropic (Claude) die übermittelten Daten 30 Tage, in Ausnahmefällen länger. Auch sonst kann der Anbieter Daten eine Zeit lang speichern.</p>
+    <p><strong>Jeden Vorschlag kritisch prüfen</strong>KI zur Bewertung von Schülerleistungen gilt nach der EU-KI-Verordnung (AI Act) als Hochrisiko-Bereich. KI-KA ist keine vollautomatische Korrektur: Was die KI erzeugt, kann falsch sein. Korrektur und Note verantwortest du.<span class="quelle">Nachlesen: <a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj/deu" target="_blank" rel="noopener noreferrer">KI-Verordnung, Anhang III Nr. 3</a> (die Pflichten dafür gelten ab Dezember 2027)</span></p>
+    <p><strong>Schülerdaten</strong>Schon die Handschrift ist streng genommen ein personenbezogenes Datum, auch ohne Namen. Die Daten gehen an den KI-Anbieter. Das kann datenschutzrechtlich ein Problem sein – kläre, ob du das darfst, und fotografiere ohne Namen.<span class="quelle">Nachlesen: <a href="https://curia.europa.eu/jcms/upload/docs/application/pdf/2017-12/cp170140de.pdf" target="_blank" rel="noopener noreferrer">EuGH: Prüfungsarbeiten sind personenbezogene Daten</a> · <a href="https://www.schulministerium.nrw/ki-schule-und-bildung" target="_blank" rel="noopener noreferrer">Schulministerium NRW: KI in der Schule</a></span></p>
+    <p><strong>Speicherung beim Anbieter</strong>Anthropic (Claude) löscht übermittelte Daten in der Regel innerhalb von 30 Tagen. Bei „Inhaltliche Vorkorrektur: Intensiv“, „Vertieft prüfen“ und beim erneuten Lesen mit dem stärksten Modell ist die Speicherung für 30 Tage Pflicht. Bei Verstößen gegen die Nutzungsregeln kann sie deutlich länger dauern. Andere Anbieter haben eigene Regeln.<span class="quelle">Nachlesen (englisch): <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" target="_blank" rel="noopener noreferrer">Speicherdauer allgemein</a> · <a href="https://privacy.claude.com/en/articles/15425996-data-retention-practices-for-covered-models" target="_blank" rel="noopener noreferrer">Regel für die stärksten Modelle</a></span></p>
     <label class="check"><input type="checkbox" id="hinweisOk"> <span>Ich habe die Hinweise zur Kenntnis genommen.</span></label>
     <button class="btn primary" id="hinweisGo" type="button" disabled>Bestätigen</button>
   </dialog>
@@ -6376,7 +6378,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.9.6';
+  KT.VERSION = '10.9.7';
   const $ = (s, r = document) => r.querySelector(s);
   $('#fussVersion').textContent = KT.VERSION;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
