@@ -3216,7 +3216,7 @@ Object.assign(KT, {
     AI.memConn = Object.assign({ keep: c.keep !== false }, v); // gilt auch, wenn der Browser nichts speichern lässt
     try { window[c.keep === false ? 'sessionStorage' : 'localStorage'].setItem(CONN_KEY, JSON.stringify(v)); } catch (e) { /* bleibt bis zum Neuladen im Speicher */ }
   }
-  const MODELS = { sonnet: 'claude-sonnet-5-5', opus: 'claude-opus-5-5', haiku: 'claude-haiku-5-5' };
+  const MODELS = { sonnet: 'claude-sonnet-5-6', opus: 'claude-opus-5-6', haiku: 'claude-haiku-5-5' };
   // Frühere Wahl von Modell und Aufwand von Hand gibt es nicht mehr; ihr gespeicherter Rest wird entfernt.
   try { localStorage.removeItem('kt-ki-wahl-v1'); } catch (e) { /* egal */ }
   const baseOf = (c) => (c.art === 'openai' ? (c.base || OPENAI) : ANTHROPIC);
@@ -3318,7 +3318,7 @@ Object.assign(KT, {
       const data = await blob64(b), type = b.type || 'image/jpeg';
       content.push(anth ? { type: 'image', source: { type: 'base64', media_type: type, data } } : { type: 'image_url', image_url: { url: `data:${type};base64,${data}` } });
     }
-    // dieselben Seitenbilder gehen bei Abschrift und Gegenlesen hintereinander raus: beim zweiten Mal aus dem Zwischenspeicher (bei Sonnet und Opus 5.5 fünf Prozent des Eingabepreises)
+    // dieselben Seitenbilder gehen bei Abschrift und Gegenlesen hintereinander raus: beim zweiten Mal aus dem Zwischenspeicher (bei Sonnet und Opus 5.6 fünf Prozent des Eingabepreises)
     if (anth && o.cacheImages && content.length) content[content.length - 1].cache_control = { type: 'ephemeral' };
     const marker = {Sprache:'\nZU PRÜFEN:',Zweitkorrektur:'\nZU PRÜFEN:',Inhalt:'\nSPRACHLICHE FEHLER (bereits markiert):',Einschätzung:'\nSPRACHLICHE FEHLER (bereits markiert):'}[o.step];
     const split = marker ? prompt.lastIndexOf(marker) : -1;
@@ -6341,7 +6341,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.8.4';
+  KT.VERSION = '10.9.0';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs, ...kids) {
@@ -6756,7 +6756,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         + (lost.length ? ` ${lost.length} ${lost.length === 1 ? 'Aufruf wurde' : 'Aufrufe wurden'} abgebrochen (≈ ${eur(lostEur)}).` : '')
         + (top === 'Wörter im Foto finden' ? ' Dieser Schritt ordnet nur Positionen zu und läuft deshalb mit dem normalen Modell: auf mittlerem Aufwand, beim zweiten Versuch einzelner Zeilen auf hohem.' : '')));
     }
-    body.append(h('p', { class: 'tok-note' }, 'Schätzung zu Standardtarifen für Claude 5.5, GPT-6 Luna und GPT-6.2 Sol/Astra bzw. 6.3 Astra (1 $ ≈ 0,90 €). Unbekannte Modelle werden näherungsweise wie Sonnet berechnet. Frühere Sitzungen ohne eindeutige ID sind nach Nummer gruppiert.'
+    body.append(h('p', { class: 'tok-note' }, 'Schätzung zu Standardtarifen für Claude Sonnet/Opus 5.6 und Haiku 5.5, GPT-6 Luna und GPT-6.2 Sol/Astra bzw. 6.3 Astra (1 $ ≈ 0,90 €). Unbekannte Modelle werden näherungsweise wie Sonnet berechnet. Frühere Sitzungen ohne eindeutige ID sind nach Nummer gruppiert.'
       + (KT.AI.AI.host ? ' Im Claude-Artefakt zahlst du über dein Abo, nicht je Aufruf – die Summe ist nur ein Vergleichswert.' : '')));
     if (cur.length) { const T = tokTable(cur); body.append(h('details', { class: 'tok-more' }, h('summary', null, 'Tokens dieser Arbeit je Schritt'), h('div', { class: 'tok-wrap' }, T.t),
       h('p', { class: 'tok-note' }, 'Anteile nach geschätzten Kosten, einschließlich Cache.'))); }
@@ -7421,7 +7421,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const plus = S.depth === 'intensiv', plan = KT.AI.route;
     const label = (o) => {
       const p = plan(typeof o === 'string' ? {step: o} : o);
-      const name = p.model.replace('claude-opus-5-5','Opus').replace('claude-sonnet-5-5','Sonnet').replace('gpt-6.2-sol','Sol').replace(/^gpt-6\.[23]-astra$/, 'Astra').replace('claude-haiku-5-5','Haiku').replace('gpt-6-luna','Luna');
+      const name = p.model.replace('claude-opus-5-6','Opus').replace('claude-sonnet-5-6','Sonnet').replace('gpt-6.2-sol','Sol').replace(/^gpt-6\.[23]-astra$/, 'Astra').replace('claude-haiku-5-5','Haiku').replace('gpt-6-luna','Luna');
       return name + (p.managed ? ' ('+({low:'niedrig',medium:'mittel',high:'hoch'})[p.effort]+')' : '');
     };
     $('#qualityHint').textContent = (plus ? 'Alle Seiten mit vier Detailbildern und höherem Denkaufwand. Für schwierige Handschrift. Höhere Kosten.' :
