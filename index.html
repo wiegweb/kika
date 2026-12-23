@@ -1700,16 +1700,23 @@ function normStil(s) {
   if (/^kein|none|nur rand/.test(s)) return 'keine';
   return 'unterstreichen';
 }
+// Ein Haken nur, wenn er eindeutig gemeint ist: „inkorrekt“ oder „nicht erfüllt“ dürfen nie still zu ✓ werden. '' = nicht erkannt (siehe placeMarks)
+const HAKEN = new Set(['richtig', 'korrekt', 'erfüllt', 'zutreffend', 'check', 'correct', 'haken']);
+const HAKEN_DAZU = new Set(['fachlich', 'sachlich', 'inhaltlich', 'voll', 'vollständig', 'völlig', 'ganz', 'gut', 'sehr', 'und', 'kriterium', 'anforderung']);
 function normZeichen(z) {
-  const s = String(z || '').trim().toLowerCase();
-  if (s === '(✓)' || s === '(✔)' || /folge/.test(s)) return 'folgerichtig';
-  if (s === '✓' || s === '✔' || /richtig|check|korrekt|erfüllt/.test(s)) return 'richtig';
-  if (s === 'f' || /falsch|wrong|fehlerhaft/.test(s)) return 'falsch';
-  if (/ungenau|≀|well|vage|unpräzise/.test(s)) return 'ungenau';
+  const s = String(z || '').trim().toLowerCase(), w = s.match(/\p{L}+/gu) || [];
+  if (s === '✓' || s === '✔') return 'richtig';
+  if (s === '(✓)' || s === '(✔)') return 'folgerichtig';
+  if (s === 'f') return 'falsch';
+  const nein = w.some((x) => /^(nicht|kaum|nie|not)$/.test(x));
+  if (/ungenau|unklar|≀|welle|wellig|gewellt|vage|unpräzise/.test(s) || (nein && /ganz|genau|präzise|eindeutig/.test(s))) return 'ungenau';
+  if (/falsch|wrong|incorrect|fehlerhaft|(un|in)(richtig|korrekt|zutreffend)/.test(s) || (nein && /richtig|korrekt|erfüllt|zutreff|correct/.test(s))) return 'falsch';
+  if (!nein && /folge|weitgehend|teilweise|größtenteils|überwiegend/.test(s)) return 'folgerichtig';
+  if (w.some((x) => HAKEN.has(x)) && w.every((x) => HAKEN.has(x) || HAKEN_DAZU.has(x))) return 'richtig';
   if (/streich|überfl|ueberfl|klammer|\[/.test(s)) return 'streichen';
   if (/fehlt|auslass|γ|#|lücke|luecke|fehlend/.test(s)) return 'fehlt';
   if (/unleserl|illegib|unreadable/.test(s)) return 'unleserlich';
-  return 'richtig';
+  return '';
 }
 const REMARK_IDS = { inh: 'Inh', log: 'Log', rel: 'Rel', kt: 'KT', av: 'AV' };
 function parseZeichen(z) {
@@ -2142,6 +2149,11 @@ function placeMarks(raw, lines, fach, source) {
       if (m.stil === 'bogen' && !/\s/.test(m.quote)) m.stil = 'unterstreichen'; // Bogen nur unter einer Lücke
     } else {
       Object.assign(m, parseZeichen(r0.zeichen));
+      if (!m.zeichen) { // unbekanntes Zeichen: die Lehrkraft entscheidet (Liste „Zweifel“)
+        const roh = String(r0.zeichen ?? '').trim().slice(0, 30);
+        m.zeichen = ['ungenau', 'falsch', 'richtig', 'folgerichtig'].find((q) => isOn(fach, q)) || 'ungenau';
+        m.zweifel = roh ? `Zeichen der KI nicht erkannt: „${roh}“` : 'Die KI hat hier kein Zeichen genannt.';
+      }
       if (!contentOn(fach, m)) {
         if (m.zeichen === 'folgerichtig' && isOn(fach, 'richtig')) m.zeichen = 'richtig';
         else { m.reason = 'Zeichen abgewählt'; dropped.push(m); continue; }
@@ -2916,7 +2928,7 @@ Object.assign(KT, {
     text: [
       'Diese Korrektur wurde mithilfe generativer KI vorbereitet. Ziel ist es, die Objektivität, Zuverlässigkeit und Nachvollziehbarkeit der Bewertung zu fördern und Lehrkräfte bei der Korrektur zu entlasten.',
       'Sämtliche Bewertungsvorschläge werden von der Lehrkraft individuell geprüft, bei Bedarf angepasst und verantwortet. Die Notenbildung erfolgt ausschließlich durch die Lehrkraft.',
-      'Datenschutz: Namen und andere unmittelbar identifizierende Angaben wurden zu keinem Zeitpunkt an die KI übermittelt.'
+      'Datenschutz: Für diese Vorbereitung gilt die Vorgabe, Arbeiten ohne Namen und andere unmittelbar identifizierende Angaben an die KI zu übermitteln.'
     ]
   };
   const kiFootPara = (jc) => `<w:p><w:pPr><w:pStyle w:val="Normal"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="${jc}"/></w:pPr>${run(KI_FOOT, { font: 'Arial', sz: 13, color: GREY })}</w:p>`;
@@ -3041,52 +3053,177 @@ Object.assign(KT, {
       }
     };
   }
-  async function docxToText(buf) {
-    const z = await unzip(buf);
-    const xml = await z.read('word/document.xml');
-    if (!xml) throw new Error('In der Word-Datei wurde kein Text gefunden.');
-    const doc = new DOMParser().parseFromString(new TextDecoder().decode(xml), 'application/xml');
-    const body = doc.getElementsByTagNameNS('*', 'body')[0];
-    if (!body) throw new Error('Die Word-Datei konnte nicht gelesen werden.');
-    const out = [];
-    const pText = (p) => {
-      let s = '';
-      const walk = (n) => {
-        for (const c of n.childNodes) {
-          if (c.nodeType !== 1) continue;
-          const ln = c.localName;
-          if (ln === 't') s += c.textContent;
-          else if (ln === 'tab') s += '\t';
-          else if (ln === 'br' || ln === 'cr') s += ' / ';
-          else if (ln === 'delText' || ln === 'instrText' || ln === 'del') continue;
-          else walk(c);
-        }
-      };
-      walk(p);
-      return s.trim();
+  /* Word-Datei als Text für die KI. Mit dabei: verschachtelte Tabellen, automatische Nummern, Formularfelder (Kästchen, Auswahllisten),
+     Textfelder, Fuß- und Endnoten. Weg bleiben Gestrichenes aus „Änderungen nachverfolgen“, ausgeblendeter Text und Feldbefehle.
+     info.bilder: Zahl der größeren Bilder, die nicht gelesen werden. */
+  async function docxToText(buf, info = {}) {
+    const z = await unzip(buf), dec = new TextDecoder();
+    const lies = async (name) => {
+      const d = name && await z.read(name), x = d && new DOMParser().parseFromString(dec.decode(d), 'application/xml');
+      return x && !x.getElementsByTagName('parsererror').length ? x : null;
     };
-    const walkBlock = (n) => {
-      for (const c of n.children) {
-        const ln = c.localName;
-        if (ln === 'p') { const t = pText(c); if (t) out.push(t); }
-        else if (ln === 'tbl') {
-          for (const tr of c.children) {
-            if (tr.localName !== 'tr') continue;
-            const cells = [...tr.children].filter((tc) => tc.localName === 'tc').map((tc) => {
-              const parts = [];
-              for (const q of tc.children) if (q.localName === 'p') { const t = pText(q); if (t) parts.push(t); }
-              return parts.join(' / ');
-            });
-            if (cells.some(Boolean)) out.push('| ' + cells.join(' | ') + ' |');
-          }
-          out.push('');
-        } else if (ln === 'sdt') {
-          const sc = [...c.children].find((q) => q.localName === 'sdtContent');
-          if (sc) walkBlock(sc);
+    const alle = (n, name) => [...n.getElementsByTagNameNS('*', name)];
+    const kind = (n, name) => { if (n) for (const c of n.children) if (c.localName === name) return c; return null; };
+    const at = (n, name = 'val') => { if (n) for (const a of n.attributes) if (a.localName === name) return a.value; return null; };
+    const an = (n) => !!n && !/^(0|false|off)$/.test(at(n) || ''); // Schalter wie <w:vanish/>
+    let haupt = 'word/document.xml';
+    if (!z.names().includes(haupt)) {
+      const rel = await lies('_rels/.rels'), r = rel && alle(rel, 'Relationship').find((q) => /\/officeDocument$/.test(q.getAttribute('Type') || ''));
+      haupt = r ? r.getAttribute('Target').replace(/^\//, '') : '';
+    }
+    const neben = (name) => haupt.replace(/[^/]*$/, name);
+    const doc = await lies(haupt);
+    if (!doc) throw new Error('In der Word-Datei wurde kein Text gefunden.');
+    const body = alle(doc, 'body')[0];
+    if (!body) throw new Error('Die Word-Datei konnte nicht gelesen werden.');
+    info.bilder = alle(doc, 'extent').filter((e) => at(e, 'cx') >= 2880000 && at(e, 'cy') >= 1440000 && alle(e.parentNode, 'blip').length).length; // ab 8 × 4 cm
+
+    /* Automatische Nummern stehen nicht im Text: Sie werden wie in Word aus Liste (numbering.xml) und Formatvorlage (styles.xml) gezählt */
+    const nx = await lies(neben('numbering.xml')), sx = nx && await lies(neben('styles.xml'));
+    const vorl = new Map(sx ? alle(sx, 'style').map((s) => [at(s, 'styleId'), s]) : []);
+    const standard = [...vorl.values()].find((s) => at(s, 'type') === 'paragraph' && /^(1|true|on)$/.test(at(s, 'default') || ''));
+    const obenAuf = (name, id) => new Map(nx ? [...nx.documentElement.children].filter((c) => c.localName === name).map((c) => [at(c, id), c]) : []);
+    const muster = obenAuf('abstractNum', 'abstractNumId'), nums = obenAuf('num', 'numId');
+    const musterVon = (num) => muster.get(at(kind(num, 'abstractNumId')));
+    const vorlNum = (id) => { // Nummerierung aus der Formatvorlage, auch geerbt
+      for (let k = 0, s = vorl.get(id); s && k < 20; k++, s = vorl.get(at(kind(s, 'basedOn')))) {
+        const np = kind(kind(s, 'pPr'), 'numPr');
+        if (np) return { num: at(kind(np, 'numId')), i: at(kind(np, 'ilvl')), stil: at(s, 'styleId') };
+      }
+      return null;
+    };
+    const listen = new Map();
+    const liste = (numId) => {
+      if (listen.has(numId)) return listen.get(numId);
+      const num = nums.get(numId);
+      let a = num && musterVon(num), out = null;
+      const link = a && at(kind(a, 'numStyleLink')), v = link && vorlNum(link);
+      if (v && nums.get(v.num)) a = musterVon(nums.get(v.num)) || a;
+      if (a) {
+        out = { id: at(a, 'abstractNumId'), lvl: {}, neu: {} };
+        for (const l of a.children) if (l.localName === 'lvl') out.lvl[at(l, 'ilvl')] = l;
+        for (const o of num.children) if (o.localName === 'lvlOverride') {
+          const i = at(o, 'ilvl');
+          if (kind(o, 'lvl')) out.lvl[i] = kind(o, 'lvl');
+          if (kind(o, 'startOverride')) out.neu[i] = Number(at(kind(o, 'startOverride')));
         }
       }
+      listen.set(numId, out);
+      return out;
     };
-    walkBlock(body);
+    const roemisch = (n) => [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].reduce((t, [w, s]) => { while (n >= w) { t += s; n -= w; } return t; }, '');
+    const buchstabe = (n) => (n > 0 ? String.fromCharCode(97 + ((n - 1) % 26)).repeat(Math.ceil(n / 26)) : '');
+    const ziffer = (n, f) => (f === 'lowerLetter' ? buchstabe(n) : f === 'upperLetter' ? buchstabe(n).toUpperCase() : f === 'lowerRoman' ? roemisch(n).toLowerCase() : f === 'upperRoman' ? roemisch(n) : f === 'decimalZero' ? String(n).padStart(2, '0') : f === 'none' ? '' : String(n));
+    const zaehler = new Map(), begonnen = new Set();
+    function nummer(p) {
+      if (!nums.size) return '';
+      const pPr = kind(p, 'pPr'), np = kind(pPr, 'numPr'), stil = at(kind(pPr, 'pStyle')) || (standard && at(standard, 'styleId')), v = vorlNum(stil);
+      const direkt = np && at(kind(np, 'numId')), numId = direkt || (v && v.num), L = numId && numId !== '0' && liste(numId);
+      if (!L) return '';
+      let i = np && at(kind(np, 'ilvl'));
+      if (i === null && !direkt) { const e = Object.entries(L.lvl).find(([, l]) => at(kind(l, 'pStyle')) === v.stil); i = e ? e[0] : v.i; }
+      i = Number(i || 0);
+      const start = (j) => L.neu[j] ?? Number(at(kind(L.lvl[j], 'start')) ?? 1), n = zaehler.get(L.id) || {}, neu = numId + ':' + i;
+      zaehler.set(L.id, n);
+      n[i] = n[i] === undefined || (L.neu[i] !== undefined && !begonnen.has(neu)) ? start(i) : n[i] + 1;
+      begonnen.add(neu);
+      for (let j = 0; j < 9; j++) {
+        if (j < i) n[j] ??= start(j);
+        if (j > i) { const r = at(kind(L.lvl[j], 'lvlRestart')); if (r === null || i < Number(r)) delete n[j]; }
+      }
+      const l = L.lvl[i], fmt = (q) => at(kind(q, 'numFmt')) || 'decimal';
+      if (!l || fmt(l) === 'bullet') return '';
+      const legal = an(kind(l, 'isLgl')), t = String(at(kind(l, 'lvlText')) || '').replace(/%([1-9])/g, (_, d) => ziffer(n[d - 1] ?? start(d - 1), legal ? 'decimal' : fmt(L.lvl[d - 1])));
+      return t.trim() ? t.trimEnd() + (at(kind(l, 'suff')) === 'nothing' ? '' : ' ') : '';
+    }
+
+    // Zeichen aus Symbolschriften (Häkchen, Kästchen, Pfeile, griechische Buchstaben)
+    const SYM = {
+      wingdings: { fc: '✓', fb: '✗', fe: '☑', fd: '☒', a8: '☐', '6f': '☐', '71': '☐', e0: '→', e8: '→', f0: '⇒', '4a': '☺', '4c': '☹' },
+      symbol: { ae: '→', ac: '←', de: '⇒', b3: '≥', a3: '≤', b1: '±', b4: '×', b8: '÷', b9: '≠', bb: '≈', a5: '∞', d7: '⋅', '61': 'α', '62': 'β', '67': 'γ', '64': 'δ', '65': 'ε', '6c': 'λ', '6d': 'μ', '70': 'π', '72': 'ρ', '73': 'σ', '74': 'τ', '6a': 'φ', '77': 'ω', '44': 'Δ', '53': 'Σ', '57': 'Ω' }
+    };
+    const symbol = (code, schrift) => {
+      const k = /^wingdings/i.test(schrift || '') ? 'wingdings' : /^symbol$/i.test(schrift || '') ? 'symbol' : '', c = code >= 0xf000 && code <= 0xf0ff ? code - 0xf000 : code;
+      if (k) return SYM[k][c.toString(16)] || (c < 0x40 && k === 'symbol' ? String.fromCharCode(c) : '•');
+      return c >= 32 ? String.fromCodePoint(c) : '';
+    };
+    const auswahl = (a) => { const x = [...new Set(a.map((q) => String(q || '').trim()).filter(Boolean))]; return x.length ? `[Auswahl: ${x.slice(0, 40).join(' / ')}]` : ''; };
+    const noten = {};
+    for (const art of ['footnote', 'endnote']) { const x = z.names().includes(neben(art + 's.xml')) && await lies(neben(art + 's.xml')); noten[art] = new Map(x ? alle(x, art).map((n) => [at(n, 'id'), n]) : []); }
+
+    const WEG = new Set(['pPr', 'rPr', 'sdtPr', 'sdtEndPr', 'delText', 'delInstrText', 'instrText', 'del', 'moveFrom']);
+    // Text eines Absatzes; Textfelder darin kommen als eigene Absätze nach kaesten
+    function pText(p, kaesten) {
+      let s = '', schrift = '';
+      const geh = (n) => {
+        for (const c of n.children) {
+          const ln = c.localName;
+          if (WEG.has(ln)) continue;
+          if (ln === 't') s += /^(wingdings|symbol)/i.test(schrift) ? [...c.textContent].map((q) => (q === ' ' ? q : symbol(q.codePointAt(0), schrift))).join('') : c.textContent;
+          else if (ln === 'r') { const rp = kind(c, 'rPr'), vor = schrift; if (an(kind(rp, 'vanish'))) continue; schrift = at(kind(rp, 'rFonts'), 'ascii') || ''; geh(c); schrift = vor; }
+          else if (ln === 'tab') s += '\t';
+          else if (ln === 'br' || ln === 'cr') { if (!/^(page|column)$/.test(at(c, 'type') || '')) s += ' / '; }
+          else if (ln === 'noBreakHyphen') s += '-';
+          else if (ln === 'sym') s += symbol(parseInt(at(c, 'char') || '0', 16), at(c, 'font'));
+          else if (ln === 'footnoteReference' || ln === 'endnoteReference') { const f = noten[ln.slice(0, -9)].get(at(c, 'id')), t = f && inZelle(bloecke(f)); if (t) s += ` [${ln[0] === 'f' ? 'Fußnote' : 'Endnote'}: ${t}]`; }
+          else if (ln === 'fldChar') {
+            const ff = kind(c, 'ffData'), cb = kind(ff, 'checkBox'), dd = kind(ff, 'ddList');
+            if (cb) s += an(kind(cb, 'checked') || kind(cb, 'default')) ? '☒' : '☐';
+            if (dd) { const e = [...dd.children].filter((q) => q.localName === 'listEntry').map((q) => at(q)), r = kind(dd, 'result'); s += r ? e[Number(at(r) || 0)] || '' : auswahl(e); }
+          } else if (ln === 'sdt') {
+            const pr = kind(c, 'sdtPr'), dd = kind(pr, 'dropDownList') || kind(pr, 'comboBox'), inhalt = kind(c, 'sdtContent');
+            if (dd && kind(pr, 'showingPlcHdr')) s += auswahl([...dd.children].filter((q) => at(q, 'value')).map((q) => at(q, 'displayText') || at(q, 'value')));
+            else if (inhalt) geh(inhalt);
+          } else if (ln === 'AlternateContent') { // dasselbe Textfeld in zwei Schreibweisen: nur eine lesen
+            const vor = s.length + kaesten.length, a = kind(c, 'Choice'), b = kind(c, 'Fallback');
+            if (a) geh(a);
+            if (b && s.length + kaesten.length === vor) geh(b);
+          } else if (ln === 'txbxContent') kaesten.push(...bloecke(c));
+          else geh(c);
+        }
+      };
+      geh(p);
+      return s.trim();
+    }
+    // Inhalt in Lesereihenfolge: Absätze als Text, Tabellen als { zeilen: [[Zelle, …], …] }, jede Zelle wieder so eine Liste
+    function bloecke(n) {
+      const out = [];
+      for (const c of n.children) {
+        const ln = c.localName;
+        if (ln === 'p') { const nr = nummer(c), kaesten = [], t = (nr + pText(c, kaesten)).trim(); if (t) out.push(t); out.push(...kaesten); }
+        else if (ln === 'tbl') out.push({ zeilen: reihen(c, []) });
+        else if (ln === 'AlternateContent') out.push(...bloecke(kind(c, 'Choice') || kind(c, 'Fallback') || c));
+        else if (/^(sdt|sdtContent|customXml|ins|moveTo)$/.test(ln)) out.push(...bloecke(c));
+      }
+      return out;
+    }
+    const HUELLE = /^(sdt|sdtContent|customXml|ins|moveTo)$/; // Zeilen und Zellen können in Steuerelementen stecken
+    function reihen(n, out) {
+      for (const c of n.children) {
+        if (c.localName === 'tr') { if (!kind(kind(c, 'trPr'), 'del')) out.push(zellen(c, [])); } else if (HUELLE.test(c.localName)) reihen(c, out);
+      }
+      return out;
+    }
+    function zellen(n, out) {
+      for (const c of n.children) if (c.localName === 'tc') out.push(bloecke(c)); else if (HUELLE.test(c.localName)) zellen(c, out);
+      return out;
+    }
+    // Zelle in einer Zeile; eine Tabelle darin steht in eckigen Klammern: [a ¦ b // c ¦ d]
+    const inZelle = (B) => B.map((b) => { if (typeof b === 'string') return b; const r = b.zeilen.map((q) => q.map(inZelle)).filter((q) => q.some(Boolean)).map((q) => q.join(' ¦ ')); return r.length ? `[${r.join(' // ')}]` : ''; }).filter(Boolean).join(' / ');
+    const out = [];
+    const schreib = (B) => {
+      for (const b of B) {
+        if (typeof b === 'string') { out.push(b); continue; }
+        for (const zeile of b.zeilen) {
+          const voll = zeile.filter((q) => q.length);
+          if (voll.length === 1 && voll[0].some((q) => typeof q !== 'string')) { schreib(voll[0]); continue; } // Tabelle nur zum Anordnen
+          const t = zeile.map(inZelle);
+          if (t.some(Boolean)) out.push('| ' + t.join(' | ') + ' |');
+        }
+        out.push('');
+      }
+    };
+    schreib(bloecke(body));
     return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
 
@@ -3189,7 +3326,7 @@ Object.assign(KT, {
     const bg = (D.begruendung || []).filter((x) => x && x.id);
     if (bg.length) {
       body += para(run(en ? 'Reasons for the marks' : 'Begründung der Bewertung', { font: 'Arial', sz: 26, b: true }), { pageBreakBefore: true, after: 160, keepNext: true });
-      const cw = [1400, 6936, 1700], bd = '<w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="BFC6CF"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="BFC6CF"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="DCE0E5"/><w:left w:val="nil"/><w:right w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>';
+      const cw = [1400, 6936, 1700], bd = '<w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="BFC6CF"/><w:left w:val="nil"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="BFC6CF"/><w:right w:val="nil"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="DCE0E5"/><w:insideV w:val="nil"/></w:tblBorders>';
       const tc = (w, inner, shade) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${shade ? `<w:shd w:val="clear" w:color="auto" w:fill="${shade}"/>` : ''}<w:tcMar><w:top w:w="80" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tcMar></w:tcPr>${inner}</w:tc>`;
       const tp = (s, o, po) => para(run(s, Object.assign({ font: 'Arial', sz: 19 }, o)), Object.assign({ before: 0, after: 0, line: 264 }, po));
       let rows = `<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>${tc(cw[0], tp(T.crit, { b: true }), 'EEF0F3')}${tc(cw[1], tp(en ? 'Reason' : 'Begründung', { b: true }), 'EEF0F3')}${tc(cw[2], tp(en ? 'Points' : 'Punkte', { b: true }, { jc: 'center' }), 'EEF0F3')}</w:tr>`;
@@ -3520,6 +3657,8 @@ Object.assign(KT, {
     return AI;
   }
   function maxImages() { return (AI.lim && AI.lim.images && AI.lim.images.maxCount) || 0; }
+  // Erwartungshorizont: Mit eigenem Schlüssel gehen bei Anthropic und OpenAI 20 Seiten in eine Anfrage (ab dem 21. Bild gelten dort engere Maße)
+  const maxSeiten = () => (AI.mode === 'schluessel' && AI.vendor !== 'custom' ? 20 : maxImages());
 
   /* ---------- Verbrauch messen ----------
      Mit eigenem Schlüssel liefert der Anbieter die genauen Zahlen. Im Claude-Artefakt gibt es sie nicht:
@@ -3944,7 +4083,10 @@ Object.assign(KT, {
     const lib = await loadPdf();
     const data = new Uint8Array(await file.arrayBuffer());
     const task = lib.getDocument({ data, isEvalSupported: false, wasmUrl: new URL('wasm/', new URL('./', location.href)).href });
-    const doc = await task.promise;
+    const doc = await task.promise.catch((e) => {
+      const was = { PasswordException: 'ist mit einem Passwort geschützt', InvalidPDFException: 'ließ sich nicht als PDF lesen' }[e && e.name];
+      throw was ? new Error(`„${file.name || 'Die Datei'}“ ${was}.`) : e;
+    });
     doc.__task = task;
     return doc;
   }
@@ -3970,25 +4112,40 @@ Object.assign(KT, {
     try { for (let i = 1; i <= doc.numPages; i++) await cb(await pdfPageCanvas(doc, i, maxSide), i, doc.numPages); }
     finally { await pdfClose(doc); }
   }
-  async function pdfToText(file, withImages = 0) {
-    const doc = await pdfOpen(file);
-    let text = '';
-    const canvases = [];
+  /* PDF für Erwartungshorizont und Material: je Seite der Text und ob sie ein Scan ist. Ein Scan hat keinen oder kaum Text (höchstens
+     eine Kopfzeile oder den Stempel der Scan-App). Er muss als Bild zur KI, sonst fehlt sein Inhalt. */
+  async function pdfSeiten(doc) {
+    const O = pdfLib.OPS, bild = new Set([O.paintImageXObject, O.paintInlineImageXObject, O.paintImageMaskXObject, O.paintImageXObjectRepeat, O.paintInlineImageXObjectGroup, O.paintImageMaskXObjectRepeat, O.paintImageMaskXObjectGroup]);
+    const out = [];
     for (let i = 1; i <= doc.numPages; i++) {
-      const page = await doc.getPage(i);
-      const tc = await page.getTextContent();
-      let line = '';
+      const page = await doc.getPage(i), tc = await page.getTextContent();
+      let text = '', line = '';
       for (const it of tc.items) {
         if (typeof it.str !== 'string') continue;
         line += it.str;
         if (it.hasEOL) { text += line.trimEnd() + '\n'; line = ''; }
       }
       if (line.trim()) text += line.trimEnd() + '\n';
-      text += '\n';
-      if (i <= withImages) canvases.push(await pdfPageCanvas(doc, i, 1800));
+      const n = text.replace(/\s+/g, '').length;
+      out.push({ n: i, text, scan: n < 40 || (n < 200 && (await page.getOperatorList()).fnArray.some((f) => bild.has(f))) });
     }
-    await pdfClose(doc);
-    return { text: text.replace(/\n{3,}/g, '\n\n').trim(), canvases };
+    return out;
+  }
+  const pdfText = (seiten) => seiten.map((p) => p.text + '\n').join('').replace(/\n{3,}/g, '\n\n').trim();
+  // Leere Rückseite im Scan? Im Zweifel nein: Schon ein paar dunkle Punkte gelten als Inhalt (der Rand mit dem Scannerschatten zählt nicht)
+  function leereSeite(c) {
+    const k = scaled(c, 560), W = k.width, H = k.height;
+    let leer = false;
+    try {
+      const d = k.getContext('2d').getImageData(0, 0, W, H).data, hell = new Uint32Array(256), y0 = Math.round(H * 0.04), x0 = Math.round(W * 0.04);
+      for (let y = y0; y < H - y0; y++) for (let x = x0; x < W - x0; x++) { const i = (y * W + x) * 4; hell[Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2])]++; }
+      const alle = hell.reduce((a, b) => a + b, 0);
+      let papier = 255, n = 0;
+      while (papier > 0 && (n += hell[papier]) < alle / 2) papier--;
+      leer = hell.slice(0, Math.max(0, papier - 45)).reduce((a, b) => a + b, 0) <= 10;
+    } catch (e) { /* ohne Bilddaten gilt die Seite als beschrieben */ }
+    if (k !== c) free(k);
+    return leer;
   }
 
   /* ---------- Prompts ---------- */
@@ -4602,7 +4759,7 @@ Gib NUR JSON zurück:
 Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
 
-  KT.AI = { AI, STOER, STOERUNG, laufend, route, ROUTES, family, connectionModel, init, json, digest: digestText, usage: usageApi, kid, inhaltTeile, einschTeile, validate, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfEachPage, pdfToText, pEWH, pAbschrift, pGegenlesen, pNachlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial, pVertieft, pAlternative };
+  KT.AI = { AI, STOER, STOERUNG, laufend, route, ROUTES, family, connectionModel, init, json, digest: digestText, usage: usageApi, kid, inhaltTeile, einschTeile, validate, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfOpen, pdfClose, pdfPageCanvas, pdfEachPage, pdfSeiten, pdfText, leereSeite, maxSeiten, pEWH, pAbschrift, pGegenlesen, pNachlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial, pVertieft, pAlternative };
 })();
 
 </script>
@@ -6468,7 +6625,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.9.9';
+  KT.VERSION = '10.9.10';
   const $ = (s, r = document) => r.querySelector(s);
   $('#fussVersion').textContent = KT.VERSION;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -6592,7 +6749,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   let setupTimer = null;
   function saveSetup() {
     if (S.corrected) renderDrift();
-    try { localStorage.setItem(SETUP_KEY, JSON.stringify({ strenge: S.strenge, modus: S.modus, umfang: S.umfang, bau: S.bau, vertieft: !!S.vertieft, fach: S.fach, stufe: S.stufe, depth: S.depth, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra })); } catch (e) { /* egal */ }
+    try { localStorage.setItem(SETUP_KEY, JSON.stringify({ strenge: S.strenge, modus: S.modus, umfang: S.umfang, bau: S.bau, vertieft: !!S.vertieft, fach: S.fach, stufe: S.stufe, depth: S.depth, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra, ewhRoh: S.ewhRoh || '' })); } catch (e) { /* egal */ }
   }
   function saveSetupSoon() { clearTimeout(setupTimer); setupTimer = setTimeout(saveSetup, 400); }
   function applySetup(j) {
@@ -6613,7 +6770,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (j.fbLang === 'de' || j.fbLang === 'en') S.fbLang = j.fbLang;
     if (j.anrede === 'du' || j.anrede === 'Sie') S.anrede = j.anrede;
     if (j.fbTouched) S.touched.fbLang = true;
-    if (j.ewh && Array.isArray(j.ewh.kriterien) && j.ewh.kriterien.length) S.ewh = normEwh(j.ewh);
+    if (j.ewh && Array.isArray(j.ewh.kriterien) && j.ewh.kriterien.length) { S.ewh = normEwh(j.ewh); S.ewhRoh = String(j.ewhRoh || ''); }
     S.material = String(j.material || '');
     S.extra = String(j.extra || '');
     if (j.strenge && typeof j.strenge === 'object' && j.strenge.k && typeof j.strenge.k === 'object') S.strenge = { kurs: j.strenge.kurs === 'LK' ? 'LK' : 'GK', k: strClean(j.strenge.k) };
@@ -7057,14 +7214,17 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       box.append(h('div', { class: 'tasks-head' }, h('strong', null, title), sumEl), ul,
         h('div', { class: 'tasks-foot' }, h('span', { class: 'muted small' }, 'Bitte Safari bzw. dieses Fenster nicht verlassen und das Gerät nicht sperren – sonst bricht die Verbindung ab.'), stop));
       const tm = setInterval(draw, 1000);
-      function draw() {
-        ul.innerHTML = '';
+      function draw() { // jede Sekunde: Zeilen und Knöpfe bleiben dieselben, sonst ginge ein Tipp gerade beim Neuzeichnen verloren
         for (const x of st) {
+          if (!x.li) ul.append(x.li = h('li', null, h('span', { class: 'ti', 'aria-hidden': 'true' }), h('span', { class: 'tl' }, x.t.label), x.tn = h('span', { class: 'tn' })));
           const secs = x.s === 'run' ? Math.round((Date.now() - x.t0) / 1000) : 0;
           const txt = x.s === 'run' ? `${x.note || 'denkt nach'} · ${secs} s` : x.s === 'ok' ? 'fertig' : x.s === 'err' ? KT.AI.errText(x.err) : 'wartet';
-          const li = h('li', { class: 'task ' + x.s }, h('span', { class: 'ti', 'aria-hidden': 'true' }), h('span', { class: 'tl' }, x.t.label), h('span', { class: 'tn' }, txt));
-          if (x.s === 'err') li.append(h('button', { class: 'btn small', type: 'button', onclick: () => { x.s = 'wait'; x.retry = true; x.err = null; draw(); pump(); } }, 'Erneut versuchen'));
-          ul.append(li);
+          if (x.tn.textContent !== txt) x.tn.textContent = txt;
+          if (x.gez === x.s) continue;
+          x.gez = x.s; x.li.className = 'task ' + x.s;
+          if (x.btn) x.btn.remove();
+          x.btn = x.s === 'err' ? h('button', { class: 'btn small', type: 'button', onclick: () => { x.s = 'wait'; x.retry = true; x.err = null; draw(); pump(); } }, 'Erneut versuchen') : null;
+          if (x.btn) x.li.append(x.btn);
         }
         sumEl.textContent = `${st.filter((x) => x.s === 'ok').length} von ${st.length} erledigt`;
       }
@@ -7141,6 +7301,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   // Zwei Durchgänge: 1 Sprache (Darstellungsleistung) · 2 Inhalt (Verstehensleistung). Jede Markierung gehört zu einem davon.
   const inPass = (m, pass) => (pass === 'inhalt' ? m.kind === 'inhalt' : m.kind !== 'inhalt');
+  const zwText = (m) => (m.kind === 'inhalt' ? '' : 'Zweitkorrektur: ') + m.zweifel; // beim Inhalt: Zeichen nicht erkannt
   function openReviewCount(pass) {
     const of = (m) => !pass || inPass(m, pass);
     const live = S.marks.filter((m) => !m.deleted && of(m));
@@ -7322,6 +7483,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   function loadWord() { try { applyWord(JSON.parse(localStorage.getItem(WORD_KEY) || 'null')); } catch (e) { /* Vorgabe */ } }
   S.basis = 'abschrift';
   for (const id of ['#handSel', '#optAbschrift', '#optBericht', '#optKiNote', '#optScan', '#optFazit', '#optGs', '#optRueck']) $(id).addEventListener('change', saveWord);
+  const WORD0 = wordState(); // Vorgaben vor dem ersten eigenen Wechsel
   loadWord();
   $('#handPrev').replaceWith(handPreview($('#handSel')));
 
@@ -7330,9 +7492,38 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     return {
       app: 'KI-KA', format: 1, version: KT.VERSION, datum: new Date().toISOString().slice(0, 10),
       zeichen: KT.SIGN_STATE, positiv: KT.FIX_STATE, profil: profileStore,
-      einrichtung: { modus: S.modus, umfang: S.umfang, bau: S.bau, fach: S.fach, stufe: S.stufe, depth: S.depth, vertieft: !!S.vertieft, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra, strenge: S.strenge },
+      einrichtung: { modus: S.modus, umfang: S.umfang, bau: S.bau, fach: S.fach, stufe: S.stufe, depth: S.depth, vertieft: !!S.vertieft, fbLang: S.fbLang, anrede: S.anrede, fbTouched: !!S.touched.fbLang, ewh: S.ewh, material: S.material, extra: S.extra, strenge: S.strenge, ewhRoh: S.ewhRoh || '' },
       word: wordState(), abgleich: loadLog(), abgleichNutzen: logUse()
     };
+  }
+  /* Was eine geladene Datei hier ersetzen würde: nur, was auf diesem Gerät selbst eingetragen oder umgestellt wurde und in der Datei
+     anders steht. Der Abgleich gehört nicht dazu, er wird zusammengeführt. */
+  function ersetzt(j) {
+    const out = [], obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null), e = obj(j.einrichtung);
+    const je = (name, anders) => { const L = ['Deutsch', 'Englisch'].filter(anders); if (L.length) out.push(`${name} (${L.join(', ')})`); };
+    if (e) {
+      const ewh = (x) => (x && Array.isArray(x.kriterien) && x.kriterien.length ? stable(normEwh(x)) : '');
+      if (ewh(S.ewh) && ewh(S.ewh) !== ewh(e.ewh)) out.push('Erwartungshorizont' + (S.ewh.titel ? ` „${S.ewh.titel}“` : ''));
+      if (S.material.trim() && S.material !== String(e.material || '')) out.push('Material');
+      if (S.extra.trim() && S.extra !== String(e.extra || '')) out.push('Ergänzungen');
+      if (reglerAn() && obj(e.strenge) && obj(e.strenge.k) && stable(strClean(S.strenge.k)) !== stable(strClean(e.strenge.k))) out.push('Strenge-Regler');
+    }
+    const p = obj(j.profil), z = obj(j.zeichen), x = obj(j.positiv), w = obj(j.word), jetzt = wordState();
+    if (p) je('Korrekturprofil', (f) => { const vor = KT.PROFILE_DEFAULT[f] || '', ist = KT.PROFILE.get(f); return ist !== vor && ist !== (typeof p[f] === 'string' ? p[f] : vor); });
+    const eigen = (ist, vor, neu) => typeof ist === typeof vor && ist !== vor && ist !== (typeof neu === typeof vor ? neu : vor);
+    if (z) je('Korrekturzeichen', (f) => KT.signList(f).some((d) => eigen((KT.SIGN_STATE[f] || {})[d.id], !!d.def, (z[f] || {})[d.id])));
+    if (x) je('Positivkorrektur', (f) => Object.entries(KT.FIX_DEFAULT[f] || {}).some(([k, vor]) => eigen((KT.FIX_STATE[f] || {})[k], vor, (x[f] || {})[k])));
+    if (w && Object.keys(WORD0).some((k) => k !== 'basis' && k in w && eigen(jetzt[k], WORD0[k], w[k]))) out.push('Word-Vorgaben');
+    return out;
+  }
+  // Ergebnis: 'ja' (alles übernehmen) · 'nur' (nur die Arbeiten) · '' (abgebrochen)
+  function ladeFrage(j, n) {
+    const L = j && typeof j === 'object' ? ersetzt(j) : [];
+    if (!L.length) return Promise.resolve('ja');
+    return new Promise((res) => openModal('Einstellungen ersetzen?', h('p', null, `Auf diesem Gerät werden ersetzt: ${L.join(', ')}.`), [
+      { label: 'Ersetzen', cls: 'primary', onclick: () => res('ja') },
+      ...(n ? [{ label: n === 1 ? 'Nur die Arbeit laden' : 'Nur die Arbeiten laden', onclick: () => res('nur') }] : []),
+      { label: 'Abbrechen', cls: 'ghost', onclick: () => res('') }], { zu: () => res('') }));
   }
   function applyBackup(j) {
     if (!j || typeof j !== 'object' || j.app !== 'KI-KA' || !j.format) throw new Error('Das ist keine KI-KA-Sicherung.');
@@ -7355,7 +7546,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     }
     // j.ki (frühere Modellwahl) wird nicht mehr gebraucht: Modelle richten sich nach Arbeitsschritt und Korrekturtiefe
     if (obj(j.word)) { applyWord(j.word); setFotoArt(S.fotoArt); saveWord(); }
-    if (Array.isArray(j.abgleich)) { try { localStorage.setItem(LOG_KEY, JSON.stringify(j.abgleich.slice(-300))); localStorage.setItem(LOG_USE_KEY, j.abgleichNutzen ? '1' : '0'); } catch (e) { /* egal */ } }
+    if (Array.isArray(j.abgleich) && j.abgleich.length) { // zusammenführen: Die eigenen Einträge bleiben
+      const M = new Map();
+      for (const r of [...j.abgleich, ...loadLog()]) if (r && typeof r === 'object') M.set(r.id || JSON.stringify(r), r);
+      const L = [...M.values()].sort((a, b) => String(a.t || '').localeCompare(String(b.t || ''))).slice(-300);
+      try { localStorage.setItem(LOG_KEY, JSON.stringify(L)); localStorage.setItem(LOG_USE_KEY, j.abgleichNutzen ? '1' : '0'); } catch (e) { /* egal */ }
+    }
     renderSettings(); renderEwh(); updMatMeta(); renderLog(); updateNav();
     if (S.corrected) markStale('Einstellungen wurden geladen.');
   }
@@ -7816,32 +8012,59 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     ul.innerHTML = '';
     S.ewhFiles.forEach((f, i) => ul.append(h('li', null, h('span', null, f.name), h('button', { class: 'icon-btn', type: 'button', 'aria-label': `${f.name} entfernen`, onclick: () => { S.ewhFiles.splice(i, 1); renderEwhFiles(); } }, ic('close')))));
   }
-  async function readEwhInputs() {
-    const parts = [], images = [];
-    for (const f of S.ewhFiles) {
-      const n = f.name.toLowerCase();
-      if (n.endsWith('.docx')) {
-        parts.push(`=== Datei: ${f.name} ===\n${await KT.DOCX.docxToText(await f.arrayBuffer())}`);
-      } else if (n.endsWith('.pdf') || f.type === 'application/pdf') {
-        let r;
-        try { r = await KT.AI.pdfToText(f, KT.AI.maxImages() ? 4 : 0); }
-        catch (e) { throw new Error(`Die PDF „${f.name}“ konnte nicht gelesen werden. Bitte als Word-Datei oder Foto hochladen.`); }
-        parts.push(`=== Datei: ${f.name} (PDF) ===\n${r.text || '(kein auslesbarer Text – siehe Bilder)'}`);
-        for (const c of r.canvases) images.push(await KT.AI.canvasToBlob(KT.AI.scaled(c, 1800), 0.85));
-      } else if ((f.type || '').startsWith('image/') || /\.(jpe?g|png|heic|webp)$/.test(n)) {
-        const c = await KT.AI.fileToCanvas(f, 2400);
-        images.push(await KT.AI.canvasToBlob(KT.AI.scaled(c, 2000)));
-        parts.push(`=== Datei: ${f.name} (Foto, siehe Bild) ===`);
-      } else if (n.endsWith('.doc') || n.endsWith('.pages')) {
-        throw new Error(`„${f.name}“ kann nicht gelesen werden. Bitte als .docx oder PDF speichern.`);
-      } else {
-        parts.push(`=== Datei: ${f.name} ===\n${(await f.text()).slice(0, 60000)}`);
+  /* Alle Dateien als Text, dazu die Seiten als Bilder. Fotos und Seiten ohne lesbaren Text müssen mit, sonst fehlte ihr Inhalt; Seiten mit
+     Text gehen zusätzlich als Bild mit, solange Platz ist (im Bild ist eindeutig, welche Punkte zu welcher Zeile einer Tabelle gehören). */
+  async function readEwhInputs(msg) {
+    const parts = [], seiten = [], docs = [], hinweise = [], grenze = KT.AI.maxSeiten();
+    const kaputt = (f) => new Error(`Die PDF „${f.name}“ konnte nicht gelesen werden. Bitte als Word-Datei oder Foto hochladen.`);
+    try {
+      for (const f of S.ewhFiles) {
+        const n = f.name.toLowerCase();
+        if (n.endsWith('.docx')) {
+          const info = {};
+          parts.push(`=== Datei: ${f.name} ===\n${await KT.DOCX.docxToText(await f.arrayBuffer(), info)}`);
+          hinweise.push(...wordBilder(f, info));
+        } else if (n.endsWith('.pdf') || f.type === 'application/pdf') {
+          let P;
+          try { const doc = await KT.AI.pdfOpen(f); docs.push(doc); P = await KT.AI.pdfSeiten(doc); for (const p of P) seiten.push({ f, doc, n: p.n, muss: p.scan }); }
+          catch (e) { throw kaputt(f); }
+          if (P.some((p) => p.scan) && !P.every((p) => p.scan)) for (const p of P) if (p.scan) p.text = `[Seite ${p.n}: siehe Bild]\n${p.text}`;
+          parts.push(`=== Datei: ${f.name} (PDF) ===\n${KT.AI.pdfText(P) || '(kein auslesbarer Text – siehe Bilder)'}`);
+        } else if ((f.type || '').startsWith('image/') || /\.(jpe?g|png|heic|webp)$/.test(n)) {
+          seiten.push({ f, muss: true });
+          parts.push(`=== Datei: ${f.name} (Foto, siehe Bild) ===`);
+        } else if (!/^text\//.test(f.type || '') && !/\.(txt|md|csv|rtf|html?)$/.test(n)) {
+          throw new Error(`„${f.name}“ kann nicht gelesen werden. Bitte als .docx oder PDF speichern.`);
+        } else {
+          parts.push(`=== Datei: ${f.name} ===\n${await f.text()}`);
+        }
       }
-    }
+      const muss = seiten.filter((s) => s.muss), dran = [...muss, ...seiten.filter((s) => !s.muss)], fotos = seiten.filter((s) => !s.doc).length;
+      if (muss.length && !grenze) throw new Error('Fotos können in dieser Ansicht nicht gesendet werden. Bitte den Erwartungshorizont als Word-Datei hochladen.');
+      let bilder = 0;
+      for (const [i, s] of dran.entries()) {
+        if (bilder >= grenze) {
+          if (!s.muss) break; // ihr Text ist schon dabei
+          throw new Error(`Der Erwartungshorizont hat ${muss.length} Seiten, die nur als Bild vorliegen. Auf einmal lassen sich hier höchstens ${grenze} lesen. Bitte als Word-Datei oder als PDF mit Text hochladen.`);
+        }
+        if (dran.length > 4) say(msg, `Seite ${i + 1} von ${Math.min(dran.length, Math.max(muss.length, grenze))} wird vorbereitet …`, 'info');
+        let c;
+        try { c = s.doc ? await KT.AI.pdfPageCanvas(s.doc, s.n, 1800) : await KT.AI.fileToCanvas(s.f, 2400); } catch (e) { throw s.doc ? kaputt(s.f) : e; }
+        if (!(s.doc && s.muss && KT.AI.leereSeite(c))) {
+          const k = s.doc ? c : KT.AI.scaled(c, fotos > 5 ? 1800 : 2000); // viele Fotos: etwas kleiner, sonst dauert das Hochladen zu lange
+          s.blob = await KT.AI.canvasToBlob(k, s.doc || fotos > 5 ? 0.85 : undefined);
+          if (k !== c) KT.AI.free(k);
+          bilder++;
+        }
+        KT.AI.free(c);
+      }
+    } finally { for (const d of docs) await KT.AI.pdfClose(d); }
     const extra = $('#ewhExtra').value.trim();
     if (extra) parts.push(`=== Ergänzung der Lehrkraft ===\n${extra}`);
-    return { text: parts.join('\n\n'), images };
+    return { text: parts.join('\n\n'), images: seiten.filter((s) => s.blob).map((s) => s.blob), hinweise };
   }
+  // Große Bilder in einer Word-Datei liest KI-KA nicht (Logos und Symbole zählen nicht)
+  const wordBilder = (f, info) => (info.bilder ? [`In „${f.name}“ ${info.bilder === 1 ? 'steht ein größeres Bild, das' : `stehen ${info.bilder} größere Bilder, die`} hier nicht gelesen ${info.bilder === 1 ? 'wird' : 'werden'}. Steht darin etwas Wichtiges: bitte als PDF hochladen.`] : []);
   function uniqueIds(list) {
     const used = new Set();
     list.forEach((k, i) => {
@@ -7869,30 +8092,33 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       kriterien: uniqueIds(kr), gesamt_max: KT.num(j.gesamt_max), notenschluessel: key, hinweise: String(j.hinweise || '').trim()
     };
   }
+  // Fingerabdruck gleich nach dem Einlesen (S.ewhRoh): Weicht er ab oder fehlt er, können eigene Änderungen darin stecken
+  const ewhStand = () => (S.ewh ? fnv(stable(S.ewh)) : '');
+  const reglerAn = () => Object.values(S.strenge.k || {}).some((x) => x.v !== 50 || Object.values(x.sub || {}).some((y) => y !== 50));
   async function runEwh() {
     const msg = $('#ewhMsg');
     say(msg, '');
     if (needStufe(msg)) return;
     if (!S.ewhFiles.length && !$('#ewhExtra').value.trim()) return say(msg, 'Bitte zuerst den Erwartungshorizont hochladen.', 'warn');
     if (KT.AI.AI.state === 'none') return say(msg, KT.AI.errText({ code: 'unavailable' }), 'err');
+    // vor dem bezahlten Aufruf fragen, wenn dabei Eigenes verloren geht
+    const eigen = !!S.ewh && S.ewhRoh !== ewhStand();
+    if (S.ewh && (eigen || reglerAn()) && !(await askYes('Erwartungshorizont ersetzen?', `${S.ewh.titel ? `„${S.ewh.titel}“` : 'Der bisherige Erwartungshorizont'} wird ersetzt.`
+      + (eigen ? ` ${S.ewhRoh ? 'Deine' : 'Eigene'} Änderungen daran gehen verloren.` : '') + (reglerAn() ? ' Die Strenge-Regler gehen zurück auf „mittel“.' : ''), 'Ersetzen'))) return;
     let inp;
-    try { inp = await readEwhInputs(); } catch (e) { return say(msg, e.message || String(e), 'err'); }
-    let images = inp.images;
-    const maxC = KT.AI.maxImages();
-    if (images.length && !maxC) {
-      if (!inp.text.replace(/=== .*? ===/g, '').trim()) return say(msg, 'Fotos können in dieser Ansicht nicht gesendet werden. Bitte den Erwartungshorizont als Word-Datei hochladen.', 'err');
-      images = [];
-    }
-    if (images.length > maxC) images = images.slice(0, maxC);
+    try { inp = await readEwhInputs(msg); } catch (e) { return say(msg, e.message || String(e), 'err'); }
+    say(msg, '');
+    const images = inp.images;
     try {
       const [res] = await runTasks($('#ewhTasks'), [{
-        label: 'Erwartungshorizont auslesen',
+        label: 'Erwartungshorizont auslesen' + (images.length > 1 ? ` (${images.length} Seiten)` : ''),
         run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pEWH(S, inp.text), { step: 'Erwartungshorizont lesen', images, signal, tier: 'default', cache: retry ? false : undefined, onText: streamNote(note, 'liest') })
       }], 'Erwartungshorizont');
-      S.ewh = normEwh(res);
+      S.ewh = normEwh(res); S.ewhRoh = ewhStand();
       S.strenge = { kurs: S.strenge.kurs, k: {} };
       renderEwh();
       renderLog();
+      if (inp.hinweise.length) say(msg, inp.hinweise.join(' '), 'warn');
       if (S.corrected) markStale('Der Erwartungshorizont wurde neu eingelesen.');
     } catch (e) { if (e && e.code !== 'cancelled') say(msg, KT.AI.errText(e), 'err'); }
   }
@@ -7986,36 +8212,55 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   $('#matText').addEventListener('input', (e) => { S.material = e.target.value; updMatMeta(); if (S.corrected) markStale('Das Material wurde geändert.'); });
   async function addMaterialFiles(files) {
-    const msg = $('#matMsg');
+    const msg = $('#matMsg'), ready = KT.AI.AI.state === 'ready';
     say(msg, '');
-    const parts = [], images = [];
+    const teile = [], hinweise = []; // teile: Text oder Bild (Blob), in der Reihenfolge der Seiten
+    let ohne = 0; // Seiten ohne lesbaren Text, für die hier keine KI da ist
     try {
       for (const f of files) {
         const n = (f.name || '').toLowerCase();
-        if (n.endsWith('.docx')) parts.push(await KT.DOCX.docxToText(await f.arrayBuffer()));
-        else if (n.endsWith('.txt')) parts.push(await f.text());
+        if (n.endsWith('.docx')) { const info = {}; teile.push(await KT.DOCX.docxToText(await f.arrayBuffer(), info)); hinweise.push(...wordBilder(f, info)); }
+        else if (n.endsWith('.txt')) teile.push(await f.text());
         else if (n.endsWith('.pdf') || f.type === 'application/pdf') {
-          const r = await KT.AI.pdfToText(f, KT.AI.maxImages() ? 4 : 0);
-          if (r.text && r.text.replace(/\s+/g, '').length > 200) parts.push(r.text);
-          else for (const c of r.canvases) images.push(await KT.AI.canvasToBlob(KT.AI.scaled(c, 2200), 0.88));
+          let doc = null, texte = [];
+          const ab = () => { if (texte.length) teile.push(KT.AI.pdfText(texte)); texte = []; };
+          try {
+            doc = await KT.AI.pdfOpen(f);
+            const P = await KT.AI.pdfSeiten(doc);
+            for (const p of P) {
+              if (!p.scan) { texte.push(p); continue; }
+              if (P.length > 4) say(msg, `Seite ${p.n} von ${P.length} wird vorbereitet …`, 'info');
+              const c = await KT.AI.pdfPageCanvas(doc, p.n, 1800);
+              if (!KT.AI.leereSeite(c)) { if (ready) { ab(); teile.push(await KT.AI.canvasToBlob(c, 0.88)); } else ohne++; }
+              KT.AI.free(c);
+            }
+            ab();
+          } catch (e) { throw new Error(`Die PDF „${f.name}“ konnte nicht gelesen werden. Bitte als Word-Datei oder Foto hochladen.`); } finally { if (doc) await KT.AI.pdfClose(doc); }
         } else if ((f.type || '').startsWith('image/') || /\.(jpe?g|png|heic|webp)$/.test(n)) {
-          const c = await KT.AI.fileToCanvas(f, 3000);
-          images.push(await KT.AI.canvasToBlob(KT.AI.scaled(c, 2400), 0.9));
-          KT.AI.free(c);
+          if (!ready) { ohne++; continue; }
+          const c = await KT.AI.fileToCanvas(f, 3000), k = KT.AI.scaled(c, 2400);
+          teile.push(await KT.AI.canvasToBlob(k, 0.9));
+          KT.AI.free(c); KT.AI.free(k);
         } else throw new Error(`„${f.name}“ kann nicht gelesen werden. Bitte als Word, PDF oder Foto.`);
       }
-      if (images.length) {
-        if (KT.AI.AI.state !== 'ready') throw new Error('Fotos des Materials können hier nicht gelesen werden. Bitte den Text als Word-Datei oder eingefügt.');
-        const maxC = KT.AI.maxImages() || 1, tasks = [];
-        for (let i = 0; i < images.length; i += maxC) {
-          const imgs = images.slice(i, i + maxC);
-          tasks.push({ label: `Material lesen${images.length > maxC ? ` (Teil ${tasks.length + 1})` : ''}`, run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pMaterial(S, imgs.length), { step: 'Material lesen', retryMaterial: retry, images: imgs, signal, tier: 'default', cache: retry ? false : undefined, onText: streamNote(note, 'liest') }) });
-        }
+      say(msg, '');
+      if (ohne && !teile.some((x) => x.trim())) throw new Error('Fotos des Materials können hier nicht gelesen werden. Bitte den Text als Word-Datei oder eingefügt.');
+      if (ohne) hinweise.push(`${ohne === 1 ? 'Eine Seite' : `${ohne} Seiten`} ohne lesbaren Text ${ohne === 1 ? 'fehlt' : 'fehlen'}: Dafür muss eine KI verbunden sein.`);
+      const maxC = KT.AI.maxImages() || 1, tasks = [];
+      for (let i = 0; i < teile.length;) {
+        const ort = i, imgs = [];
+        while (teile[i] instanceof Blob && imgs.length < maxC) imgs.push(teile[i++]);
+        if (!imgs.length) { i++; continue; }
+        tasks.push({ ort, n: imgs.length, label: 'Material lesen', run: ({ signal, retry, note }) => KT.AI.json(KT.AI.pMaterial(S, imgs.length), { step: 'Material lesen', retryMaterial: retry, images: imgs, signal, tier: 'default', cache: retry ? false : undefined, onText: streamNote(note, 'liest') }) });
+      }
+      if (tasks.length) {
+        if (tasks.length > 1) tasks.forEach((t, i) => { t.label += ` (Teil ${i + 1})`; });
         const res = await runTasks($('#matTasks'), tasks, 'Material');
-        for (const r of res) parts.push([r && r.titel, r && r.text].filter(Boolean).join('\n\n'));
+        tasks.forEach((t, i) => { teile.fill('', t.ort, t.ort + t.n); teile[t.ort] = [res[i] && res[i].titel, res[i] && res[i].text].filter(Boolean).join('\n\n'); });
       }
     } catch (e) { if (!e || e.code !== 'cancelled') say(msg, e.message || KT.AI.errText(e), 'err'); return; }
-    const t = parts.map((x) => String(x || '').trim()).filter(Boolean).join('\n\n');
+    if (hinweise.length) say(msg, hinweise.join(' '), 'warn');
+    const t = teile.map((x) => String(x || '').trim()).filter(Boolean).join('\n\n');
     if (!t) return say(msg, 'Kein Text gefunden.', 'warn');
     S.material = (S.material.trim() ? S.material.trim() + '\n\n' : '') + t;
     $('#matText').value = S.material;
@@ -8030,10 +8275,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     try { await addPageFiles0(files); } finally { if (!--ladend) busy.delete('seiten'); sichernBald(); }
   }
   async function addPageFiles0(files) {
-    const msg = $('#pageMsg');
+    const msg = $('#pageMsg'), fehler = [];
     say(msg, '');
     for (const f of files) {
-      const n = (f.name || '').toLowerCase();
+      const n = (f.name || '').toLowerCase(), vorher = S.pages.length;
       try {
         if (n.endsWith('.pdf') || f.type === 'application/pdf') {
           say(msg, `PDF „${f.name}“ wird gelesen …`, 'info');
@@ -8041,12 +8286,14 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         } else {
           await addPage(await KT.AI.fileToCanvas(f, 2800), f.name || 'Foto');
         }
-      } catch (e) {
-        say(msg, (e && e.message) || `„${f.name}“ konnte nicht gelesen werden.`, 'err');
-        return;
+      } catch (e) { // die übrigen trotzdem laden; am Ende steht, was fehlt
+        const da = S.pages.length - vorher;
+        console.warn('Datei nicht gelesen', e);
+        fehler.push([f.name || 'Datei', da ? `Von „${f.name}“ ${da === 1 ? 'ist nur die erste Seite' : `sind nur die ersten ${da} Seiten`} lesbar.` : (e && e.message) || `„${f.name}“ konnte nicht gelesen werden.`]);
       }
     }
-    say(msg, '');
+    const viele = fehler.length > 2 ? `${fehler.length} Dateien fehlen oder sind unvollständig: ${fehler.slice(0, 5).map((x) => `„${x[0]}“`).join(', ')}${fehler.length > 5 ? ` und ${fehler.length - 5} weitere` : ''}.` : '';
+    say(msg, viele || fehler.map((x) => x[1]).join(' '), fehler.length ? 'err' : undefined);
   }
   // Seiten werden als JPEG-Blob gehalten (spart Arbeitsspeicher auf dem iPad), Leinwände nur kurzzeitig
   async function addPage(canvas, name) {
@@ -10830,7 +11077,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         m ? h('button', { class: 'mk-t', type: 'button', title: 'Antippen: Markierung bearbeiten', onclick: () => mkStift(m.id) },
           h('span', { class: 'mk-q' }, h('span', { class: 'hz' }, `Z. ${S.lines[mkLi(m)].nr}`), ` „${mkStelle(m)}“`),
           h('span', { class: 'mk-w' }, ...mkText(m)),
-          m.zweifel || m.approx ? h('span', { class: 'mk-zw' }, m.zweifel ? `Zweitkorrektur: ${m.zweifel}` : `Stelle nur ungefähr gefunden (gesucht: „${m.quote || ''}“)`) : null)
+          m.zweifel || m.approx ? h('span', { class: 'mk-zw' }, m.zweifel ? zwText(m) : `Stelle nur ungefähr gefunden (gesucht: „${m.quote || ''}“)`) : null)
           : h('span', { class: 'mk-t' }, h('span', { class: 'mk-q' }, !list.length ? 'Keine Randzeichen mehr' : offen ? `${list.length} Randzeichen prüfen` : `Alle ${list.length} Randzeichen geprüft`)),
         h('button', { class: 'btn ghost small mk-b', type: 'button', 'data-act': 'nach', disabled: !list.length, 'aria-label': 'nächstes Randzeichen', onclick: () => go(i + 1) }, '›')));
       if (m) {
@@ -11178,7 +11425,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const d = Object.assign({}, m);
     const body = h('div', { class: 'editor' });
     body.append(h('p', { class: 'ed-quote' }, `Stelle: „${KT.spanText(S.lines, m) || m.quote}“`, h('span', { class: 'muted' }, ` · Z. ${(m.segs && m.segs[0] ? S.lines[m.segs[0].li].nr : m.pos ? S.lines[m.pos.li].nr : m.z)}`)));
-    if (m.zweifel) body.append(h('p', { class: 'ed-flag doubt' }, `Zweitkorrektur: ${m.zweifel}`));
+    if (m.zweifel) body.append(h('p', { class: 'ed-flag doubt' }, zwText(m)));
     if (m.approx) body.append(h('p', { class: 'ed-flag approx' }, `Nur ungefähr gefunden (gesucht: „${m.quote}“).`));
     if (m.hinweis) body.append(h('p', { class: 'ed-flag' }, `Hinweis: ${m.hinweis}`));
     const kindSeg = h('div', { class: 'seg' }, h('button', { 'data-v': 'sprache', type: 'button' }, 'Sprache'), h('button', { 'data-v': 'inhalt', type: 'button' }, 'Inhalt'));
@@ -11244,6 +11491,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       t.sortOff = t.segs && t.segs.length ? t.segs[0].s : t.pos.off;
       if (m.isNew) { delete t.isNew; S.marks.push(t); }
       if (opt && opt.nach) opt.nach(t);
+      else if (t.zweifel) mkGeklaert(t); // selbst geändert: Zweifel geklärt
       refresh();
     };
     const buttons = [{ label: 'Übernehmen', cls: 'primary', onclick: save }];
@@ -11814,6 +12062,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (!(await ablegen())) say($('#stapelMsg'), KEIN_PLATZ, 'warn');
     renderStapel();
     showTab('stapel');
+    sichern();
   }
   /* ---------- Strenge der Bewertung der Darstellungsleistung ----------
      Die KI bewertet nach dem mittleren Maßstab („punkte“) und liefert dazu einen feineren Befund: Erfüllungsgrad in %
@@ -12801,13 +13050,19 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     try {
       const j = JSON.parse(await f.text());
       if (!j || j.app !== 'KI-KA') throw new Error('Das ist keine KI-KA-Datei.');
-      const full = ' Dieses Gerät erlaubt hier keinen Speicher – der Stapel geht beim Neuladen verloren.';
+      const full = ' Dieses Gerät erlaubt hier keinen Speicher – der Stapel geht beim Neuladen verloren.', zu = 'Abgebrochen. Nichts wurde geändert.';
+      // erst auspacken, dann fragen, dann ersetzen: Eine beschädigte Datei ändert nichts
       if (j.art === 'stapel' && Array.isArray(j.arbeiten)) {
-        if (j.einstellungen) applyBackup(j.einstellungen);
-        const recs = [];
-        for (const a of j.arbeiten) {
-          const r = await unpackBlobs(a);
-          if (!r || !r.id) continue;
+        const roh = [], recs = [], neuer = [];
+        for (const a of j.arbeiten) { const r = await unpackBlobs(a); if (r && r.id) roh.push(r); }
+        const wahl = await ladeFrage(j.einstellungen, roh.length || 1);
+        if (!wahl) return say(mvMsg, zu, 'info');
+        if (j.einstellungen && wahl === 'ja') applyBackup(j.einstellungen);
+        const offen = new Set((await ofAlle().catch(() => [])).filter((s) => s.belegt).map((s) => s.id).concat(offenDa() ? offenId() : []));
+        for (const r of roh) {
+          const alt = STAPEL.list.find((x) => x.id === r.id);
+          if (alt && (alt.te || 0) > (r.te || 0)) { neuer.push(`„${alt.name}“`); continue; } // hier wurde danach weitergearbeitet
+          if (offen.has(r.id)) { r.id = neueId(); r.name = `${r.name || 'Arbeit'} (aus Datei)`; } // gerade offen: beide behalten
           if (r.status === 'offen') r.status = 'fertig';
           if (r.status === 'läuft') r.status = 'wartet';
           r.t = Date.now(); // die 14 Tage zählen ab dem Laden auf diesem Gerät
@@ -12820,16 +13075,19 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           }
           recs.push(r);
         }
-        const fu = await mvAdd(recs);
-        say(mvMsg, `Korrekturvorlage und ${recs.length} Arbeit${recs.length === 1 ? '' : 'en'} geladen. Die Arbeiten liegen oben im Korrekturstapel.` + (fu ? full : ''), fu ? 'warn' : 'ok');
+        const fu = await mvAdd(recs), was = [j.einstellungen && wahl === 'ja' ? 'Korrekturvorlage' : '', recs.length || !neuer.length ? `${recs.length} Arbeit${recs.length === 1 ? '' : 'en'}` : ''].filter(Boolean).join(' und ');
+        say(mvMsg, [was ? `${was} geladen.` : '', recs.length ? `${recs.length === 1 ? 'Sie liegt' : 'Die Arbeiten liegen'} oben im Korrekturstapel.` : '',
+          neuer.length ? `Nicht ersetzt, weil hier der neuere Stand liegt: ${neuer.slice(0, 4).join(', ')}${neuer.length > 4 ? ` und ${neuer.length - 4} weitere` : ''}.` : ''].filter(Boolean).join(' ') + (fu ? full : ''), fu || neuer.length ? 'warn' : 'ok');
       } else if (j.art === 'klausur' && j.klausur) {
-        if (j.einstellungen) applyBackup(j.einstellungen);
-        const snap = await unpackBlobs(j.klausur);
+        const snap = await unpackBlobs(j.klausur), wahl = await ladeFrage(j.einstellungen, 1);
+        if (!wahl) return say(mvMsg, zu, 'info');
+        if (j.einstellungen && wahl === 'ja') applyBackup(j.einstellungen);
         const no = nextFreeNo();
         const r = { id: 'st' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: j.name || (j.datum ? `Arbeit vom ${j.datum.split('-').reverse().join('.')}` : 'Arbeit vom anderen Gerät'), order: Date.now(), t: Date.now(), status: 'fertig', examNo: no, file: null, snap: Object.assign(snap, { examNo: no }) };
         const fu = await mvAdd([r]);
-        say(mvMsg, 'Korrekturvorlage und Arbeit geladen. Die Arbeit liegt oben im Korrekturstapel – mit „Öffnen“ weitermachen.' + (fu ? full : ''), fu ? 'warn' : 'ok');
+        say(mvMsg, `${j.einstellungen && wahl === 'ja' ? 'Korrekturvorlage und ' : ''}Arbeit geladen. Die Arbeit liegt oben im Korrekturstapel – mit „Öffnen“ weitermachen.` + (fu ? full : ''), fu ? 'warn' : 'ok');
       } else if (j.format && !j.art) {
+        if (!(await ladeFrage(j, 0))) return say(mvMsg, zu, 'info');
         applyBackup(j);
         say(mvMsg, 'Korrekturvorlage geladen.', 'ok');
       } else throw new Error('Diese Datei kennt KI-KA nicht.');

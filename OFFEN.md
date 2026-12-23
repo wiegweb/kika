@@ -1,6 +1,6 @@
 # KI-KA – offene Punkte und Ideen
 
-Stand: 23.12.2026 (Version 10.9.9)
+Stand: 23.12.2026 (Version 10.9.10)
 
 ## Geplant
 
@@ -19,13 +19,24 @@ Stand: 23.12.2026 (Version 10.9.9)
 - 3–5 schon korrigierte Arbeiten in beiden Versionen vergleichen: übersehene und falsch markierte Fehler, Punkte, Lesefehler.
 - Besteht 10.9.5 den Vergleich, ersetzt es den Stand 9.0 in `stabil.html`.
 
+## Erwartungshorizont, Zeichen und Nachfragen 10.9.10 (auch in `deeb/`, 10.9.7-deeb.6) – noch zu prüfen
+
+- **Lange Erwartungshorizonte:** Scans, Fotos und Material-PDFs werden vollständig gelesen (bisher höchstens 4 Seiten bzw. 5 Fotos). Mit eigenem Schlüssel gehen bis zu 20 Bildseiten auf einmal; sind es mehr, sagt KI-KA das. Mehr Tokens kosten nur diese langen Vorlagen.
+- **Word-Erwartungshorizont:** Verschachtelte Tabellen, Formularfelder und automatische Nummern kommen mit.
+- **Inhaltszeichen:** Ein ✓ steht nur noch, wenn die KI es eindeutig meint; „inkorrekt“ oder „unklar“ wurden bisher auch zu ✓. Was KI-KA nicht erkennt, kommt als Zweifel zum Prüfen.
+- **Nachfrage vor dem Ersetzen:** bei „Datei laden“ und beim erneuten Einlesen des Erwartungshorizonts, wenn hier etwas Eigenes steht. Liegt auf dem Gerät der neuere Stand einer Arbeit, bleibt er.
+- **Word-Hinweis zur KI-Nutzung** ohne die Zusage, Namen seien „zu keinem Zeitpunkt“ übermittelt worden; KI-KA kann das nicht prüfen.
+- Kleineres: Ein unlesbares Foto hält die folgenden nicht mehr auf. „Erneut versuchen“ bleibt stehen, statt jede Sekunde neu gezeichnet zu werden. Tabellenrahmen im Word-Export in der Reihenfolge, die Word verlangt.
+- Die KI-Aufträge zur Korrektur und die Punkte sind gegenüber 10.9.9 unverändert.
+
 ## Sichern, Stapel und Nachtlauf 10.9.9 (auch in `deeb/`, 10.9.7-deeb.5) – noch zu prüfen
 
 - **Laufend sichern:** Die offene Arbeit wird nach jeder Änderung auf dem Gerät gesichert (iPad und Mac: „gesichert 14:32“ in der Kopfzeile) und ist nach dem Neuladen an derselben Stelle wieder da. War Safari zu, liegt sie im Korrekturstapel; „Einrichten“ bietet „Zuletzt offen … Weiter“ an. Bricht ein Lauf durch das Neuladen ab, werden bezahlte Antworten wiederverwendet.
 - **Nächste Arbeit:** Ohne fertige Word-Datei bleibt die Arbeit im Stapel, gelöscht wird nur nach eigener Bestätigung.
 - **Frist:** 14 Tage nach der letzten Änderung statt nach dem Hochladen. Korrigierte Arbeiten werden dann gelöscht, bei allen anderen fragt KI-KA vorher.
 - **Nachtlauf:** Bei Überlastung, Nutzungslimit oder ohne Netz wartet KI-KA bis zu 6 Stunden und fragt in wachsenden Abständen neu. Bei falschem Schlüssel, leerem Guthaben oder Ausgabenlimit hält der Lauf an, die übrigen Arbeiten bleiben auf „wartet“.
-- Getestet in Chromium mit simulierter KI. Auf dem iPad mit einer echten Arbeit ausprobieren: neu laden, Safari schließen, Gerät während des Stapels kurz sperren.
+- Getestet in Chromium und WebKit (Technik von Safari, unter Linux) mit simulierter KI. Auf dem iPad mit einer echten Arbeit ausprobieren: neu laden, Safari schließen, Gerät während des Stapels kurz sperren.
+- Dabei aufgefallen: In WebKit speichert 10.9.8 eine Arbeit nicht mehr, wenn sie nach einem Neuladen aus dem Stapel geöffnet und geändert wird. Die Änderungen gehen ohne Meldung verloren. Ab 10.9.9 ist das behoben.
 - Nicht zu beheben: Safari kann Webseiten leeren, die sieben Tage nicht benutzt wurden.
 - Technik: eigener Speicher `kika-offen` (in `deeb/`: `kika-offen-deeb`). Der Stapel bleibt so, dass ältere Fassungen ihn lesen können. KI-Aufträge, Zeichen, Punkte und Word-Export sind gegenüber 10.9.8 unverändert.
 
@@ -35,7 +46,7 @@ Stand: 23.12.2026 (Version 10.9.9)
 - KI-Aufträge, Zeichen, Punkte und Word-Export sind gegenüber 10.9.7 unverändert. Der Stand davor liegt in `version-10.9.7.html`. Arbeiten lassen sich in beiden Fassungen öffnen.
 - Auf dem iPad mit einer echten Arbeit ausprobieren.
 
-## Erdkunde und Biologie (`deeb/`, Version 10.9.7-deeb.5) – noch zu prüfen
+## Erdkunde und Biologie (`deeb/`, Version 10.9.7-deeb.6) – noch zu prüfen
 
 - Eigene Seite für **D**eutsch, **E**nglisch, **E**rdkunde, **B**iologie; Grundlage ist 10.9.7 mit der Prüfleiste, die seit 10.9.8 auch auf der Hauptseite steht. Aufträge an die KI, Zeichen und Zählung für Deutsch und Englisch sind auf beiden Seiten gleich.
 - `deeb/` nutzt Schrift, pdf.js und wasm der Hauptseite mit. Einstellungen, Stapel und Kostenübersicht sind getrennt gespeichert (`kt-deeb-…`, `kika-stapel-deeb`, `kika-offen-deeb`), nur der API-Schlüssel und der bestätigte Hinweis sind gemeinsam. Beim ersten Start gelten Korrekturzeichen, Profil, Positivkorrektur und Word-Vorgaben der Hauptseite.
