@@ -1497,7 +1497,7 @@ Regeln: kurze Spiegelstriche, konkret, mit Beispielen in Anführungszeichen. Nur
       <label class="check" id="lblBew"><input type="checkbox" id="optBew" checked> <span>Ausgefüllter Erwartungshorizont<span class="check-sub" id="bewSub">Punkte je Kriterium, Note, Unterschrift</span></span></label>
       <label class="check" id="lblBegr"><input type="checkbox" id="optBegr"> Begründungen der Punkte als Extrablatt hinter der Bewertung</label>
       <div class="begr-ed" id="begrEd" hidden></div>
-      <label class="check" id="lblGs" hidden><input type="checkbox" id="optGs" checked> Gesamtsatz unter der Arbeit</label>
+      <label class="check" id="lblGs" hidden><input type="checkbox" id="optGs" checked> Feedbacksatz unter der Arbeit</label>
       <label class="check" id="lblFazit" hidden><input type="checkbox" id="optFazit" checked> Abschließendes Feedback anhängen</label>
       <label class="check" id="lblRueck"><input type="checkbox" id="optRueck" checked> Rückmeldung (Stärken, Baustellen und Übungen)</label>
       <label class="check"><input type="checkbox" id="optBericht" checked> <span>Berichtigungsauftrag anfügen<span class="check-sub">Liste für die Schülerin oder den Schüler: je Fehlerart die Zeilen zum Verbessern, aus den Korrekturzeichen erzeugt</span></span></label>
@@ -1571,7 +1571,7 @@ const SIGNS = {
     { id: 'einfuegen', g: 'i', pass: 'style', label: 'V', desc: 'Auslassung (fehlendes Wort klein darüber)', def: true },
     { id: 'Wdh', g: 'i', pass: 'code', label: 'Wdh', desc: 'Wiederholung, wenn vermeidbar', def: true },
     { id: 'unleserlich', g: 'i', pass: 'sign', label: 'unl.', desc: 'unleserlich (in der Abschrift mit [unleserlich])', def: true },
-    { id: 'gesamtsatz', g: 'i', pass: 'opt', label: '!', desc: 'Gesamtsatz unter dem Text (wichtigster nächster Schritt)', def: true },
+    { id: 'gesamtsatz', g: 'i', pass: 'opt', label: '!', desc: 'Feedbacksatz unter dem Text (wichtigster nächster Schritt)', def: true },
     { id: 'knapp', g: 'i', pass: 'opt', label: 'Z. →', desc: 'Rückmeldung knapp: je Punkt Zeile, Stelle, Vorschlag (höchstens 15 Wörter)', def: true }
   ],
   Englisch: [
@@ -1604,7 +1604,7 @@ const SIGNS = {
     { id: 'KT', g: 'i', pass: 'remark', label: 'KT +/–', desc: 'Kommunikative Textgestaltung', def: false },
     { id: 'AV', g: 'i', pass: 'remark', label: 'AV +/–', desc: 'Ausdrucksvermögen/Verfügbarkeit sprachlicher Mittel', def: false },
     { id: 'unleserlich', g: 'i', pass: 'sign', label: 'ill.', desc: 'illegible / unleserlich (in der Abschrift mit [unleserlich])', def: true },
-    { id: 'gesamtsatz', g: 'i', pass: 'opt', label: '!', desc: 'Gesamtsatz unter dem Text (wichtigster nächster Schritt)', def: true },
+    { id: 'gesamtsatz', g: 'i', pass: 'opt', label: '!', desc: 'Feedbacksatz unter dem Text (wichtigster nächster Schritt)', def: true },
     { id: 'knapp', g: 'i', pass: 'opt', label: 'Z. →', desc: 'Rückmeldung knapp: je Punkt Zeile, Stelle, Vorschlag (höchstens 15 Wörter)', def: true }
   ]
 };
@@ -3002,7 +3002,7 @@ Object.assign(KT, {
       } else if (o.t === 'row') {
         txt('Randzeichen', o.str, o.x, o.y - ASC * o.size, Math.max(o.wmax, 2 * o.size), 1.3 * o.size, o.size);
       } else if (o.t === 'para') {
-        txt('Gesamtsatz', o.str, o.x, o.y - o.pitch + DESC * o.size, o.width, o.pitch * 1.05, o.size, { pitch: o.pitch });
+        txt('Feedbacksatz', o.str, o.x, o.y - o.pitch + DESC * o.size, o.width, o.pitch * 1.05, o.size, { pitch: o.pitch });
       }
     }
     const name = `${pageWord} ${i + 1}`, pid = nextId();
@@ -3373,7 +3373,7 @@ Object.assign(KT, {
       transcript += para(run(`${T.page} ${pi + 1}`, { font: 'Arial', sz: 17, b: true, color: GREY }), { before: pi ? 240 : 0, after: 60, keepNext: true });
       transcript += linesTable(lis.map((li) => D.lines[li]), D.marks, D.fach, hand, T);
     });
-    // Gesamtsatz der Lehrkraft unter dem Text (im Foto steht er unter der letzten Zeile)
+    // Feedbacksatz der Lehrkraft unter dem Text (im Foto steht er unter der letzten Zeile)
     if (transcript && D.gesamtsatz) transcript += para(run(D.gesamtsatz, { font: hand.name, sz: 28 * k, color: RED, noProof: true }), { before: 200, after: 120, ind: COLS[0] });
     if (!photos.length && !D.ohneText) body += transcript;
     // Bewertung
@@ -3382,7 +3382,7 @@ Object.assign(KT, {
       body += para(run(en ? 'Assessment' : 'Bewertung', { font: 'Arial', sz: 26, b: true }), { pageBreakBefore: !photos.length && !D.ohneText, before: photos.length || D.ohneText ? 120 : 0, after: 160, keepNext: true });
       if (D.grading && D.grading.groups.some((g) => g.items.length)) body += gradeTable(D.grading, hand, T);
     }
-    // ohne Seiten der Arbeit (nur Erwartungshorizont): Gesamtsatz unter die Bewertung
+    // ohne Seiten der Arbeit (nur Erwartungshorizont): Feedbacksatz unter die Bewertung
     if (D.ohneText && D.gesamtsatz) body += para(run(D.gesamtsatz, { font: hand.name, sz: 28 * k, color: RED, noProof: true }), { before: 240, after: 120 });
     // Rückmeldung
     const fb = D.feedback || {};
@@ -4870,7 +4870,7 @@ ${lineBlock(lines, 0, lines.length)}
 ${einschubList(lines)}`;
   }
 
-  // Alternative Rückmeldung für EINEN Bereich (Gesamtsatz, Stärken, Baustellen oder Übungen): knapper Kontext,
+  // Alternative Rückmeldung für EINEN Bereich (Feedbacksatz, Stärken, Baustellen oder Übungen): knapper Kontext,
   // die Bewertung bleibt unverändert. o = { ewh, points, reasons, lines, versionen, baustellen }
   function pAlternative(S, teil, o) {
     const du = S.anrede !== 'Sie', en = S.fbLang === 'en', knapp = KT.isOn(S.fach, 'knapp');
@@ -6272,7 +6272,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     stats.extAuto = extAuto;
     if (ext) { if (rightSide) cr.x1 += ext; else cr.x0 -= ext; }
     stats.ext = ext;
-    // Gesamtsatz der Lehrkraft: zwei Zeilen unter der letzten Schreibzeile, links bündig mit dem Text
+    // Feedbacksatz der Lehrkraft: zwei Zeilen unter der letzten Schreibzeile, links bündig mit dem Text
     let gs = null;
     const gsText = String(opt.gesamtsatz || '').trim();
     if (gsText) {
@@ -6742,7 +6742,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       });
       stats.labels += labels.length;
     }
-    if (gs) { // unter Randzeichen, die in den Bereich des Gesamtsatzes hineinreichen
+    if (gs) { // unter Randzeichen, die in den Bereich des Feedbacksatzes hineinreichen
       let y = gs.y;
       for (const e of labelExt) if (e.x0 < gs.xR && e.x1 > gs.x && e.y > gs.y - 0.9 * p) y = Math.max(y, e.y + 0.95 * p);
       const yMax = cr.y1 - (gs.parts.length - 1) * p - 0.25 * p;
@@ -6833,7 +6833,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.9.7-deeb.8';
+  KT.VERSION = '10.9.7-deeb.9';
   const $ = (s, r = document) => r.querySelector(s);
   $('#fussVersion').textContent = KT.VERSION;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -6910,7 +6910,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     vertieft: false, stellen: {}, kiOrig: null, deepChk: {}, fbVer: null
   });
   // Korrekturumfang: „nur Sprache & Darstellung“ oder „Sprache, Darstellung & Inhalt“ mit Bausteinen der Vollkorrektur
-  // (Randzeichen zum Inhalt, Gesamtsatz, Rückmeldung). Intern daraus abgeleitet (S.modus):
+  // (Randzeichen zum Inhalt, Feedbacksatz, Rückmeldung). Intern daraus abgeleitet (S.modus):
   // 'sprache' · 'hinweise' (Inhalt ohne Baustein: begründete Vorschläge, nur am Bildschirm) · 'voll' (mindestens ein Baustein).
   // Nach dem Korrigieren gilt der Umfang, mit dem korrigiert wurde (korrModus, korrBau).
   const MODI = { sprache: 'Sprache & Darstellung', hinweise: 'Sprache, Darstellung & Inhalt', voll: 'Vollkorrektur' };
@@ -6922,7 +6922,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   const bauEff = () => (S.corrected && !S.correcting && S.korrBau) || S.bau;
   // Vertiefte Inhaltsbewertung: nur, wenn eine Inhaltsbewertung vorgesehen ist (gilt allein für den Bewertungsauftrag)
   const vertieftOn = () => !!S.vertieft && S.umfang === 'inhalt';
-  KT.gsOn = () => !!bauEff().gs; // Gesamtsatz ist jetzt ein Baustein (früher Einstellung unter „So wird korrigiert“)
+  KT.gsOn = () => !!bauEff().gs; // Feedbacksatz ist jetzt ein Baustein (früher Einstellung unter „So wird korrigiert“)
   Object.defineProperty(S, 'stufeLabel', { get() { return isSek1(S.stufe) ? `Klasse ${S.stufe}` : S.stufe; } });
   // Anrede wählt die Lehrkraft (Vorgabe: du)
 
@@ -7586,7 +7586,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const md = curMod();
     if (md === 'sprache') return [['hinweise', 'Hinweise'], ['punkte', 'Darstellung'], ['export', 'Export']];
     if (md === 'hinweise') return [['hinweise', 'Hinweise'], ['punkte', 'Darstellung'], ['inhaltH', 'Inhalt'], ['export', 'Export']];
-    // ohne Gesamtsatz und ohne Rückmeldung entfällt der Schritt „Rückmeldung“
+    // ohne Feedbacksatz und ohne Rückmeldung entfällt der Schritt „Rückmeldung“
     if (pass === 'inhalt' && !hasFb()) return STEPS_OF.inhalt.filter(([v]) => v !== 'feedback');
     return STEPS_OF[pass];
   }
@@ -7962,7 +7962,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (b.rand) t.push('+ Randzeichen und Anmerkungen zum Inhalt');
       t.push('+ Punktvorschlag mit Begründung für jedes Kriterium sowie Notenvorschlag');
       if (b.gs || b.rm) t.push('');
-      if (b.gs) t.push('+ Gesamtsatz unter der Arbeit');
+      if (b.gs) t.push('+ Feedbacksatz unter der Arbeit');
       if (b.rm) t.push('+ Rückmeldung mit Stärken, Baustellen und Übungen');
     }
     t.push('', 'Export wählbar:', 'Fotos der Arbeit oder Abschrift mit Korrekturzeichen');
@@ -10207,7 +10207,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
 
   function gesamtsatzOn() { return KT.isOn(S.fach, 'gesamtsatz') && !!String(S.gesamtsatz || '').trim(); }
-  // Seite, unter deren Text der Gesamtsatz steht: die letzte Seite mit Text
+  // Seite, unter deren Text der Feedbacksatz steht: die letzte Seite mit Text
   // Sternchenblatt: nur Nachträge („*¹ …“, Überschrift „Sternchen…“) – dort steht der Endkommentar nicht
   const starPage = (pi) => {
     const ls = (S.pageLines[pi] || []).map((li) => (S.lines[li].display || '').trim()).filter(Boolean);
@@ -10222,7 +10222,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     return last;
   };
   const composeOpt = (pi, width, more) => Object.assign({ width, gesamtsatz: gesamtsatzOn() && lnOf(pi) === lastTextPage() ? S.gesamtsatz : '', gsAdj: S.gsAdj, side: (S.pages[pi] || {}).side, randW: (S.pages[pi] || {}).randW || 0 }, more || null);
-  // In der App: im Durchgang Sprache nur Sprache (ohne Gesamtsatz), im Durchgang Inhalt alles, die Sprache blass und nicht anwählbar
+  // In der App: im Durchgang Sprache nur Sprache (ohne Feedbacksatz), im Durchgang Inhalt alles, die Sprache blass und nicht anwählbar
   const passMarks = (list) => (S.pass === 'inhalt' ? list : list.filter((m) => m.kind !== 'inhalt'));
   const appOpt = (pi, width) => {
     const o = composeOpt(pi, width);
@@ -10441,7 +10441,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           h('button', { type: 'button', 'data-v': 'alt', 'aria-pressed': String(D.wahl === 'alt'), onclick: () => choose(D, 'alt') }, 'Bisherige behalten'),
           h('button', { type: 'button', 'data-v': 'neu', 'aria-pressed': String(D.wahl === 'neu'), onclick: () => choose(D, 'neu') }, 'Neue übernehmen')),
         h('p', { class: 'kp-w' }, 'Die Punkte kannst du unten trotzdem selbst festlegen.'),
-        changed && (S.feedback || String(S.gesamtsatz || '').trim()) ? h('p', { class: 'warn-line' }, 'Gesamtsatz, Stärken und Baustellen beruhen noch auf der bisherigen Bewertung und können jetzt widersprüchlich sein. Bitte prüfen – unter „Rückmeldung“ lässt sich je Bereich eine alternative Fassung erstellen.') : '');
+        changed && (S.feedback || String(S.gesamtsatz || '').trim()) ? h('p', { class: 'warn-line' }, 'Feedbacksatz, Stärken und Baustellen beruhen noch auf der bisherigen Bewertung und können jetzt widersprüchlich sein. Bitte prüfen – unter „Rückmeldung“ lässt sich je Bereich eine alternative Fassung erstellen.') : '');
     };
     if (k.bereich !== 'Darstellung') { body.append(dsec); paintDeep(); }
     openModal(`${kid} · Bewertung`, body, [
@@ -10977,7 +10977,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
 
   /* ---------- Direkt im Foto bearbeiten: auswählen, verschieben, entfernen, Text ändern ----------
      Jede Markierung besteht aus Teilen: Stelle im Text ('u': Unterstreichung, Wellenlinie), Randeintrag ('rand'),
-     Korrektur über dem Fehler ('fix'), Klammern ('br'), Einfügung ('ins'), Pfeil, Bogen; dazu der Gesamtsatz ('gesamt').
+     Korrektur über dem Fehler ('fix'), Klammern ('br'), Einfügung ('ins'), Pfeil, Bogen; dazu der Feedbacksatz ('gesamt').
      Verschieben und Länge ändern wirken nur auf den gewählten Teil (m.adj), × entfernt die Markierung
      (bei der Korrektur über dem Fehler nur diese), Doppeltipp ändert den Text. */
   // Stand der Markierungen vor jeder Änderung merken; Rückgängig und Wiederherstellen tauschen ganze Stände
@@ -11005,7 +11005,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   KT._t.undo = () => undoStep(-1); KT._t.redo = () => undoStep(1);
   const selKey = (sel) => (sel.part === 'u' ? 'u:' + sel.li : sel.part);
   const selHas = (b, sel) => b.id === sel.id && b.part === sel.part && (sel.part !== 'u' || b.li === sel.li);
-  const PART_NAME = { u: 'Stelle im Text', rand: 'Randeintrag', fix: 'Korrektur über dem Fehler', br: 'Klammer', ins: 'Einfügung', pfeil: 'Pfeil', bogen: 'Bogen', gesamt: 'Gesamtsatz' };
+  const PART_NAME = { u: 'Stelle im Text', rand: 'Randeintrag', fix: 'Korrektur über dem Fehler', br: 'Klammer', ins: 'Einfügung', pfeil: 'Pfeil', bogen: 'Bogen', gesamt: 'Feedbacksatz' };
   const union = (bs) => ({ x0: Math.min(...bs.map((b) => b.x0)), y0: Math.min(...bs.map((b) => b.y0)), x1: Math.max(...bs.map((b) => b.x1)), y1: Math.max(...bs.map((b) => b.y1)) });
   function place(el, bb, r, pad) {
     el.style.left = `calc(${(bb.x0 / r.w) * 100}% - ${pad}px)`;
@@ -11032,7 +11032,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     // Unterstreichung: Rahmen eng um die Linie, ohne Füllung – das Wort darüber bleibt frei sichtbar
     const thin = sel.part === 'u' && own.every((b) => isFinite(b.ly));
     if (thin) { const ys = own.map((b) => b.ly); bb = { x0: bb.x0, x1: bb.x1, y0: Math.min(...ys), y1: Math.max(...ys) }; }
-    const what = sel.part === 'gesamt' ? 'Gesamtsatz' : `${PART_NAME[sel.part] || 'Markierung'}${m ? ' ' + markName(m) : ''}`;
+    const what = sel.part === 'gesamt' ? 'Feedbacksatz' : `${PART_NAME[sel.part] || 'Markierung'}${m ? ' ' + markName(m) : ''}`;
     const frame = h('div', { class: 'sel' + (sizable ? ' sizable' : '') + (thin ? ' thin' : ''), tabindex: '0', role: 'group', 'aria-label': `${what} ausgewählt. Ziehen verschiebt, Entf entfernt, Eingabe ändert den Text.` },
       h('button', { class: 'sel-x', type: 'button', 'aria-label': `${what} löschen`, title: 'Löschen', onclick: (e) => { e.stopPropagation(); removeSel(); } }, ic('muell')),
       h('button', { class: 'sel-edit', type: 'button', 'aria-label': `${what} bearbeiten`, title: 'Bearbeiten', onclick: (e) => { e.stopPropagation(); if (m) editMark(m, { pi: sel.pi }); else startEdit(); } }, ic('zahnrad')),
@@ -11100,7 +11100,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     });
     if (S.selFocus) { S.selFocus = false; frame.focus({ preventScroll: true }); }
   }
-  // × : Markierung entfernen; bei der Korrektur über dem Fehler nur diese, beim Gesamtsatz den Satz
+  // × : Markierung entfernen; bei der Korrektur über dem Fehler nur diese, beim Feedbacksatz den Satz
   function removeSel() {
     const sel = S.sel;
     if (!sel) return;
@@ -11115,7 +11115,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     drawSel();
     refresh();
   }
-  // Text des gewählten Teils an Ort und Stelle ändern (Randeintrag, Korrektur über dem Fehler, Gesamtsatz); sonst der Dialog
+  // Text des gewählten Teils an Ort und Stelle ändern (Randeintrag, Korrektur über dem Fehler, Feedbacksatz); sonst der Dialog
   function startEdit() {
     const sel = S.sel;
     if (!sel) return;
@@ -11125,7 +11125,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const m = sel.part === 'gesamt' ? null : markById(sel.id);
     const opt = { fixRand: new Set(r.fixRand || []) };
     let value, multi = false, label;
-    if (sel.part === 'gesamt') { value = S.gesamtsatz || ''; multi = true; label = 'Gesamtsatz'; }
+    if (sel.part === 'gesamt') { value = S.gesamtsatz || ''; multi = true; label = 'Feedbacksatz'; }
     else if (!m) return;
     else if (sel.part === 'rand') { value = KT.markLabel(m, S.fach, opt); label = 'Randeintrag'; }
     else if (sel.part === 'fix') { value = m.korrektur || ''; label = 'Korrektur'; }
@@ -12073,14 +12073,14 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     // Hinweis nach einer vertieften Prüfung mit geänderten Punkten: Rückmeldung kann jetzt widersprechen (keine automatische Neufassung)
     const geaendert = Object.entries(S.deepChk || {}).filter(([, D]) => D && D.wahl === 'neu' && D.punkte !== D.vorher.punkte).map(([id]) => id);
     if (geaendert.length && (F || String(S.gesamtsatz || '').trim())) box.append(h('p', { class: 'warn-line', id: 'fbDeepWarn' },
-      `Nach der vertieften Prüfung (${geaendert.join(', ')}) haben sich Punkte geändert. Gesamtsatz, Stärken und Baustellen beruhen noch auf der bisherigen Bewertung und können jetzt widersprüchlich sein – bitte prüfen und bei Bedarf eine alternative Fassung erstellen.`));
+      `Nach der vertieften Prüfung (${geaendert.join(', ')}) haben sich Punkte geändert. Feedbacksatz, Stärken und Baustellen beruhen noch auf der bisherigen Bewertung und können jetzt widersprüchlich sein – bitte prüfen und bei Bedarf eine alternative Fassung erstellen.`));
     if (KT.isOn(S.fach, 'gesamtsatz')) {
-      const gi = h('textarea', { rows: 4, maxlength: '260', 'aria-label': 'Gesamtsatz unter dem Text', placeholder: du ? 'z. B. Deine Argumente sind gut belegt; Punkte verloren hast du vor allem bei der Einleitung.' : 'z. B. Ihre Argumente sind gut belegt; Punkte gingen vor allem bei der Einleitung verloren.',
+      const gi = h('textarea', { rows: 4, maxlength: '260', 'aria-label': 'Feedbacksatz unter dem Text', placeholder: du ? 'z. B. Deine Argumente sind gut belegt; Punkte verloren hast du vor allem bei der Einleitung.' : 'z. B. Ihre Argumente sind gut belegt; Punkte gingen vor allem bei der Einleitung verloren.',
         oninput: (e) => { S.gesamtsatz = e.target.value; if (S.gsAlt && S.gsAlt.length > 1) S.gsAlt[S.gsPick] = e.target.value; dirty(); }, onchange: () => refresh() }, S.gesamtsatz || '');
       const two = S.gsAlt && S.gsAlt.length > 1;
-      const pick = two ? picker(S.gsAlt.length, S.gsPick, 'Fassung des Gesamtsatzes', (i) => { S.gsPick = i; S.gesamtsatz = S.gsAlt[i]; S.gsAdj = null; dirty(); renderFeedback(); refresh(); }, 'gsPick') : null;
+      const pick = two ? picker(S.gsAlt.length, S.gsPick, 'Fassung des Feedbacksatzes', (i) => { S.gsPick = i; S.gesamtsatz = S.gsAlt[i]; S.gsAdj = null; dirty(); renderFeedback(); refresh(); }, 'gsPick') : null;
       if (pick) pick.classList.add('gs-pick');
-      box.append(h('div', { class: 'fb-block fb-gesamt', 'data-teil': 'gesamtsatz' }, h('h4', null, 'Gesamtsatz unter dem Text'), pick, gi, two ? h('p', { class: 'mhint' }, 'Die gewählte Fassung steht unter dem Text im Foto.') : null,
+      box.append(h('div', { class: 'fb-block fb-gesamt', 'data-teil': 'gesamtsatz' }, h('h4', null, 'Feedbacksatz unter dem Text'), pick, gi, two ? h('p', { class: 'mhint' }, 'Die gewählte Fassung steht unter dem Text im Foto.') : null,
         String(S.gesamtsatz || '').trim() ? h('div', { class: 'fb-alt-row' }, altBtn('gesamtsatz')) : null));
     }
     if (F) box.append(block(du ? 'Das ist dir gut gelungen' : 'Das ist Ihnen gut gelungen', F.staerken, false, 'staerken'), block(du ? 'Daran solltest du weiterarbeiten' : 'Daran sollten Sie weiterarbeiten', F.baustellen, true, 'baustellen'));
@@ -12231,7 +12231,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const fbX = $('#optRueck').checked && S.feedback, gsX = gsExportOn();
       if (fbX && !S.seen.feedback) out.push('Rückmeldung: noch nicht als gelesen bestätigt.');
       const geaendert = Object.values(S.deepChk || {}).some((D) => D && D.wahl === 'neu' && D.punkte !== D.vorher.punkte);
-      if ((fbX || gsX) && geaendert && !S.seen.feedback) out.push('Nach der vertieften Prüfung geänderte Punkte: Rückmeldung und Gesamtsatz können widersprechen.');
+      if ((fbX || gsX) && geaendert && !S.seen.feedback) out.push('Nach der vertieften Prüfung geänderte Punkte: Rückmeldung und Feedbacksatz können widersprechen.');
     } else if (dar && !S.chkS) out.push('Darstellung: „Darstellung geprüft“ ist noch nicht angehakt.');
     const sh = statOpen();
     if (sh) out.push(sh.text);

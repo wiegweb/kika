@@ -1,6 +1,6 @@
 # KI-KA – offene Punkte und Ideen
 
-Stand: 23.12.2026 (Version 10.10.1)
+Stand: 23.12.2026 (Version 10.10.2)
 
 ## Geplant
 
@@ -29,6 +29,7 @@ Stand: 23.12.2026 (Version 10.10.1)
 - Getestet in Chromium und WebKit (Technik von Safari, unter Linux) mit simulierter KI. Auf dem iPad ausprobieren: Stapel mit echten Scans starten und währenddessen eine fertige Arbeit prüfen und exportieren. Hakt die Seite dabei?
 - Technik: Der Stapel läuft in einem unsichtbaren Rahmen mit derselben Seite (`?lauf=…`). Geht das nicht (Claude-Artefakt, inzwischen neue Fassung), läuft er wie bisher auf der Seite selbst; sie ist dann bis zum Ende gesperrt und sagt das. KI-Aufträge, Zeichen, Punkte und Word-Export sind gegenüber 10.9.10 unverändert.
 - 10.10.1 (`deeb/`: 10.9.7-deeb.8): nur Texte bei „Was soll untersucht werden?“ und der Hinweis am Stapel, dass der Nachtlauf zum halben Preis (Batch) noch nicht umgesetzt ist.
+- 10.10.2 (`deeb/`: 10.9.7-deeb.9): Der Gesamtsatz heißt überall „Feedbacksatz“, auch in den späteren Schritten.
 
 ## Erwartungshorizont, Zeichen und Nachfragen 10.9.10 (auch in `deeb/`, 10.9.7-deeb.6) – noch zu prüfen
 
@@ -57,7 +58,7 @@ Stand: 23.12.2026 (Version 10.10.1)
 - KI-Aufträge, Zeichen, Punkte und Word-Export sind gegenüber 10.9.7 unverändert. Der Stand davor liegt in `version-10.9.7.html`. Arbeiten lassen sich in beiden Fassungen öffnen.
 - Auf dem iPad mit einer echten Arbeit ausprobieren.
 
-## Erdkunde und Biologie (`deeb/`, Version 10.9.7-deeb.8) – noch zu prüfen
+## Erdkunde und Biologie (`deeb/`, Version 10.9.7-deeb.9) – noch zu prüfen
 
 - Eigene Seite für **D**eutsch, **E**nglisch, **E**rdkunde, **B**iologie; Grundlage ist 10.9.7 mit der Prüfleiste, die seit 10.9.8 auch auf der Hauptseite steht. Aufträge an die KI, Zeichen und Zählung für Deutsch und Englisch sind auf beiden Seiten gleich.
 - `deeb/` nutzt Schrift, pdf.js und wasm der Hauptseite mit. Einstellungen, Stapel und Kostenübersicht sind getrennt gespeichert (`kt-deeb-…`, `kika-stapel-deeb`, `kika-offen-deeb`), nur der API-Schlüssel und der bestätigte Hinweis sind gemeinsam. Beim ersten Start gelten Korrekturzeichen, Profil, Positivkorrektur und Word-Vorgaben der Hauptseite.
