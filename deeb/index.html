@@ -97,6 +97,8 @@ h1 .dash { display: inline-block; width: .34em; height: .11em; margin: 0 .07em 0
 /* Stapel: eigener Bereich neben den Schritten, Zahl = Arbeiten im Stapel */
 .tabs li.extra { margin-left: 4px; padding-left: 5px; box-shadow: inset 1px 0 0 rgba(255, 255, 255, .16); }
 .tabs li[data-state="count"] .b { display: grid; place-items: center; width: auto; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: rgba(255, 255, 255, .2); color: #fff; font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.tabs li[data-lauf] .b { animation: lauf 2.4s ease-in-out infinite; }
+@keyframes lauf { 50% { box-shadow: 0 0 0 4px rgba(255, 255, 255, .26); } }
 .nav-btn .b svg { display: block; width: 100%; height: 100%; stroke-width: 2.6; }
 .ai-status { position: relative; margin-left: auto; display: flex; align-items: center; gap: 9px; min-height: 46px; font: inherit; font-size: 14px; color: var(--muted); padding: 8px 16px 8px 12px; border: 0; border-radius: 999px; background: var(--raise); cursor: pointer; transition: background-color .15s ease-out, color .15s ease-out; }
 .ai-status:hover { color: #fff; background: rgba(255, 255, 255, .14); }
@@ -403,6 +405,7 @@ input.str:active::-moz-range-thumb { transform: scale(1.3); box-shadow: 0 4px 12
 .tasks-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
+  .tabs li[data-lauf] .b { animation: none; }
   .task.run .ti { animation: none; border-right-color: var(--pink); }
   * { scroll-behavior: auto !important; transition: none !important; }
   .btn:active:not(:disabled), .icon-btn:active:not(:disabled) { scale: 1; }
@@ -517,13 +520,17 @@ button.mk-t { cursor: pointer; }
 .mk-l { font-size: 12px; font-weight: 400; opacity: .85; }
 @media (max-width: 560px) { .mk-act:not(.eins) .btn.btn { gap: 2px; } }
 .mk-act .btn.ist { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); }
-.mk-f { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 22px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.mk-f:not(:has(.linkbtn)):has(span:empty) { display: none; }
+.mk-f { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-height: 22px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mk-f:not(:has(button)):has(> span:empty) { display: none; }
+.mk-f .btn { min-height: 44px; padding: 0 14px 0 10px; gap: 8px; font-size: 14px; white-space: nowrap; color: #fff; }
+.mk-f .btn .bi { width: 22px; height: 22px; flex: none; }
+@media (max-width: 560px), (min-width: 1000px) { .mk-f:has(.btn) .mk-i { display: none; } }
+@media (max-width: 560px) { .mk-f:has(.btn) .mk-j { display: none; } }
 .mk-f .linkbtn { font-size: 14px; min-height: 30px; }
 /* untereinander (Handy, iPad hochkant, „Foto größer“): Leiste bleibt unten am Blatt sichtbar */
 #mkDock { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 6; margin-top: 14px; }
 #mkDock .mk-nav { position: static; margin: 0; padding: 10px 12px; border-radius: 20px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 10px 30px -6px rgba(0, 0, 0, .75); }
-@media (max-height: 520px) { #mkDock .mk-nav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; } #mkDock .mk-f { grid-column: 1 / -1; } #mkDock .mk-f:not(:has(.linkbtn)) { display: none; } }
+@media (max-height: 520px) { #mkDock .mk-nav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; } #mkDock .mk-f { grid-column: 1 / -1; } #mkDock .mk-f:not(:has(button)) { display: none; } }
 #reviewBar { scroll-margin-top: calc(var(--top) + 10px); }
 .stats { font-size: 14px; color: var(--muted); margin: 10px 0 0; font-variant-numeric: tabular-nums; }
 .stats:empty { display: none; }
@@ -1185,6 +1192,7 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
   </header>
   <p class="msg" id="offenMsg" hidden></p>
   <div class="offen" id="offenBar" hidden></div>
+  <div class="offen" id="laufBar" hidden><span>Der Stapel läuft mit der Einrichtung vom Start. Änderungen hier gelten für ihn erst beim nächsten Start.</span><button class="btn small" id="laufGo" type="button">Zum Stapel</button></div>
 
   <section class="card" id="secModus" aria-labelledby="hModus">
       <h2 id="hModus"><span class="ic" data-ic="korrektur"></span><span class="t">Was soll untersucht werden?</span></h2>
@@ -1373,6 +1381,8 @@ Regeln: kurze Spiegelstriche, konkret, mit Beispielen in Anführungszeichen. Nur
       <div class="sfoot" id="neuBox" hidden><button class="linkbtn" id="neuBtn" type="button">Andere Arbeit beginnen</button></div>
       <label class="check"><input type="checkbox" id="optCheck" checked> Abschrift gegenlesen</label>
       <p class="mhint">Die KI vergleicht ihre Abschrift noch einmal mit dem Foto und sucht Stellen, an denen sie Schülerfehler stillschweigend verbessert oder sich verlesen hat. Ein Aufruf je Seite. Bei unsicherer Abschrift können zusätzliche Detailprüfungen anfallen.</p>
+      <label class="check"><input type="checkbox" id="optDirekt"> Danach gleich korrigieren, wenn keine Stelle unsicher ist</label>
+      <label class="check" id="lblLrsF" hidden><input type="checkbox" id="optLrsF"> Rechtschreibung nicht werten (Nachteilsausgleich)</label>
       <div class="actions"><button class="btn primary" id="trRun" type="button"><span class="bi" data-ic="abschrift"></span>Text verarbeiten</button></div>
       <div class="tasks-box" id="trTasks" hidden></div>
     </section>
@@ -1388,7 +1398,7 @@ Regeln: kurze Spiegelstriche, konkret, mit Beispielen in Anführungszeichen. Nur
       <p class="msg" id="stapelMsg" hidden></p>
       <details class="fold" id="stapelNacht">
         <summary>Mehrere Arbeiten (Stapel) über Nacht korrigieren lassen</summary>
-        <p class="mhint">KI-KA verarbeitet die Texte und korrigiert eine Arbeit nach der anderen – im gewählten Umfang. Morgens öffnest du jede Arbeit, prüfst die Vorschläge und korrigierst weiter wie gewohnt.</p>
+        <p class="mhint">KI-KA verarbeitet die Texte und korrigiert eine Arbeit nach der anderen – im gewählten Umfang. Was „bereit“ ist, kannst du sofort öffnen und prüfen, die übrigen laufen dabei weiter.</p>
         <p class="mhint">Über Nacht: iPad ans Ladekabel, Safari mit KI-KA offen lassen. KI-KA hält den Bildschirm wach. Fällt das Netz aus oder ist die KI überlastet, wartet KI-KA und macht danach von selbst weiter. Wird der Bildschirm doch gesperrt, geht es nach dem Entsperren weiter. Hat Safari die Seite dabei neu geladen, starte den Stapel noch einmal: Fertige Schritte bleiben erhalten.</p>
         <div class="drop big" id="stapelDrop">
           <input type="file" id="stapelInput" class="vh" multiple accept="application/pdf,.pdf">
@@ -3479,6 +3489,9 @@ Object.assign(KT, {
    ai.js – Verbindung zur KI (Claude-Artefakt oder eigener Schlüssel), Prompts, Bilder, PDF
    ===================================================================== */
 'use strict';
+// Steckt diese Seite als unsichtbarer Rahmen in einer anderen KI-KA-Seite? Dann arbeitet sie nur den Stapel ab (siehe laeufer) und ändert keine gespeicherte Einstellung
+KT.LAEUFER = (() => { try { return window.frameElement?.dataset.kika === 'laeufer'; } catch (e) { return false; } })();
+if (KT.LAEUFER) Storage.prototype.setItem = Storage.prototype.removeItem = () => {};
 (function () {
   const AI = { s: null, lim: null, state: 'pending', mode: 'none', host: false, model: '', memConn: null };
   let active = 0;
@@ -3778,6 +3791,7 @@ Object.assign(KT, {
   }
   const usageApi = {
     list: () => usage.slice().sort((a, b) => a.t - b.t),
+    add: useNote,
     reused: () => reused.slice(), // ohne neuen Aufruf wiederverwendete Antworten (nur in dieser Sitzung, kostet nichts)
     clear: () => { usage.length = 0; useSave(); useListeners.forEach((f) => { try { f(null); } catch (e) { /* egal */ } }); },
     on: (f) => { useListeners.add(f); return () => useListeners.delete(f); }
@@ -3900,6 +3914,11 @@ Object.assign(KT, {
      ohne neuen Aufruf – innerhalb der Sitzung immer, im Stapel zusätzlich dauerhaft (Zwischenstand je PDF).
      o.fresh (ausdrücklich „neu“) fragt trotzdem neu. Schlüssel enthalten keine Klartexte. */
   const memo = new Map(), reused = [];
+  // Antworten aus dem Stapelrahmen: kosten auch hier nichts mehr
+  function kennen(antworten) {
+    for (const [k, v] of Object.entries(antworten || {})) memo.set(k, v);
+    while (memo.size > 300) memo.delete(memo.keys().next().value);
+  }
   // laufende Aufträge zur offenen Arbeit (Erwartungshorizont und Material gehören zum Klassensatz): so lange nicht die Arbeit wechseln
   const laufend = new Set();
   async function json(prompt, o = {}) {
@@ -4935,7 +4954,7 @@ Gib NUR JSON zurück:
 Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
 
-  KT.AI = { AI, STOER, STOERUNG, laufend, route, ROUTES, family, connectionModel, init, json, digest: digestText, usage: usageApi, kid, inhaltTeile, einschTeile, validate, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfOpen, pdfClose, pdfPageCanvas, pdfEachPage, pdfSeiten, pdfText, leereSeite, maxSeiten, pEWH, pAbschrift, pGegenlesen, pNachlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial, pVertieft, pAlternative };
+  KT.AI = { AI, STOER, STOERUNG, laufend, kennen, route, ROUTES, family, connectionModel, init, json, digest: digestText, usage: usageApi, kid, inhaltTeile, einschTeile, validate, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfOpen, pdfClose, pdfPageCanvas, pdfEachPage, pdfSeiten, pdfText, leereSeite, maxSeiten, pEWH, pAbschrift, pGegenlesen, pNachlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial, pVertieft, pAlternative };
 })();
 
 </script>
@@ -4955,6 +4974,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   const FONT = '"Korrektur Hand", "Bradley Hand", "Segoe Print", cursive';
 
   /* ---------- Hilfen ---------- */
+  // Atempause: Im Stapelrahmen wird gemessen, während auf der Hauptseite geprüft wird, beides auf demselben Prozessorkern.
+  // Alle 20 ms ist sie dran; am Ergebnis ändert das nichts. Ist die Seite verdeckt, läuft es ohne Pausen durch.
+  let atem = 0;
+  const luft = () => (KT.LAEUFER && !document.hidden && performance.now() - atem > 20 ? new Promise((res) => setTimeout(() => { atem = performance.now(); res(); }, 0)) : undefined);
   function lumOf(img) {
     const d = img.data, n = img.width * img.height, L = new Uint8Array(n);
     for (let i = 0, j = 0; i < n; i++, j += 4) L[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
@@ -5044,7 +5067,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
 
   /* ---------- Schräglage: schärfstes Zeilenprofil ---------- */
-  function skewAngle(xs, ys, n, W, H) {
+  async function skewAngle(xs, ys, n, W, H) {
     const step = Math.max(1, Math.floor(n / 60000));
     const score = (deg) => {
       const th = (deg * Math.PI) / 180, c = Math.cos(th), s = Math.sin(th);
@@ -5056,9 +5079,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       return ss;
     };
     let best = { d: 0, v: -1 };
-    for (let d = -10; d <= 10.0001; d += 0.25) { const v = score(d); if (v > best.v) best = { d, v }; }
+    for (let d = -10; d <= 10.0001; d += 0.25, await luft()) { const v = score(d); if (v > best.v) best = { d, v }; }
     const c0 = best.d;
-    for (let d = c0 - 0.25; d <= c0 + 0.2501; d += 0.05) { const v = score(d); if (v > best.v) best = { d, v }; }
+    for (let d = c0 - 0.25; d <= c0 + 0.2501; d += 0.05, await luft()) { const v = score(d); if (v > best.v) best = { d, v }; }
     return (best.d * Math.PI) / 180;
   }
 
@@ -5141,10 +5164,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   const SHEARS = [-0.05, -0.025, 0, 0.025, 0.05];
   // Summe langer Läufe je Zeile im Streifen [xa, xb) (Zeile ±1, leicht schräg erlaubt);
   // horiz=false: dasselbe für Spalten im Streifen [xa, xb) der Zeilen
-  function cover(D, nX, nY, xa, xb, minRun, horiz) {
+  async function cover(D, nX, nY, xa, xb, minRun, horiz) {
     const n = horiz ? nY : nX, len = xb - xa, xc = (xa + xb) / 2;
     const best = new Float32Array(n), bestSh = new Float32Array(n), off = new Int32Array(len);
     for (const t of SHEARS) {
+      await luft();
       let mn = 0, mx = 0;
       for (let i = 0; i < len; i++) { off[i] = Math.round(t * (xa + i - xc)); mn = Math.min(mn, off[i]); mx = Math.max(mx, off[i]); }
       for (let y = 1 - mn; y < n - 1 - mx; y++) {
@@ -5293,8 +5317,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const W = cv.width, H = cv.height;
     const img = cv.getContext('2d').getImageData(0, 0, W, H);
     KT.AI.free(cv);
+    await luft();
     const Lm = lumOf(img);
     const G = background(Lm, W, H, 16);
+    await luft();
     const bgMax = quantile(G.raw, 0.95) || 255;
     const nonEmpty = texts.filter((t) => t && t.trim()).length;
     const empty = (occ, occW) => ({ W, H, th: 0, pitch: 0, ruled: false, lines: texts.map(() => null), margin: null, paperX0: 0, paperX1: W, occ, occW, quality: { lines: 0, words: 0, matched: 0, total: nonEmpty } });
@@ -5316,7 +5342,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const px0 = bx0 * G.B, px1 = Math.min(W, (bx1 + 1) * G.B), py0 = by0 * G.B, py1 = Math.min(H, (by1 + 1) * G.B);
     // Tinte (deutlich dunkler als Papier) und Lineatur (etwas dunkler)
     const ix = [], iy = [], rx = [], ry = [];
-    for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+    for (let by = by0; by <= by1; by++, await luft()) for (let bx = bx0; bx <= bx1; bx++) {
       if (!inner[by * G.bw + bx]) continue;
       const x0 = bx * G.B, y0 = by * G.B, x1 = Math.min(W, x0 + G.B), y1 = Math.min(H, y0 + G.B), own = G.raw[by * G.bw + bx];
       for (let y = y0; y < y1; y++) {
@@ -5333,6 +5359,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const M = new Uint8Array(W * H), minSize = Math.max(3, Math.round(5 * (H / 1600) ** 2)), stack = [], comp = [];
       for (let i = 0; i < ix.length; i++) M[iy[i] * W + ix[i]] = 1;
       for (let i = 0; i < ix.length; i++) {
+        if (!(i & 8191)) await luft();
         const j0 = iy[i] * W + ix[i];
         if (M[j0] !== 1) continue;
         M[j0] = 2; stack.push(j0); comp.length = 0;
@@ -5358,10 +5385,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     }
     for (let i = 0; i < ix.length; i++) { const o = (iy[i] >> 2) * (occW + 1) + (ix[i] >> 2); if (occ[o] < 255) occ[o]++; }
     if (ix.length < 50) return empty(occ, occW);
+    await luft();
     // Schräglage (Tinte + Lineatur), dann alles in entzerrte Koordinaten (mit Versatz ≥ 0)
     const step = rx.length > 200000 ? 3 : 1;
     const allX = ix.concat(rx.filter((_, i) => i % step === 0)), allY = iy.concat(ry.filter((_, i) => i % step === 0));
-    const th = skewAngle(allX, allY, allX.length, W, H);
+    const th = await skewAngle(allX, allY, allX.length, W, H);
     const c = Math.cos(th), s = Math.sin(th);
     const offY = Math.ceil(W * Math.abs(s)) + 4, offX = Math.ceil(H * Math.abs(s)) + 4;
     const nY = Math.ceil(H * c + W * Math.abs(s)) + offY + 8, nX = Math.ceil(W * c + H * Math.abs(s)) + offX + 8;
@@ -5383,7 +5411,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     for (let k = 0; k < SH; k++) {
       const a = Math.round(X0 + k * sw), b = Math.round(X0 + (k + 1) * sw);
       hCen.push((a + b) / 2);
-      hPer.push(stripPeaks(cover(D, nX, nY, a, b, Math.max(8, 0.12 * (b - a)), true), 0.5 * (b - a)));
+      hPer.push(stripPeaks(await cover(D, nX, nY, a, b, Math.max(8, 0.12 * (b - a)), true), 0.5 * (b - a)));
     }
     let hCh = chainStrips(hPer, hCen, Math.max(5, 0.04 * sw), 3);
     // senkrechte Linien (Randlinie): 4 Streifen
@@ -5391,7 +5419,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     for (let k = 0; k < SV; k++) {
       const a = Math.round(Y0 + k * sh), b = Math.round(Y0 + (k + 1) * sh);
       vCen.push((a + b) / 2);
-      vPer.push(stripPeaks(cover(D, nX, nY, a, b, Math.max(8, 0.12 * (b - a)), false), 0.5 * (b - a)));
+      vPer.push(stripPeaks(await cover(D, nX, nY, a, b, Math.max(8, 0.12 * (b - a)), false), 0.5 * (b - a)));
     }
     const vCh = chainStrips(vPer, vCen, Math.max(5, 0.04 * sh), 2);
     const xMid = (X0 + X1) / 2, yMid = (Y0 + Y1) / 2;
@@ -5433,6 +5461,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const keep = new Uint8Array(IX.length).fill(1);
     let onLines = 0;
     for (let i = 0; i < IX.length; i++) {
+      if (!(i & 8191)) await luft();
       const X = Math.min(nX - 1, Math.max(0, Math.round(IX[i]))), Y = Math.min(nY - 1, Math.max(0, Math.round(IY[i])));
       const h = hR.length ? nearest(hR, X, IY[i]) : null;
       if (h && h.d <= h.R.half + 0.7) {
@@ -5450,7 +5479,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     {
       const LH = Math.max(60, Math.round(0.06 * (X1 - X0))), LV = Math.max(90, Math.round(0.08 * (Y1 - Y0)));
       const mark = new Uint8Array(nX * nY);
-      for (let y = 1; y < nY - 1; y++) {
+      for (let y = 1; y < nY - 1; y++, await luft()) {
         let s0 = -1, gap = 0;
         for (let x = 0; x <= nX; x++) {
           const on = x < nX && ((D[(y - 1) * nX + x] | D[y * nX + x] | D[(y + 1) * nX + x]) & 2);
@@ -5460,7 +5489,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           s0 = -1; gap = 0;
         }
       }
-      for (let x = 1; x < nX - 1; x++) {
+      for (let x = 1; x < nX - 1; x++, await luft()) {
         let s0 = -1, gap = 0;
         for (let y = 0; y <= nY; y++) {
           const on = y < nY && ((D[y * nX + x - 1] | D[y * nX + x] | D[y * nX + x + 1]) & 2);
@@ -5521,7 +5550,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       for (let i = 0; i < IX.length; i++) if (keep[i]) order.push(i);
       for (const y0 of pk) {
         let ref = null;
-        for (let it = 0; it < 2; it++) {
+        for (let it = 0; it < 2; it++, await luft()) {
           const ch = new Map();
           for (const i of order) {
             const yr = ref ? ref.a + ref.b * (IX[i] - ref.xm) : y0;
@@ -5549,6 +5578,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const prof = refs.map(() => new Float32Array(nb));
     const own = new Int16Array(IX.length).fill(-1), rel = new Float32Array(IX.length);
     for (let i = 0; i < IX.length; i++) {
+      if (!(i & 8191)) await luft();
       if (!keep[i] || !NR) continue;
       const X = Math.min(nX - 1, Math.max(0, Math.round(IX[i]))), Y = IY[i];
       let a = 0, b = NR;                       // erste Linie mit y ≥ Y (- Spielraum)
@@ -5673,7 +5703,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     // Wortgrenzen je Zeile
     const out = texts.map(() => null);
     let realSum = 0, needSum = 0, matched = 0;
-    for (let a = 0; a < N; a++) {
+    for (let a = 0; a < N; a++, await luft()) {
       const q = assign[a];
       if (!q) continue;
       const ti = tIdx[a];
@@ -5753,6 +5783,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         }
       }
     }
+    await luft();
     // Bildausschnitt fürs Ergebnis: Papier (entzerrt), etwas großzügiger als die eingezogene Maske
     let cx0 = Infinity, cx1 = -Infinity, cy0 = Infinity, cy1 = -Infinity;
     for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
@@ -6801,7 +6832,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.9.7-deeb.6';
+  KT.VERSION = '10.9.7-deeb.7';
   const $ = (s, r = document) => r.querySelector(s);
   $('#fussVersion').textContent = KT.VERSION;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -6832,6 +6863,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     korrektur: svg('<path d="M14.1 3.2H7.2A2.45 2.45 0 0 0 4.75 5.65v12.7a2.45 2.45 0 0 0 2.45 2.45h7"/><path d="M8 8.8h5.9M8 12h3.5"/><circle cx="16.2" cy="16.05" r="5.7" fill="currentColor" stroke="none"/><path d="m13.18 16.05 2.1 2.05 3.92-4.3" stroke="#2E151B" stroke-width="2.12"/>'),
     loesung: svg('<path d="M8.15 16.3c-.1-1.1-.65-1.7-1.5-2.6A6.6 6.6 0 0 1 5 9.3a7 7 0 0 1 14 0c0 1.75-.6 3.15-1.65 4.4-.85.9-1.4 1.5-1.5 2.6"/><path d="M8.7 17.4h6.6M9.45 20.45h5.1"/><path d="m9.5 9.5 2.05 2.05 3.65-3.85" stroke-width="2.3"/>'),
     check: svg('<path d="m5.2 12.6 4.3 4.2 9.3-9.8"/>'),
+    check2: svg('<path d="m2.4 12.9 3.9 3.9 8.2-8.9"/><path d="m11.3 15.7 1.2 1.1 9.1-8.9"/>'),
     close: svg('<path d="m6.6 6.6 10.8 10.8M17.4 6.6 6.6 17.4"/>'),
     rechts: svg('<path d="M4.8 12h14M13.3 6.4l5.6 5.6-5.6 5.6"/>'),
     links: svg('<path d="M19.2 12h-14M10.7 6.4 5.1 12l5.6 5.6"/>'),
@@ -7480,6 +7512,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (document.body.dataset.all) { const el = $(`main > [data-view="${t.id}"]:not([hidden])`); if (el) el.scrollIntoView({ behavior: smooth(), block: 'start' }); }
     else { const hh = ($('.hero') || {}).offsetHeight || 0; if (window.scrollY > hh) window.scrollTo(0, hh); } // Kopfbild nicht bei jedem Wechsel wieder einblenden
     if (t.id === 'korrektur' && S.corrected && S.view === 'foto') schedulePhotos(0);
+    if (t.id === 'fotos') lrsFotos();
   }
   // Zwei Durchgänge: 1 Sprache (Darstellungsleistung) · 2 Inhalt (Verstehensleistung). Jede Markierung gehört zu einem davon.
   const inPass = (m, pass) => (pass === 'inhalt' ? m.kind === 'inhalt' : m.kind !== 'inhalt');
@@ -7514,6 +7547,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const state = t.id === 'stapel' ? (nSt ? 'count' : 'open') : states.every((x) => x === 'done') ? 'done' : states.includes('warn') ? 'warn' : 'open';
       const open = tabOpen(t);
       li.dataset.state = state;
+      const laeuft = t.id === 'stapel' && STAPEL.running && !STAPEL.warte;
+      if (laeuft) li.dataset.lauf = '1'; else delete li.dataset.lauf;
       li.classList.toggle('current', S.tab === t.id);
       li.classList.toggle('off', !open);
       if (state === 'count') $('.b', li).textContent = String(nSt);
@@ -7521,7 +7556,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const btn = $('button', li);
       btn.disabled = !open;
       if (S.tab === t.id) btn.setAttribute('aria-current', 'step'); else btn.removeAttribute('aria-current');
-      btn.setAttribute('aria-label', `${t.label}${state === 'done' ? ' – erledigt' : state === 'warn' ? ' – Notenschlüssel fehlt' : state === 'count' ? ` – ${nSt} offene Arbeit${nSt === 1 ? '' : 'en'}` : ''}`);
+      btn.setAttribute('aria-label', `${t.label}${state === 'done' ? ' – erledigt' : state === 'warn' ? ' – Notenschlüssel fehlt' : state === 'count' ? ` – ${nSt} offene Arbeit${nSt === 1 ? '' : 'en'}` : ''}${laeuft ? ', läuft' : ''}`);
     }
     updCtx();
     updTok();
@@ -7843,7 +7878,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (ok) say(kiMsg, 'Verbunden. Die Einrichtung ist abgeschlossen.', 'ok');
       else say(kiMsg, (err ? KT.AI.errText(err).replace(' Bitte „Erneut versuchen“.', '') : 'Das Modell hat nicht wie erwartet geantwortet.') + ' Der Schlüssel ist gemerkt, die KI bleibt aber aus, bis der Test gelingt.', 'err');
     };
-    const clearKey = async () => { KT.AI.connClear(); keyIn.value = ''; await initAI(); paintState(); say(kiMsg, 'Schlüssel gelöscht.', 'ok'); };
+    const clearKey = async () => {
+      KT.AI.connClear(); keyIn.value = ''; await initAI(); paintState();
+      if (STAPEL.running) $('#stapelStop').click(); // der Stapelrahmen hat eine Kopie des Schlüssels
+      say(kiMsg, `Schlüssel gelöscht.${STAPEL.running ? ' Der Stapel hält nach der laufenden Arbeit an.' : ''}`, 'ok');
+    };
     const show = h('button', { class: 'linkbtn', type: 'button', onclick: () => { const on = keyIn.type === 'password'; keyIn.type = on ? 'text' : 'password'; show.textContent = on ? 'verbergen' : 'anzeigen'; } }, 'anzeigen');
     const fields = h('fieldset', { id: 'setKeyFields', disabled: A.host },
       h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Anbieter'), artSeg),
@@ -9191,6 +9230,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (S.corrected) markStale('Die Abschrift wurde neu erstellt.');
     updateNav();
     if (!only) showTab('abschrift');
+    return true;
   }
 
   /* ---------- Schritt 4: Abschrift prüfen ---------- */
@@ -9563,7 +9603,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S._prevKeep = { marks: prevMarks, lines: prevLines };
     S._vorlageLauf = vorlageNow(); // Stand beim Start: Änderungen während des Laufs gehören nicht dazu
     S.lrs = $('#optLrs').checked;
-    S.erfahrung = erfahrungText();
+    S.erfahrung = STAPEL.erfahrung ?? erfahrungText(); // im Stapelrahmen: Stand vom Start
     const ranges = chunkRanges(S.lines);
     // Sprachkorrektur je Abschnitt merken – Erst- und Zweitkorrektur getrennt. Schlüssel: Modell/Aufwand, die Regeln des
     // Auftrags (aus dem Auftrag selbst abgeleitet, damit keine Einstellung vergessen wird) und der Text des Abschnitts.
@@ -11230,6 +11270,19 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     mkWeg = null;
     mkZeigen(n, mkGeklaert(m));
   }
+  // offene Zeichen von diesem an bis zum Ende der Seite; was zweifelhaft ist, bleibt einzeln zu prüfen
+  function mkRest(m) {
+    if (m.zweifel || m.approx) return [];
+    const l = mkListe(), i = l.findIndex((x) => x.id === m.id), s = S.lines[mkLi(m)].page;
+    return i < 0 ? [] : l.slice(i).filter((x) => S.lines[mkLi(x)].page === s && !mkFertig(x) && !x.zweifel && !x.approx);
+  }
+  function mkSeite(id) {
+    const m = markById(id), ids = m ? mkRest(m).map((x) => x.id) : [];
+    if (!ids.length) return;
+    ids.forEach(mkMerken);
+    mkWeg = { id, ids, pass: S.pass, s: UNDO[UNDO.length - 1] };
+    mkZeigen(mkNext(id));
+  }
   function mkEntfernen(id) {
     const m = markById(id);
     if (!m) return;
@@ -11244,6 +11297,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const w = mkWeg;
     mkWeg = null;
     if (!w) return;
+    if (w.ids) { for (const id of w.ids) delete S.mkOk[id]; return mkZeigen(w.id); }
     if (S.rbDone) delete S.rbDone[w.id];
     mkCur = mkNeu = w.id;
     undoStep(-1);
@@ -11275,14 +11329,14 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     box.addEventListener('click', (e) => {
       const inp = $('#photos .sel-input');
       if (inp) inp.blur(); // offene Eingabe im Foto erst übernehmen
-      if (e.target.closest('.mk-act') && performance.now() - mkZeit < 400) { e.preventDefault(); e.stopPropagation(); }
+      if (e.target.closest('.mk-act, [data-act="rest"]') && performance.now() - mkZeit < 400) { e.preventDefault(); e.stopPropagation(); }
     }, true);
     const pos = () => list.findIndex((m) => m.id === mkCur);
     const show = () => {
       box.innerHTML = '';
       const i = pos(), m = i >= 0 ? list[i] : null, offen = list.filter((x) => !mkFertig(x)).length;
-      const stand = offen ? `noch ${offen} zu prüfen` : 'alle geprüft';
-      const weg = mkWegOk() ? h('button', { class: 'linkbtn', type: 'button', 'data-act': 'zurueck', onclick: mkZurueck }, 'Entfernen rückgängig') : null;
+      const weg = mkWegOk() ? h('button', { class: 'linkbtn', type: 'button', 'data-act': 'zurueck', onclick: mkZurueck }, mkWeg.ids ? `${mkWeg.ids.length} Haken zurücknehmen` : 'Entfernen rückgängig') : null;
+      const rest = m ? mkRest(m).length : 0;
       box.append(h('div', { class: 'mk-z' },
         h('button', { class: 'btn ghost small mk-b', type: 'button', 'data-act': 'vor', disabled: !list.length, 'aria-label': 'voriges Randzeichen', onclick: () => go(i < 0 ? list.length - 1 : i - 1) }, '‹'),
         m ? h('button', { class: 'mk-t', type: 'button', title: 'Antippen: Markierung bearbeiten', onclick: () => mkStift(m.id) },
@@ -11303,7 +11357,9 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         const n = openReviewCount(S.pass || 'sprache');
         box.append(h('div', { class: 'mk-act eins' }, h('button', { class: 'btn primary', type: 'button', 'data-act': 'ja', onclick: () => { if (n) $('#reviewBar').scrollIntoView({ block: 'start', behavior: smooth() }); else { $('#okHinweise').click(); $('#doneCard').scrollIntoView({ block: 'start', behavior: smooth() }); } } }, n ? `Noch ${n} Hinweis${n > 1 ? 'e' : ''} offen` : 'Weiter', ic('rechts'))));
       }
-      box.append(h('div', { class: 'mk-f' }, h('span', null, m ? `${i + 1} von ${list.length} · ${stand}` : offen ? stand : ''), weg));
+      // auf schmalem Platz nur „noch 9“, damit der Knopf daneben passt
+      box.append(h('div', { class: 'mk-f' }, h('span', null, m ? h('span', { class: 'mk-i' }, `${i + 1} von ${list.length} · `) : null, offen ? ['noch ', String(offen), h('span', { class: 'mk-j' }, ' zu prüfen')] : m ? 'alle geprüft' : ''), weg,
+        rest > 1 ? h('button', { class: 'btn ghost small', type: 'button', 'data-act': 'rest', title: 'Hakt die übrigen Zeichen dieser Seite ab. Zweifelsfälle bleiben einzeln zu prüfen.', onclick: () => mkSeite(m.id) }, ic('check2'), `Rest der Seite passt (${rest})`) : null));
     };
     const go = (j) => { mkWeg = null; mkZeigen(list[((j % list.length) + list.length) % list.length].id, false, true); };
     mkPaint = show;
@@ -12558,13 +12614,14 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (nx && await stapelOpen(nx)) return;
     S.examNo = nextFreeNo();
     renderStapel();
-    showTab(sid && !neu && L.some((x) => x.snap && x.status !== 'korrigiert') ? 'stapel' : 'fotos');
+    showTab(!neu && (STAPEL.running || (sid && L.some((x) => x.snap && x.status !== 'korrigiert'))) ? 'stapel' : 'fotos');
   });
 
   /* ---------- Stapel: je Arbeit eine PDF, nacheinander abschreiben und korrigieren (z. B. über Nacht).
      Alle Arbeiten liegen in IndexedDB auf diesem Gerät, bis sie gelöscht werden; höchstens 14 Tage nach der letzten Änderung (siehe fristen). ---------- */
   const ST_DB = 'kika-stapel-deeb', ST_OS = 'arbeiten', ST_TAGE = 14;
-  const STAPEL = { list: [], running: false, start: false, stop: false, lock: null, warte: null };
+  // running: Stapel läuft · hier: auf dieser Seite statt im Rahmen (dann ist sie gesperrt) · dran: Kennungen, die noch an die Reihe kommen
+  const STAPEL = { list: [], running: false, hier: false, start: false, stop: false, warte: null, dran: new Set(), stand: '' };
   const KEIN_PLATZ = 'Dieses Gerät erlaubt hier keinen Speicher – der Stapel geht beim Neuladen verloren.';
   function stDb() {
     return new Promise((res, rej) => {
@@ -12753,7 +12810,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     return { sig, inh, fotos, neu, n, rec: { k: 'stand:' + id, id, name: cur ? cur.name : '', basis, neu: inh !== OFFEN.inh, ort, schritt, partial, snap } };
   }
   async function sichern0() {
-    if (OFFEN.zu || KT.stapelQuiet || STAPEL.running || busy.has('seiten') || (OFFEN.fehler && Date.now() - OFFEN.fehler < 15000)) return;
+    if (KT.LAEUFER || OFFEN.zu || KT.stapelQuiet || STAPEL.hier || busy.has('seiten') || (OFFEN.fehler && Date.now() - OFFEN.fehler < 15000)) return;
     const gen = OFFEN.gen, id = offenId();
     try {
       if (!offenDa()) { // alle Seiten wieder entfernt
@@ -12794,7 +12851,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   // nach einer Änderung: kurz sammeln, bei Dauerbetrieb spätestens nach vier Sekunden
   function sichernBald() {
-    if (OFFEN.zu || KT.stapelQuiet || STAPEL.running || (!offenDa() && !OFFEN.da)) return;
+    if (KT.LAEUFER || OFFEN.zu || KT.stapelQuiet || STAPEL.hier || (!offenDa() && !OFFEN.da)) return;
     if (!OFFEN.timer) OFFEN.erst = Date.now(); else if (Date.now() - OFFEN.erst > 4000) return;
     clearTimeout(OFFEN.timer);
     OFFEN.timer = setTimeout(sichern, 900);
@@ -12951,10 +13008,18 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   const stWhen = (ts) => { if (!ts) return ''; const d = new Date(ts), now = new Date(), hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); const diff = Math.round((day(now) - day(d)) / 864e5); return diff === 0 ? `heute ${hm}` : diff === 1 ? `gestern ${hm}` : `${d.getDate()}.${d.getMonth() + 1}. ${hm}`; };
   const zuletzt = (r) => Math.max(r.t || 0, r.te || 0); // letzte Änderung
   const bereit = (r) => (r.status === 'fertig' || r.status === 'offen') && (!r.snap || r.snap.corrected); // sonst: angefangen, noch nicht korrigiert
+  const stText = (r) => (r.status === 'läuft' && STAPEL.warte ? 'pausiert' : r.status === 'läuft' && r.step ? r.step : r.status === 'fehler' && r.err ? `Fehler: ${r.err}` : r.snap && r.status !== 'korrigiert' && !bereit(r) ? 'angefangen' : ST_TXT[r.status] || r.status);
+  // nur der Schritt hat gewechselt: die Zeile bleibt stehen, damit kein Tipp auf „Öffnen“ ins Leere geht
+  function stapelSchritt(r, t) {
+    r.step = t;
+    const li = [...$('#stapelList').children].find((x) => x._r === r);
+    if (li) $('.st-s', li).textContent = stText(r);
+  }
   function renderStapel() {
     stapelBack();
     const ob = $('#offenBar');
-    if (ob._r) ob.hidden = STAPEL.running || ob._r.status !== 'fertig' || !STAPEL.list.includes(ob._r);
+    if (ob._r) ob.hidden = STAPEL.hier || ob._r.status !== 'fertig' || !STAPEL.list.includes(ob._r);
+    $('#laufBar').hidden = !STAPEL.running || STAPEL.hier;
     const ul = $('#stapelList');
     if (!ul) return;
     ul.innerHTML = '';
@@ -12963,20 +13028,22 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const shown = L.filter((r) => r.status !== 'korrigiert').concat(L.filter((r) => r.status === 'korrigiert'));
     for (const r of shown) {
       const ready = r.status === 'fertig' || r.status === 'offen' || r.status === 'korrigiert';
-      ul.append(h('li', { 'data-st': r.status === 'fertig' && !bereit(r) ? 'offen' : r.status, class: S.stapelId === r.id ? 'cur' : null },
+      const li = h('li', { 'data-st': r.status === 'fertig' && !bereit(r) ? 'offen' : r.status, class: S.stapelId === r.id ? 'cur' : null },
         h('span', { class: 'sn' }, String(r.examNo)),
         h('span', { class: 'st-ok', 'aria-label': r.status === 'korrigiert' ? 'korrigiert' : null }, r.status === 'korrigiert' ? ic('check') : null),
         h('span', { class: 'st-n', title: r.name }, r.name, h('span', { class: 'st-t' }, stWhen(r.te || r.t))),
-        h('span', { class: 'st-s' }, r.status === 'läuft' && STAPEL.warte ? 'pausiert' : r.status === 'läuft' && r.step ? r.step : r.status === 'fehler' && r.err ? `Fehler: ${r.err}` : r.snap && r.status !== 'korrigiert' && !bereit(r) ? 'angefangen' : ST_TXT[r.status] || r.status),
-        ready && S.stapelId !== r.id ? h('button', { class: 'btn small', type: 'button', disabled: STAPEL.running, onclick: () => stapelOpen(r) }, 'Öffnen') : null,
-        !STAPEL.running && S.stapelId !== r.id ? h('button', { class: 'btn small ghost', type: 'button', 'aria-label': `${r.name} entfernen`, onclick: () => stapelRemove(r) }, '×') : null));
+        h('span', { class: 'st-s' }, stText(r)),
+        ready && S.stapelId !== r.id ? h('button', { class: 'btn small', type: 'button', disabled: STAPEL.hier, onclick: () => stapelOpen(r) }, 'Öffnen') : null,
+        !STAPEL.hier && r.status !== 'läuft' && S.stapelId !== r.id ? h('button', { class: 'btn small ghost', type: 'button', 'aria-label': `${r.name} entfernen`, onclick: () => stapelRemove(r) }, '×') : null);
+      li._r = r;
+      ul.append(li);
     }
     const n = (st) => L.filter((r) => r.status === st).length;
     const done = L.filter(bereit).length, korr = n('korrigiert'), act = L.length - korr;
     $('#stapelMeta').textContent = L.length ? [act ? `${done} von ${act} bereit` : '', korr ? `${korr} korrigiert` : '', n('fehler') ? `${n('fehler')} Fehler` : ''].filter(Boolean).join(' · ') : 'noch leer';
     const todo = n('wartet') + n('fehler');
     $('#stapelRun').hidden = STAPEL.running;
-    $('#stapelRun').disabled = !todo;
+    $('#stapelRun').disabled = !todo || STAPEL.start;
     $('#stapelRun').lastChild.textContent = n('fehler') && !n('wartet') ? 'Fehlerhafte erneut versuchen' : done ? 'Stapel fortsetzen' : 'Stapel starten';
     $('#stapelStop').hidden = !STAPEL.running;
     $('#stapelStop').disabled = STAPEL.stop;
@@ -12989,22 +13056,25 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     say(msg, '');
     const pdfs = files.filter((f) => /\.pdf$/i.test(f.name || '') || f.type === 'application/pdf');
     if (pdfs.length < files.length) say(msg, 'Nur PDF-Dateien: je Arbeit eine PDF.', 'warn');
-    let no = STAPEL.list.length ? nextFreeNo() : (S.pages.length || S.corrected ? S.examNo + 1 : S.examNo);
+    let no = Math.max(S.examNo + (offenDa() ? 1 : 0), ...STAPEL.list.map((r) => r.examNo + 1).filter(Number.isFinite));
+    if (!offenDa()) { S.examNo = no + pdfs.length; updCtx(); } // sonst hieße die nächste einzelne Arbeit so wie die erste im Stapel
     for (const f of pdfs) {
       const r = { id: neueId(), name: f.name || 'Arbeit.pdf', order: Date.now() + STAPEL.list.length, t: Date.now(), status: 'wartet', examNo: no++, file: f, snap: null, err: '' };
       STAPEL.list.push(r);
       try { await stPut(r); } catch (e) { say(msg, KEIN_PLATZ, 'warn'); }
+      if (STAPEL.running && STAPEL.stand === einstStand()) STAPEL.dran.add(r.id); // sonst erst beim nächsten Start, mit der neuen Einrichtung
     }
     renderStapel();
   }
   async function stapelRemove(r) {
     // ohne fertige Word-Datei nicht mit einem Tipp neben „Öffnen“ verlieren
     if (r.snap && r.status !== 'korrigiert' && !(await askYes('Arbeit löschen', `Von „${r.name}“ gibt es noch keine fertige Word-Datei. Trotzdem von diesem Gerät löschen?`, 'Löschen'))) return;
-    const los = await sperren(r.id);
-    if (!los) return say($('#stapelMsg'), `„${r.name}“ ist gerade in einem anderen Tab geöffnet.`, 'warn');
-    await ofWeg(r.id); los();
+    const los = r.status === 'läuft' ? null : await sperren(r.id);
+    if (!los) return r.status === 'läuft' ? undefined : say($('#stapelMsg'), `„${r.name}“ ist gerade in einem anderen Tab geöffnet.`, 'warn');
     STAPEL.list = STAPEL.list.filter((x) => x !== r);
+    await ofWeg(r.id);
     try { await stDel(r.id); } catch (e) { /* egal */ }
+    los();
     renderStapel();
   }
   async function wake(on) { awake(on); } // Stapel: dieselbe gezählte Sperre wie jeder andere Lauf
@@ -13029,86 +13099,161 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     }
   }
   // Störung im Stapellauf: sagen, worauf KI-KA wartet
-  function stoerZeigen() {
-    const w = [...KT.AI.STOER.wartend].sort((x, y) => x.bis - y.bis)[0] || null, war = STAPEL.warte;
+  function stoerZeigen(wartend) {
+    const w = [...wartend].sort((x, y) => x.bis - y.bis)[0] || null, war = STAPEL.warte;
     STAPEL.warte = w;
     if (w) say($('#stapelMsg'), `${w.code === 'network' ? 'Keine Verbindung zum KI-Anbieter.' : w.code === 'rate_limited' ? 'Das Nutzungslimit beim KI-Anbieter ist erreicht.' : 'Der KI-Anbieter ist überlastet.'} KI-KA wartet und versucht es ${w.bis - Date.now() < 60e3 ? 'gleich' : `um ${stWhen(w.bis).replace(/^.* /, '')} Uhr`} noch einmal.`, 'info');
     else if (war) say($('#stapelMsg'), '');
     if (!w !== !war) renderStapel();
   }
   const pauseGrund = (e) => (e.halt ? '' : e.mid ? 'Die Verbindung zum KI-Anbieter reißt immer wieder ab.' : e.code === 'network' ? 'Seit Stunden keine Verbindung zum KI-Anbieter.' : e.code === 'overloaded' ? 'Der KI-Anbieter ist seit Stunden überlastet.' : e.code === 'rate_limited' ? 'Das Nutzungslimit beim KI-Anbieter ist seit Stunden erreicht.' : KT.AI.errText(e));
+  /* ---------- Stapellauf ----------
+     Die Arbeiten laufen in einem unsichtbaren Rahmen mit derselben Seite: Er hat seinen eigenen Arbeitsstand, hier lässt sich
+     währenddessen öffnen, prüfen und exportieren. Geht das nicht (Claude-Artefakt, Datei ohne Webserver, inzwischen neue Fassung),
+     läuft der Stapel auf dieser Seite; sie ist dann bis zum Ende gesperrt. */
+  // was für die Korrektur eingestellt ist (zum Vergleichen)
+  function einstStand() { const b = backupData(); return stable([b.einrichtung, b.zeichen, b.positiv, b.profil, $('#optCheck').checked, $('#optZweit').checked]); }
+  async function laeufer() {
+    if (STAPEL.ohneRahmen || KT.AI.AI.host || typeof structuredClone !== 'function') return null;
+    const f = h('iframe', { 'data-kika': 'laeufer', hidden: true, title: 'Korrekturstapel' });
+    try {
+      await Promise.race([new Promise((res) => { f.onload = res; f.src = `${location.pathname}?lauf=${KT.VERSION}`; document.body.append(f); }),
+        warte(20000).then(() => { throw new Error('Rahmen lädt nicht'); })]);
+      const K = f.contentWindow.KT, c = KT.AI.AI.memConn;
+      if (!K || !K.LAEUFER || K.VERSION !== KT.VERSION) throw new Error('andere Fassung');
+      const da = await K._stapel.einrichten(JSON.stringify([backupData(), $('#optCheck').checked, $('#optZweit').checked, c]));
+      if (da !== einstStand() || K.AI.AI.state !== 'ready') throw new Error('Einrichtung kommt nicht an');
+      K.AI.usage.on((e) => { if (e) KT.AI.usage.add(structuredClone(e)); });
+      return { K, ende: () => f.remove() };
+    } catch (e) { console.warn('Der Stapel läuft auf dieser Seite:', e); f.remove(); return null; }
+  }
+  // im Rahmen: Einrichtung der Hauptseite übernehmen
+  async function einrichten(text) {
+    const [j, check, zweit, conn] = JSON.parse(text);
+    applyBackup(j);
+    const { fbTouched, ...e } = JSON.parse(text)[0].einrichtung;
+    Object.assign(S, e); // genau wie dort, auch wo applyBackup vereinheitlicht
+    $('#optCheck').checked = check; $('#optZweit').checked = zweit;
+    await kiDa;
+    if (conn) { KT.AI.AI.memConn = conn; await KT.AI.init(); }
+    STAPEL.erfahrung = erfahrungText();
+    return einstStand();
+  }
+  /* Eine Arbeit abschreiben und korrigieren lassen; r wird dabei fortgeschrieben und gespeichert.
+     Ergebnis: pause (Störung, wegen der es gerade nicht weitergeht – liegt nicht an der Arbeit) und die bezahlten Antworten */
+  async function bearbeite(r, schritt) {
+    let pause = null, antworten = null;
+    KT.stapelQuiet = true; laufFehler = null;
+    try {
+      clearExam();
+      try { r.file = await frisch(r.file); } catch (e) { throw new Error('PDF nicht mehr lesbar – bitte neu hinzufügen'); }
+      S.examNo = r.examNo;
+      S.workId = r.id;
+      const cp = {data: r.partial || {}, pending: Promise.resolve()};
+      r.partial = antworten = cp.data;
+      cp.save = () => (cp.pending = cp.pending.then(() => stPut(r)).catch(() => { cp.failed = true; }));
+      KT.checkpoint = cp;
+      await addPageFiles([new File([r.file], r.name, { type: 'application/pdf' })]);
+      if (!S.pages.length || $('#pageMsg').dataset.kind === 'err') throw new Error($('#pageMsg').textContent || 'keine Seiten in der PDF');
+      schritt(`Abschrift (${S.pages.length} ${S.pages.length === 1 ? 'Seite' : 'Seiten'})`);
+      await RUN.tr();
+      if (S.pages.some(p => !p.tr) || !S.pages.some(p => p.text.trim())) throw new Error($('#pageMsg').textContent || 'Leere oder fehlende Abschrift. Bitte PDF auf Leerseiten und Lesbarkeit prüfen.');
+      autoApplyHints();
+      schritt('Korrektur');
+      await RUN.corr();
+      if (!S.corrected || S.stale) throw new Error($('#corrMsg').textContent || 'Korrektur fehlgeschlagen');
+      r.snap = snapshot(); r.status = 'fertig'; const source = r.file, saved = r.partial; r.file = null; delete r.partial; r.te = Date.now();
+      try { await stPut(r); } catch (e) { r.file = source; r.partial = saved; throw new Error('Speicher voll'); }
+    } catch (e) {
+      const c = laufFehler && laufFehler.code;
+      // Störung, Schlüssel, Guthaben, „Anhalten“: liegt nicht an der Arbeit
+      if (laufFehler && (laufFehler.halt || KT.AI.STOERUNG.includes(c) || FATAL.includes(c))) { pause = laufFehler; r.status = 'wartet'; }
+      else { r.status = 'fehler'; r.err = String((e && e.message) || e).slice(0, 140); }
+    }
+    const checkpoint = KT.checkpoint;
+    KT.checkpoint = null;
+    if (checkpoint) await checkpoint.pending;
+    if (checkpoint?.failed && r.status === 'fehler') r.err += ' · Zwischenspeicher unvollständig';
+    r.step = '';
+    try { if (r.status !== 'fertig') await stPut(r); } catch (e) { r.err += ' · Speichern fehlgeschlagen'; }
+    return { pause, antworten };
+  }
+  // im Rahmen: mit einer eigenen Kopie arbeiten (Fotos und Dateien gehören immer zu der Seite, die sie benutzt)
+  async function eine(rec, schritt) { const r = structuredClone(rec); return Object.assign(await bearbeite(r, schritt), { r }); }
+  // Ergebnis aus dem Rahmen: frisch aus dem Speicher, dann liegen die Fotos nicht im Arbeitsspeicher
+  async function uebernehmen(r, neu) {
+    const q = await stGet(r.id).catch(() => null);
+    for (const k of ['file', 'partial', 'snap']) delete r[k];
+    Object.assign(r, q && q.status === neu.status ? q : structuredClone(neu), { step: '', err: neu.err });
+  }
   async function stapelRun() {
-    if (STAPEL.running || STAPEL.start || laufSperre()) return;
-    const msg = $('#stapelMsg');
+    if (STAPEL.running || STAPEL.start) return;
+    const msg = $('#stapelMsg'), offen = (x) => x.status === 'wartet' || x.status === 'fehler';
     say(msg, '');
     if (needStufe(msg)) return;
     if (KT.AI.AI.state !== 'ready') return say(msg, KT.AI.AI.state === 'noimages' ? KT.AI.errText({ code: 'images_unavailable' }) : KT.AI.errText({ code: 'unavailable' }), 'err');
-    STAPEL.start = true;
-    try { if (!(await verlassen('fertig'))) return; } finally { STAPEL.start = false; } // die offene Arbeit kommt in den Stapel
-    STAPEL.running = true; STAPEL.stop = false;
+    STAPEL.start = true; renderStapel(); say(msg, 'Der Stapel startet …');
+    let F = null;
+    try {
+      F = await laeufer();
+      say(msg, '');
+      if (!F && (laufSperre() || !(await verlassen('fertig')))) return; // auf dieser Seite: die offene Arbeit kommt vorher in den Stapel
+    } finally { STAPEL.start = false; renderStapel(); }
+    Object.assign(STAPEL, { running: true, hier: !F, stop: false, dran: new Set(STAPEL.list.filter(offen).map((x) => x.id)), stand: einstStand() });
+    if (!F) say(msg, 'Der Stapel läuft diesmal im Vordergrund: Öffnen geht erst wieder, wenn er fertig ist.');
     await wake(true);
     renderStapel();
-    let pause = null; // Lauf angehalten, weil es gerade nicht weitergeht – die übrigen Arbeiten bleiben auf „wartet“
-    Object.assign(KT.AI.STOER, { seit: 0, halt: () => STAPEL.stop, zeigen: stoerZeigen });
+    let pause = null, fertig = 0; // pause: angehalten, weil es gerade nicht weitergeht – die übrigen Arbeiten bleiben auf „wartet“
+    // in einem anderen Tab schon erledigt? Dann übernehmen statt noch einmal bezahlen
+    const woanders = [], holen = async (r) => {
+      const q = await stGet(r.id).catch(() => null);
+      if (!q || !q.snap || offen(q) || q.status === 'läuft' || !STAPEL.list.includes(r)) return false;
+      Object.assign(r, q, { status: q.status === 'offen' ? 'fertig' : q.status });
+      return true;
+    };
+    const { STOER } = (F ? F.K : KT).AI;
+    Object.assign(STOER, { seit: 0, halt: () => STAPEL.stop, zeigen: () => stoerZeigen(STOER.wartend) });
     try {
-      for (const r of STAPEL.list.filter((x) => x.status === 'wartet' || x.status === 'fehler')) {
-        if (STAPEL.stop) break;
+      while (!pause && !STAPEL.stop) {
+        const r = STAPEL.list.find((x) => offen(x) && STAPEL.dran.has(x.id));
+        if (!r) break;
+        STAPEL.dran.delete(r.id);
         if (!r.file) { r.status = 'fehler'; r.err = 'PDF fehlt'; continue; }
-        r.status = 'läuft'; r.err = ''; r.step = 'Seiten lesen'; renderStapel();
-        KT.stapelQuiet = true; laufFehler = null;
+        const los = await sperren(r.id);
+        if (!los) { woanders.push(r); continue; } // läuft gerade in einem anderen Tab
         try {
-          clearExam();
-          try { r.file = await frisch(r.file); } catch (e) { throw new Error('PDF nicht mehr lesbar – bitte neu hinzufügen'); }
-          S.examNo = r.examNo;
-          S.workId = r.id;
-          const cp = {data: r.partial || {}, pending: Promise.resolve()};
-          r.partial = cp.data;
-          cp.save = () => (cp.pending = cp.pending.then(() => stPut(r)).catch(() => { cp.failed = true; }));
-          KT.checkpoint = cp;
-          await addPageFiles([new File([r.file], r.name, { type: 'application/pdf' })]);
-          if (!S.pages.length || $('#pageMsg').dataset.kind === 'err') throw new Error($('#pageMsg').textContent || 'keine Seiten in der PDF');
-          r.step = `Abschrift (${S.pages.length} ${S.pages.length === 1 ? 'Seite' : 'Seiten'})`; renderStapel();
-          await RUN.tr();
-          if (S.pages.some(p => !p.tr) || !S.pages.some(p => p.text.trim())) throw new Error($('#pageMsg').textContent || 'Leere oder fehlende Abschrift. Bitte PDF auf Leerseiten und Lesbarkeit prüfen.');
-          autoApplyHints();
-          r.step = 'Korrektur'; renderStapel();
-          await RUN.corr();
-          if (!S.corrected || S.stale) throw new Error($('#corrMsg').textContent || 'Korrektur fehlgeschlagen');
-          r.snap = snapshot(); r.status = 'fertig'; const source = r.file, saved = r.partial; r.file = null; delete r.partial; r.te = Date.now();
-          try { await stPut(r); } catch (e) { r.file = source; r.partial = saved; throw new Error('Speicher voll'); }
-        } catch (e) {
-          const c = laufFehler && laufFehler.code;
-          // Störung, Schlüssel, Guthaben, „Anhalten“: liegt nicht an der Arbeit
-          if (laufFehler && (laufFehler.halt || KT.AI.STOERUNG.includes(c) || FATAL.includes(c))) { pause = laufFehler; r.status = 'wartet'; }
-          else { r.status = 'fehler'; r.err = String((e && e.message) || e).slice(0, 140); }
-        }
-        const checkpoint = KT.checkpoint;
-        KT.checkpoint = null;
-        if (checkpoint) await checkpoint.pending;
-        if (checkpoint?.failed && r.status === 'fehler') r.err += ' · Zwischenspeicher unvollständig';
-        r.step = '';
-        try { if (r.status !== 'fertig') await stPut(r); } catch (e) { r.err += ' · Speichern fehlgeschlagen'; }
-        renderStapel();
-        if (pause) break;
+          if (await holen(r) || !STAPEL.list.includes(r)) continue; // gelöscht: während des Wartens auf die Sperre
+          r.status = 'läuft'; r.err = ''; r.step = 'Seiten lesen'; renderStapel();
+          const schritt = (t) => stapelSchritt(r, t);
+          if (F) {
+            const a = await F.K._stapel.eine(r, schritt);
+            pause = a.pause;
+            KT.AI.kennen(structuredClone(a.antworten));
+            await uebernehmen(r, a.r);
+          } else ({ pause } = await bearbeite(r, schritt));
+          if (r.status === 'fertig') fertig++;
+        } catch (e) { console.error('Stapel', e); r.status = 'fehler'; r.err = String((e && e.message) || e).slice(0, 140); } finally { los(); renderStapel(); }
       }
+      for (const r of woanders) await holen(r);
     } finally {
-      KT.stapelQuiet = false; STAPEL.warte = null;
-      Object.assign(KT.AI.STOER, { halt: null, zeigen: null });
-      clearExam();
-      S.examNo = nextFreeNo();
-      STAPEL.running = false;
+      const { hier } = STAPEL;
+      if (hier) KT.stapelQuiet = false; else F.ende();
+      Object.assign(STOER, { halt: null, zeigen: null });
+      if (hier) { clearExam(); S.examNo = nextFreeNo(); }
+      Object.assign(STAPEL, { running: false, hier: false, warte: null });
       await wake(false);
       renderStapel();
       updateNav();
       const n = STAPEL.list.filter((x) => x.status === 'fertig' && bereit(x)).length, w = STAPEL.list.filter((x) => x.status === 'wartet').length;
-      say(msg, [pause ? ['Angehalten.', pauseGrund(pause), `${w} ${w === 1 ? 'Arbeit wartet' : 'Arbeiten warten'} noch.`].filter(Boolean).join(' ') : '',
-        n ? `${n} ${n === 1 ? 'Arbeit ist' : 'Arbeiten sind'} vorbereitet. „Öffnen“ zeigt sie zum Prüfen.` : pause ? '' : 'Keine Arbeit fertig geworden.'].filter(Boolean).join(' '), n && !pause ? 'ok' : 'warn');
-      showTab('stapel');
+      const text = [pause ? ['Angehalten.', pauseGrund(pause), `${w} ${w === 1 ? 'Arbeit wartet' : 'Arbeiten warten'} noch.`].filter(Boolean).join(' ') : '',
+        n ? `${n} ${n === 1 ? 'Arbeit ist' : 'Arbeiten sind'} vorbereitet. „Öffnen“ zeigt sie zum Prüfen.` : pause ? '' : fertig ? 'Der Stapel ist fertig.' : 'Keine Arbeit fertig geworden.'].filter(Boolean).join(' '), art = (n || fertig) && !pause ? 'ok' : 'warn';
+      say(msg, text, art);
+      if (hier) showTab('stapel'); else if (S.tab !== 'stapel') say($('#offenMsg'), `Korrekturstapel: ${text}`, art);
     }
   }
   // Arbeit aus dem Stapel öffnen; die gerade offene kommt vorher dorthin zurück. ort: Reiter und Schritt, an dem es weitergehen soll
   const stapelOpen = einmal(async (r, ort, versuch) => {
-    if (STAPEL.running || !r.snap || S.stapelId === r.id || laufSperre()) return false;
+    if (STAPEL.hier || r.status === 'läuft' || !r.snap || S.stapelId === r.id || laufSperre()) return false;
     const msg = $('#stapelMsg'), los = await sperren(r.id);
     let weg = false;
     say(msg, '');
@@ -13174,6 +13319,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   $('#stapelInput').addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; stapelAdd(fs); });
   $('#stapelRun').addEventListener('click', stapelRun);
+  $('#laufGo').addEventListener('click', () => showTab('stapel'));
   $('#stapelStop').addEventListener('click', () => { STAPEL.stop = true; renderStapel(); say($('#stapelMsg'), 'Hält nach der laufenden Arbeit an.', 'info'); });
   $('#stapelClear').addEventListener('click', async () => {
     if (!(await askYes('Stapel leeren', 'Alle Arbeiten im Stapel werden von diesem Gerät gelöscht, auch fertig vorbereitete.', 'Löschen'))) return;
@@ -13218,7 +13364,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const w = MV.what || mvDefault();
     if (w === 'arbeit' && !S.pages.length) return say(mvMsg, 'Gerade ist keine Arbeit geöffnet. Zuerst Fotos hinzufügen oder eine Arbeit aus dem Stapel öffnen.', 'warn');
     if (w === 'stapel' && !STAPEL.list.length) return say(mvMsg, 'Der Stapel ist leer.', 'warn');
-    if (w !== 'vorlage' && STAPEL.running) return say(mvMsg, 'Bitte warten, bis der Stapel fertig ist oder angehalten wurde.', 'warn');
+    if ((w === 'stapel' && STAPEL.running) || (w === 'arbeit' && STAPEL.hier)) return say(mvMsg, 'Bitte warten, bis der Stapel fertig ist oder angehalten wurde.', 'warn');
     const name = `KI-KA-deeb_${w === 'vorlage' ? 'Korrekturvorlage' : w === 'arbeit' ? 'Arbeit' : 'Stapel'}_${new Date().toISOString().slice(0, 10)}.json`;
     let blob = MV.ready && MV.readyFor === w ? MV.ready : null;
     if (!blob) {
@@ -13307,8 +13453,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   });
   $('label[for="moveImport"]').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#moveImport').click(); } });
   $('#deviceMove').addEventListener('toggle', () => { if ($('#deviceMove').open) mvPaint(); });
-  stapelLoad();
-  KT._stapel = { STAPEL, OFFEN, snapshot, restore, stapelRun, stapelOpen, stAll, nextFreeNo, sichern, ofTx };
+  if (!KT.LAEUFER) stapelLoad();
+  KT._stapel = { STAPEL, OFFEN, einrichten, eine, snapshot, restore, stapelRun, stapelOpen, stAll, nextFreeNo, sichern, ofTx };
   Object.assign(KT._t, { lnOf, photoOf, rowsOf, backupData, applySetup, clearExam, retryMap: (pi) => retryMap(pi, document.createElement('button')), mapStatus, mapAll: (b) => mapAll(b || document.createElement('div')), exportOpen, vorlageDiff, templateDrift, statShift, renderDrift, buildDocx, logStats, logExam, ewhSig2, updExport, doExport });
 
   /* ---------- Drag & Drop, Eingaben ---------- */
@@ -13340,10 +13486,34 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   RUN.tr = exclusive('lauf', RUN_BTNS, mitMerker('tr', runTranscription));
   RUN.corr = exclusive('lauf', RUN_BTNS, mitMerker('corr', runCorrection));
   $('#ewhRun').addEventListener('click', exclusive('ewh', '#ewhRun', runEwh));
-  $('#trRun').addEventListener('click', () => RUN.tr());
+  /* „Danach gleich korrigieren“: nach dem Abschreiben ohne Zwischenhalt weiter, wenn es nichts zu klären gibt. Sonst bleibt KI-KA
+     wie gewohnt bei der Abschrift stehen und sagt, warum. Eine schon korrigierte Arbeit wird nie von selbst neu korrigiert. */
+  function trUnklar() {
+    let n = 0, aus = false;
+    for (const p of S.pages) {
+      const z = p.text.split('\n'), tr = p.tr;
+      n += tr.hints.filter((x) => !x.error && !x.auto).length + new Set([...unsureLive(tr, z).map((u) => u.zeile), ...z.map((t, k) => (hasIllegible(t) ? k + 1 : 0)).filter(Boolean)]).size;
+      if (tr.gegen === 'fail' || (tr.nach && tr.nach.ok === false)) aus = true;
+    }
+    return n ? `${n} ${n === 1 ? 'Stelle ist' : 'Stellen sind'} unsicher` : aus ? 'Das Gegenlesen ist ausgefallen' : '';
+  }
+  const zurKorrektur = () => { RUN.corr(); requestAnimationFrame(() => $('#corrRun').scrollIntoView({ behavior: smooth(), block: 'start' })); };
+  $('#trRun').addEventListener('click', async () => {
+    if (!(await RUN.tr()) || !$('#optDirekt').checked || S.corrected) return;
+    const grund = trUnklar();
+    if (grund) say($('#corrMsg'), `${grund}. Deshalb noch nicht korrigiert.`, 'warn'); else zurKorrektur();
+  });
+  // ohne Halt bei der Abschrift muss der Nachteilsausgleich schon hier gewählt werden: derselbe Schalter, zweimal zu sehen (Stand: showTab)
+  function lrsFotos() { $('#lblLrsF').hidden = !$('#optDirekt').checked; $('#optLrsF').checked = $('#optLrs').checked; }
+  $('#optLrsF').addEventListener('change', (e) => { $('#optLrs').checked = e.target.checked; $('#optLrs').dispatchEvent(new Event('change', { bubbles: true })); });
+  try { $('#optDirekt').checked = localStorage.getItem('kt-deeb-direkt-v1') === '1'; } catch (e) { /* ohne Speicher: aus */ }
+  $('#optDirekt').addEventListener('change', (e) => {
+    try { if (e.target.checked) localStorage.setItem('kt-deeb-direkt-v1', '1'); else localStorage.removeItem('kt-deeb-direkt-v1'); } catch (x) { /* gilt dann nur bis zum Neuladen */ }
+    lrsFotos();
+  });
   $('#corrRun').addEventListener('click', () => RUN.corr());
   // Fortschritt und mögliche Fehlermeldungen stehen bei der Abschrift – dorthin wechseln
-  $('#recorrect').addEventListener('click', () => { showTab('abschrift'); RUN.corr(); requestAnimationFrame(() => $('#corrRun').scrollIntoView({ behavior: smooth(), block: 'start' })); });
+  $('#recorrect').addEventListener('click', () => { showTab('abschrift'); zurKorrektur(); });
   $('#optBegr').addEventListener('change', renderBegrEd);
   $('#exportBtn').addEventListener('click', exclusive('export', '#exportBtn', doExport));
   $('#shareDocx').addEventListener('click', async () => {
@@ -13371,6 +13541,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   $('#backStapelBtn').addEventListener('click', backToStapel);
   // nur warnen, wenn wirklich etwas verloren ginge: ein Lauf der KI oder ein Stand, der sich nicht sichern ließ
   window.addEventListener('beforeunload', (e) => {
+    if (KT.LAEUFER) return; // dort fragt die Hauptseite
     sichern();
     if (STAPEL.running || busy.size || (S.pages.length && (OFFEN.fehler || !OFFEN.t))) { e.preventDefault(); e.returnValue = ''; }
   });
@@ -13394,6 +13565,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   // Hinweise vor der ersten Nutzung: einmal je Gerät bestätigen
   (() => {
     const KEY = 'kt-hinweis-v1', d = $('#hinweisDlg');
+    if (KT.LAEUFER) return;
     try { if (localStorage.getItem(KEY)) return; } catch (e) { /* ohne Speicher: jedes Mal zeigen */ }
     let ok = false;
     const show = () => { if (!ok && !d.open) d.showModal(); };
