@@ -1198,8 +1198,8 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <div class="seg wrap" id="modusSeg" role="group" aria-labelledby="hModus"><button data-v="sprache">nur Sprache &amp; Darstellung</button><button data-v="inhalt">Sprache, Darstellung &amp; Inhalt</button></div>
       <div class="bau" id="bauBox" role="group" aria-label="Bausteine der Vollkorrektur" hidden>
         <label class="check"><input type="checkbox" id="bauRand"> <span>Randzeichen zum Inhalt – <span class="check-inl">✓, f, genauer … und farbige Markierungen je Kriterium</span></span></label>
-        <label class="check"><input type="checkbox" id="bauGs"> <span>Gesamtsatz unter der Arbeit – <span class="check-inl">wichtigster nächster Schritt</span></span></label>
-        <label class="check"><input type="checkbox" id="bauRm"> <span>Rückmeldung – <span class="check-inl">Stärken, Baustellen und Übungen</span></span></label>
+        <label class="check"><input type="checkbox" id="bauGs"> <span>Feedbacksatz unter der Arbeit</span></label>
+        <label class="check"><input type="checkbox" id="bauRm"> <span>Differenzierte Rückmeldung – <span class="check-inl">Stärken, Baustellen und Übungen</span></span></label>
       </div>
       <p class="mhint" id="modusHint"></p>
     </section>
@@ -1396,6 +1396,7 @@ Regeln: kurze Spiegelstriche, konkret, mit Beispielen in Anführungszeichen. Nur
       <p class="msg" id="stapelMsg" hidden></p>
       <details class="fold" id="stapelNacht">
         <summary>Mehrere Arbeiten (Stapel) über Nacht korrigieren lassen</summary>
+        <p class="namen-warn" id="batchHinweis"><strong>Noch nicht umgesetzt: Nachtlauf zum halben Preis (Batch)</strong>Der Stapel läuft, kostet je Arbeit aber genauso viel wie einzeln.</p>
         <p class="mhint">KI-KA verarbeitet die Texte und korrigiert eine Arbeit nach der anderen – im gewählten Umfang. Was „bereit“ ist, kannst du sofort öffnen und prüfen, die übrigen laufen dabei weiter.</p>
         <p class="mhint">Über Nacht: iPad ans Ladekabel, Safari mit KI-KA offen lassen. KI-KA hält den Bildschirm wach. Fällt das Netz aus oder ist die KI überlastet, wartet KI-KA und macht danach von selbst weiter. Wird der Bildschirm doch gesperrt, geht es nach dem Entsperren weiter. Hat Safari die Seite dabei neu geladen, starte den Stapel noch einmal: Fertige Schritte bleiben erhalten.</p>
         <div class="drop big" id="stapelDrop">
@@ -6656,7 +6657,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.10.0';
+  KT.VERSION = '10.10.1';
   const $ = (s, r = document) => r.querySelector(s);
   $('#fussVersion').textContent = KT.VERSION;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -7772,17 +7773,18 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   function defaultFbLang() { return S.fach === 'Englisch' && S.stufe && !['5', '6', '7'].includes(S.stufe) ? 'en' : 'de'; }
   // Erklärung unter der Auswahl: was die gewählten Bausteine ergeben
   function modusHint() {
-    if (S.umfang === 'sprache') return 'Originalbögen mit Korrekturzeichen zur Sprache am Rand\n+ Punktvorschläge zur Darstellungsleistung\nExport: Seiten der Arbeit mit Korrekturzeichen für die inhaltliche Weiterkorrektur';
-    const b = S.bau, t = ['Wie „nur Sprache & Darstellung“'];
+    if (S.umfang === 'sprache') return 'Originalbögen bzw. Abschrift mit Korrekturzeichen zur Sprache am Rand\n+ Punktvorschläge zur Darstellungsleistung\n\nExport:\nSeiten der Arbeit mit Korrekturzeichen für die inhaltliche Weiterkorrektur';
+    const b = S.bau, t = ['Wie „nur Sprache & Darstellung“', '']; // leere Einträge: Absatz
     if (!anyBau(b)) t.push('+ Punktvorschlag mit Begründung je Inhaltskriterium (mit Stellen im Text), Vorschlag für ein abschließendes Feedback und grobe Note – nur am Bildschirm');
     else {
-      t.push('+ Punktvorschlag mit Begründung je Kriterium, Note');
-      if (b.rand) t.push('+ Randzeichen zum Inhalt und farbige Markierungen je Kriterium');
+      if (b.rand) t.push('+ Randzeichen und Anmerkungen zum Inhalt');
+      t.push('+ Punktvorschlag mit Begründung für jedes Kriterium sowie Notenvorschlag');
+      if (b.gs || b.rm) t.push('');
       if (b.gs) t.push('+ Gesamtsatz unter der Arbeit');
       if (b.rm) t.push('+ Rückmeldung mit Stärken, Baustellen und Übungen');
     }
-    t.push('Jeder Haken nimmt einen Baustein der Vollkorrektur dazu; alle drei ergeben die Vollkorrektur.');
-    t.push('Export wählbar: Fotos der Arbeit oder Abschrift mit Korrekturzeichen' + (anyBau(b) ? ' oder nur der ausgefüllte Erwartungshorizont' : ''));
+    t.push('', 'Export wählbar:', 'Fotos der Arbeit oder Abschrift mit Korrekturzeichen');
+    if (anyBau(b)) t.push('oder', 'nur der ausgefüllte Erwartungshorizont');
     return t.join('\n');
   }
   function paintDepth() {
