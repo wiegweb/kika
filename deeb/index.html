@@ -107,6 +107,8 @@ h1 .dash { display: inline-block; width: .34em; height: .11em; margin: 0 .07em 0
 .ai-status[data-state="noimages"], .ai-status[data-state="none"] { color: #fff; }
 .ctx-row { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .ctx-row .ctx { flex: 1 1 auto; min-width: 0; }
+.ctx-s { flex: none; font-size: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .ctx-s { display: none; } }
 .tok-chip { flex: none; margin-left: auto; background: none; border: 0; color: var(--muted); font: 500 13px/1 var(--font); font-variant-numeric: tabular-nums; padding: 8px 6px; min-height: 32px; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .tok-chip:hover, .tok-chip:focus-visible { color: inherit; }
 .tok-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
@@ -900,6 +902,8 @@ tr.kr.open .ktog .ktx, .hk.open .ktog .ktx { display: block; overflow: visible; 
 
 /* 1 Kopfbild nur beim Einrichten: in den Arbeitsschritten gehört der Platz der Klausur */
 #secModus { margin: 14px 0; }
+.offen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 14px 0 0; padding: 8px 10px 8px 16px; border-radius: var(--r); background: var(--raise-2); }
+body:not([data-all])[data-tab]:not([data-tab="setup"]) .offen { display: none; }
 #modusHint { white-space: pre-line; line-height: 1.5; }
 body:not([data-all])[data-tab]:not([data-tab="setup"]) #secModus { display: none; }
 body:not([data-all])[data-tab]:not([data-tab="setup"]) .hero { display: none; }
@@ -1177,8 +1181,10 @@ body[data-modus="sprache"] #passSeg, body[data-modus="hinweise"] #passSeg { disp
       <nav class="tabs" aria-label="Schritte"><ol id="stepNav"></ol></nav>
       <button id="aiStatus" class="ai-status" data-state="pending" type="button" aria-haspopup="dialog" aria-label="Einstellungen"><span class="gear" data-ic="zahnrad"></span><span class="txt" role="status">Verbindung wird geprüft …</span><span class="dot" aria-hidden="true"></span></button>
     </div>
-    <div class="ctx-row"><p class="ctx" id="ctxLine" hidden></p><button class="tok-chip" id="tokBtn" type="button" hidden aria-haspopup="dialog"></button></div>
+    <div class="ctx-row"><p class="ctx" id="ctxLine" hidden></p><span class="ctx-s" id="ctxStand" hidden></span><button class="tok-chip" id="tokBtn" type="button" hidden aria-haspopup="dialog"></button></div>
   </header>
+  <p class="msg" id="offenMsg" hidden></p>
+  <div class="offen" id="offenBar" hidden></div>
 
   <section class="card" id="secModus" aria-labelledby="hModus">
       <h2 id="hModus"><span class="ic" data-ic="korrektur"></span><span class="t">Was soll untersucht werden?</span></h2>
@@ -1364,6 +1370,7 @@ Regeln: kurze Spiegelstriche, konkret, mit Beispielen in Anführungszeichen. Nur
       </div>
       <p class="msg" id="pageMsg" hidden></p>
       <div class="thumbs" id="thumbs"></div>
+      <div class="sfoot" id="neuBox" hidden><button class="linkbtn" id="neuBtn" type="button">Andere Arbeit beginnen</button></div>
       <label class="check"><input type="checkbox" id="optCheck" checked> Abschrift gegenlesen</label>
       <p class="mhint">Die KI vergleicht ihre Abschrift noch einmal mit dem Foto und sucht Stellen, an denen sie Schülerfehler stillschweigend verbessert oder sich verlesen hat. Ein Aufruf je Seite. Bei unsicherer Abschrift können zusätzliche Detailprüfungen anfallen.</p>
       <div class="actions"><button class="btn primary" id="trRun" type="button"><span class="bi" data-ic="abschrift"></span>Text verarbeiten</button></div>
@@ -1374,14 +1381,15 @@ Regeln: kurze Spiegelstriche, konkret, mit Beispielen in Anführungszeichen. Nur
       <span id="stapelBox" hidden></span>
       <h2 id="hStapel"><span class="ic" data-ic="stapel"></span><span class="t">Korrekturstapel</span> <span class="count" id="stapelMeta">noch leer</span></h2>
       <p class="mhint">Alle Arbeiten hier gehören zu einem Klassensatz und werden mit der aktuellen Korrekturvorlage (Erwartungshorizont unter „Einrichten“) korrigiert. Korrigierte Arbeiten bleiben mit Häkchen unten stehen und lassen sich mit „Öffnen“ nachbessern.</p>
+      <p class="mhint">Jede Arbeit wird laufend gesichert, nur auf diesem Gerät und bis 14 Tage nach der letzten Änderung. Öffne KI-KA in Safari mindestens einmal pro Woche: Webseiten, die sieben Tage nicht benutzt wurden, kann Safari leeren.</p>
       <p class="namen-warn"><strong>Ohne Namen fotografieren oder scannen!</strong>Name vorher mit einem kleinen Zettel abdecken oder außerhalb des Bildausschnitts lassen – auf jeder Seite.</p>
       <ul class="stapel" id="stapelList"></ul>
       <div class="actions"><button class="linkbtn" id="stapelClear" type="button">Stapel leeren</button></div>
       <p class="msg" id="stapelMsg" hidden></p>
       <details class="fold" id="stapelNacht">
         <summary>Mehrere Arbeiten (Stapel) über Nacht korrigieren lassen</summary>
-        <p class="mhint">KI-KA verarbeitet die Texte und korrigiert eine Arbeit nach der anderen – im gewählten Umfang. Morgens öffnest du jede Arbeit, prüfst die Vorschläge und korrigierst weiter wie gewohnt. Die Arbeiten bleiben 14 Tage auf diesem Gerät; korrigierte stehen mit Häkchen unten in der Liste.</p>
-        <p class="mhint">Über Nacht: iPad ans Ladekabel, Safari mit KI-KA offen lassen. KI-KA hält den Bildschirm wach. Wird er doch gesperrt, hält Safari an; Arbeiten, die dabei abbrechen, holst du mit „Fehlerhafte erneut versuchen“ nach.</p>
+        <p class="mhint">KI-KA verarbeitet die Texte und korrigiert eine Arbeit nach der anderen – im gewählten Umfang. Morgens öffnest du jede Arbeit, prüfst die Vorschläge und korrigierst weiter wie gewohnt.</p>
+        <p class="mhint">Über Nacht: iPad ans Ladekabel, Safari mit KI-KA offen lassen. KI-KA hält den Bildschirm wach. Fällt das Netz aus oder ist die KI überlastet, wartet KI-KA und macht danach von selbst weiter. Wird der Bildschirm doch gesperrt, geht es nach dem Entsperren weiter. Hat Safari die Seite dabei neu geladen, starte den Stapel noch einmal: Fertige Schritte bleiben erhalten.</p>
         <div class="drop big" id="stapelDrop">
           <input type="file" id="stapelInput" class="vh" multiple accept="application/pdf,.pdf">
           <label for="stapelInput" class="btn"><span class="bi" data-ic="hoch"></span>PDFs hinzufügen</label>
@@ -3379,11 +3387,13 @@ Object.assign(KT, {
   const blob64 = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(new Error('Bild konnte nicht gelesen werden')); r.readAsDataURL(b); });
   // Fehler des Anbieters → dieselben Kennungen wie im Artefakt (plus ein paar eigene)
   function httpErr(status, body) {
-    let msg = '';
-    try { const j = JSON.parse(body); msg = (j.error && (j.error.message || j.error.type)) || j.message || ''; } catch (e) { msg = String(body || '').slice(0, 200); }
+    let msg = '', grund = '';
+    try { const j = JSON.parse(body); msg = (j.error && (j.error.message || j.error.type)) || j.message || ''; grund = (j.error && j.error.details && j.error.details.error_code) || ''; } catch (e) { msg = String(body || '').slice(0, 200); }
     const m = String(msg);
+    // Ausgabenlimit: kommt als 429 (oder 400), Warten hilft aber erst im nächsten Monat
     const code = status === 401 ? 'bad_key'
       : status === 402 || /credit balance|insufficient_quota|billing/i.test(m) ? 'no_credit'
+        : grund === 'enforced_spend_limit_reached' || /reached your specified .*usage limits/i.test(m) ? 'spend_limit'
         : status === 403 ? 'forbidden'
           : status === 404 || /model.*(not found|does not exist|not exist)|not_found/i.test(m) ? 'bad_model'
             : status === 413 || /too long|too large|context length|maximum context/i.test(m) ? 'prompt_too_large'
@@ -3395,9 +3405,16 @@ Object.assign(KT, {
     let r;
     try { r = await fetch(baseOf(c) + path, Object.assign({ headers: headersOf(c) }, init)); }
     catch (e) { if (e && e.name === 'AbortError') throw { code: 'cancelled' }; throw { code: 'network', message: (e && e.message) || '' }; }
-    if (!r.ok) throw httpErr(r.status, await r.text().catch(() => ''));
+    if (!r.ok) {
+      const e = httpErr(r.status, await r.text().catch(() => '')), w = Number(r.headers.get('retry-after'));
+      if (w > 0) e.wait = w; // Sekunden, falls der Anbieter eine Wartezeit nennt
+      throw e;
+    }
     return r;
   }
+  // Meldet der Anbieter den Fehler erst mitten in der Antwort, fehlt der HTTP-Status: aus der Fehlerart ableiten
+  const ERR_ST = { overloaded_error: 529, api_error: 500, server_error: 500, timeout_error: 504, rate_limit_error: 429, rate_limit_exceeded: 429, authentication_error: 401, billing_error: 402, permission_error: 403, not_found_error: 404, request_too_large: 413 };
+  const errStatus = (j) => (j.error && (ERR_ST[j.error.type] || ERR_ST[j.error.code])) || 400;
   function parseJson(text) {
     let t = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
     try { return JSON.parse(t); } catch (e) { /* weiter unten: nur den JSON-Teil nehmen */ }
@@ -3510,7 +3527,7 @@ Object.assign(KT, {
       throw e;
     }
     const reader = r.body.getReader(), dec = new TextDecoder();
-    let buf = '', text = '', stop = '';
+    let buf = '', text = '', stop = '', an = false; // an: die Antwort hat begonnen
     const use = { in: 0, out: 0, cw: 0, cr: 0, got: false };
     const report = () => { if (use.got && o.onUsage) { try { o.onUsage(use); } catch (e) { /* Zähler ist Nebensache */ } } };
     const take = (line) => {
@@ -3520,14 +3537,15 @@ Object.assign(KT, {
       let j;
       try { j = JSON.parse(d); } catch (e) { return; }
       let delta = '';
+      if (/^content_block/.test(j.type) || (j.choices && j.choices.length)) an = true;
       if (anth) {
-        if (j.type === 'error') throw httpErr(j.error && j.error.type === 'overloaded_error' ? 529 : 400, JSON.stringify(j));
+        if (j.type === 'error') throw httpErr(errStatus(j), JSON.stringify(j));
         if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') delta = j.delta.text || '';
         if (j.type === 'message_delta' && j.delta && j.delta.stop_reason) stop = j.delta.stop_reason;
         if (j.type === 'message_start' && j.message && j.message.usage) { const u = j.message.usage; use.in = u.input_tokens || 0; use.cw = u.cache_creation_input_tokens || 0; use.cr = u.cache_read_input_tokens || 0; use.out = u.output_tokens || 0; use.got = true; }
         if (j.type === 'message_delta' && j.usage && j.usage.output_tokens !== undefined) { use.in = j.usage.input_tokens ?? use.in; use.cw = j.usage.cache_creation_input_tokens ?? use.cw; use.cr = j.usage.cache_read_input_tokens ?? use.cr; use.out = j.usage.output_tokens; use.got = true; }
       } else {
-        if (j.error) throw httpErr(400, JSON.stringify(j));
+        if (j.error) throw httpErr(errStatus(j), JSON.stringify(j));
         const ch = j.choices && j.choices[0];
         if (ch && ch.delta && typeof ch.delta.content === 'string') delta = ch.delta.content;
         if (ch && ch.finish_reason) stop = ch.finish_reason;
@@ -3549,7 +3567,7 @@ Object.assign(KT, {
       openGate(true);
       report();
       if (e && e.name === 'AbortError') throw { code: 'cancelled' };
-      if (e && e.code) throw e;
+      if (e && e.code) { if (an) e.mid = true; throw e; }
       throw { code: 'network', mid: true, message: (e && e.message) || '' }; // Verbindung riss während der Antwort ab
     }
     report();
@@ -3743,7 +3761,14 @@ Object.assign(KT, {
      ohne neuen Aufruf – innerhalb der Sitzung immer, im Stapel zusätzlich dauerhaft (Zwischenstand je PDF).
      o.fresh (ausdrücklich „neu“) fragt trotzdem neu. Schlüssel enthalten keine Klartexte. */
   const memo = new Map(), reused = [];
+  // laufende Aufträge zur offenen Arbeit (Erwartungshorizont und Material gehören zum Klassensatz): so lange nicht die Arbeit wechseln
+  const laufend = new Set();
   async function json(prompt, o = {}) {
+    const k = {};
+    if (!['Erwartungshorizont lesen', 'Material lesen'].includes(o.step)) laufend.add(k);
+    try { return await json1(prompt, o); } finally { laufend.delete(k); }
+  }
+  async function json1(prompt, o) {
     const cp = KT.checkpoint;
     if (!crypto.subtle) return request(prompt, o);
     const images = await Promise.all((o.images || []).map(async b => digest(await b.arrayBuffer())));
@@ -3778,7 +3803,45 @@ Object.assign(KT, {
     if (o.cacheImages && AI.mode === 'schluessel') opts.cacheImages = true;
     return { opts, plan };
   }
+  /* Störungen (Anbieter überlastet, Nutzungslimit, keine Verbindung) liegen nicht an der Arbeit. Im Stapel sitzt niemand davor:
+     Dort wartet KI-KA und fragt in wachsenden Abständen neu, bis zu sechs Stunden lang. Eine Zeitüberschreitung wird dort einmal
+     wiederholt. Bei einer einzelnen Arbeit bleibt es bei „Erneut versuchen“. */
+  const STOERUNG = ['rate_limited', 'overloaded', 'network'];
+  const STOER = { s: [5, 15, 30, 60, 120, 300], max: 6 * 3600e3, blind: 60e3, seit: 0, wartend: new Set(), halt: null, zeigen: null };
+  // wartet ms; früher fertig, sobald das Netz zurück ist. Endet mit „cancelled“ bei Abbruch oder „Anhalten“
+  function stoerPause(ms, code, signal) {
+    return new Promise((res, rej) => {
+      const w = { code, bis: Date.now() + ms };
+      const ende = (f, x) => {
+        clearInterval(iv); window.removeEventListener('online', los); if (signal) signal.removeEventListener('abort', ab);
+        STOER.wartend.delete(w); if (STOER.zeigen) STOER.zeigen();
+        f(x);
+      };
+      const los = () => ende(res), ab = () => ende(rej, { code: 'cancelled' });
+      const iv = setInterval(() => { if (STOER.halt && STOER.halt()) ende(rej, { code: 'cancelled', halt: true }); else if (Date.now() >= w.bis) los(); }, 400);
+      window.addEventListener('online', los);
+      if (signal) signal.addEventListener('abort', ab, { once: true });
+      STOER.wartend.add(w); if (STOER.zeigen) STOER.zeigen();
+    });
+  }
   async function request(prompt, o = {}) {
+    for (let n = 0, zeit = 0, mitten = 0; ;) {
+      try { const r = await request1(prompt, o); STOER.seit = 0; return r; }
+      catch (e) {
+        const c = e && e.code;
+        if (!KT.stapelQuiet || (o.signal && o.signal.aborted)) throw e;
+        if (c === 'timeout' && !zeit) { zeit = 1; continue; }
+        // Reißt es immer wieder mitten in der Antwort ab, kostet jeder Versuch: nach dem vierten Mal anhalten
+        if (!STOERUNG.includes(c) || (e.mid && ++mitten > 3)) throw e;
+        STOER.seit = STOER.seit || Date.now();
+        if (Date.now() - STOER.seit > STOER.max) throw e;
+        console.warn(`KI-Störung (${o.step || 'Schritt'}: ${c}) – KI-KA wartet und fragt neu`);
+        await stoerPause(1000 * Math.max(STOER.s[Math.min(n, STOER.s.length - 1)], Math.min(e.wait || 0, 900)), c, o.signal);
+        n++;
+      }
+    }
+  }
+  async function request1(prompt, o) {
     if (!AI.s) throw { code: 'unavailable', message: 'KI nicht verfügbar' };
     await slot();
     const ctl = new AbortController();
@@ -3832,7 +3895,9 @@ Object.assign(KT, {
       const call = once().catch(async (e) => {
         if (again && e && e.code === 'network' && !ctl.signal.aborted) {
           console.warn(`KI-Verbindung (${o.step || 'Schritt'}) abgebrochen – zweiter Versuch`);
-          await visible(); await new Promise((r) => setTimeout(r, 1500));
+          // im Stapel höchstens eine Minute: Am Mac läuft auch ein verdeckter Tab weiter
+          await (KT.stapelQuiet ? Promise.race([visible(), new Promise((r) => setTimeout(r, STOER.blind))]) : visible());
+          await new Promise((r) => setTimeout(r, 1500));
           if (ctl.signal.aborted) throw e;
           streamed = 0; exact = null;
           return once().catch((e2) => { if (e2 && typeof e2 === 'object') e2.retried = true; throw e2; });
@@ -3876,6 +3941,7 @@ Object.assign(KT, {
       forbidden: 'Der Schlüssel darf dieses Modell oder diese Funktion nicht nutzen. Bitte in den Einstellungen (Zahnrad) prüfen.',
       bad_model: 'Das eingestellte Modell gibt es bei diesem Anbieter nicht. Prüfe, ob dein API-Zugang das Modell unterstützt.',
       no_credit: 'Das Guthaben beim KI-Anbieter reicht nicht aus.',
+      spend_limit: 'Das Ausgabenlimit in deinem Konto beim KI-Anbieter ist erreicht. Bitte dort prüfen.',
       overloaded: 'Der KI-Anbieter ist gerade überlastet. Kurz warten, dann „Erneut versuchen“.',
       network: e && e.mid ? 'Die Verbindung zum KI-Anbieter ist während der Antwort abgebrochen' + (e.retried ? ', auch beim zweiten Versuch' : '') + ' – oft, weil das Gerät gesperrt oder Safari verlassen wurde. Bitte „Erneut versuchen“.' : 'Keine Verbindung zum KI-Anbieter. Internet prüfen – möglich ist auch, dass der Anbieter Aufrufe direkt aus dem Browser nicht erlaubt.'
     };
@@ -4712,7 +4778,7 @@ Gib NUR JSON zurück:
 Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
 
-  KT.AI = { AI, route, ROUTES, family, connectionModel, init, json, digest: digestText, usage: usageApi, kid, inhaltTeile, einschTeile, validate, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfEachPage, pdfToText, pEWH, pAbschrift, pGegenlesen, pNachlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial, pVertieft, pAlternative };
+  KT.AI = { AI, STOER, STOERUNG, laufend, route, ROUTES, family, connectionModel, init, json, digest: digestText, usage: usageApi, kid, inhaltTeile, einschTeile, validate, MODELS, errText, connGet, connSet, connClear, listModels, testConn, parseJson, ANTHROPIC, OPENAI, maxImages, pWoerter, canvasToBlob, scaled, rotated, free, fileToCanvas, pageImages, loadPdf, pdfEachPage, pdfToText, pEWH, pAbschrift, pGegenlesen, pNachlesen, pSprache, pZweit, pInhalt, pEinschaetzung, pMaterial, pVertieft, pAlternative };
 })();
 
 </script>
@@ -6578,7 +6644,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
    ===================================================================== */
 'use strict';
 (function () {
-  KT.VERSION = '10.9.7-deeb.4';
+  KT.VERSION = '10.9.7-deeb.5';
   const $ = (s, r = document) => r.querySelector(s);
   $('#fussVersion').textContent = KT.VERSION;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -7028,6 +7094,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   KT.AI.usage.on(() => updTok());
 
   function openModal(title, bodyEl, buttons, opt) {
+    modalEnde(); modalZu = (opt && opt.zu) || null;
     const m = $('#modal');
     const card = $('.modal-card', m);
     card.innerHTML = '';
@@ -7053,7 +7120,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const f = card.querySelector('input,select,textarea,button');
     if (f) setTimeout(() => f.focus(), 30);
   }
-  let modalBack = null, modalT = 0;
+  let modalBack = null, modalT = 0, modalZu = null;
+  const modalEnde = () => { const f = modalZu; modalZu = null; if (f) f(); }; // auch bei Tippen daneben, Esc oder Wischen
   const REDUCED = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const smooth = () => (REDUCED() ? 'auto' : 'smooth');
   // Punkt, an dem zuletzt getippt/geklickt wurde: dort beginnen Fenster und Großansicht
@@ -7070,6 +7138,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const m = $('#modal');
     if (m.hidden || m.classList.contains('out')) return;
     if (sheetD) { sheetD = null; $('.modal-card', m).style.transition = ''; $('.modal-card', m).style.transform = ''; m.style.backgroundColor = ''; }
+    modalEnde();
     clearTimeout(modalT);
     if (REDUCED()) m.hidden = true;
     else { m.classList.add('out'); modalT = setTimeout(() => { m.hidden = true; m.classList.remove('out'); }, 170); }
@@ -7126,7 +7195,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const proj = y + ((v / 1000) * 0.998) / (1 - 0.998);
       if (proj > H * 0.5 && y > 4) {
         const fin = () => {
-          m.hidden = true; reset();
+          m.hidden = true; reset(); modalEnde();
           if (modalBack && document.contains(modalBack) && modalBack.focus) modalBack.focus();
           modalBack = null;
         };
@@ -7152,6 +7221,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('#viewer').hidden) closeViewer(); else closeModal(); } });
 
   /* ---------- Aufgabenliste (Fortschritt der KI) ---------- */
+  let laufFehler = null; // Stapel: woran die Arbeit gescheitert ist (die Meldung daneben ist nur Text)
   function runTasks(box, tasks, title, conc = 2) {
     return new Promise((resolve, reject) => {
       box.classList.remove('leaving'); box.hidden = false;
@@ -7204,6 +7274,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           if (done) return;
           x.s = 'err'; x.err = e; console.warn('Aufgabe fehlgeschlagen', x.t.label, e);
           if (KT.stapelQuiet) {
+            laufFehler = laufFehler || e;
             // Laufende Anfragen abschließen, keine neue Gruppe starten.
             st.filter(t => t.s === 'wait').forEach(t => { t.s = 'err'; });
           }
@@ -7291,16 +7362,21 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (S.tab === t.id) btn.setAttribute('aria-current', 'step'); else btn.removeAttribute('aria-current');
       btn.setAttribute('aria-label', `${t.label}${state === 'done' ? ' – erledigt' : state === 'warn' ? ' – Notenschlüssel fehlt' : state === 'count' ? ` – ${nSt} offene Arbeit${nSt === 1 ? '' : 'en'}` : ''}`);
     }
-    // Kopfzeile: woran gerade gearbeitet wird
-    const ctx = $('#ctxLine'), E = S.ewh;
-    if (ctx) {
-      const parts = [curMod() !== 'voll' ? MODI[curMod()] : '', S.fach, S.stufeLabel || 'Stufe fehlt', E && E.titel, E && E.kriterien.length ? `${KT.fmtNum(sum(E.kriterien.filter((k) => !k.zusatz).map((k) => KT.num(k.max))))} Punkte` : 'ohne Erwartungshorizont', `Arbeit ${S.examNo}`].filter(Boolean);
-      ctx.textContent = parts.join(' · ');
-      ctx.hidden = S.tab === 'setup';
-    }
+    updCtx();
     updTok();
     updSteps();
     saveSetupSoon();
+    sichernBald();
+  }
+  // Kopfzeile: woran gerade gearbeitet wird und bis wann es gesichert ist
+  function updCtx() {
+    const ctx = $('#ctxLine'), E = S.ewh;
+    if (!ctx) return;
+    const parts = [curMod() !== 'voll' ? MODI[curMod()] : '', S.fach, S.stufeLabel || 'Stufe fehlt', E && E.titel, E && E.kriterien.length ? `${KT.fmtNum(sum(E.kriterien.filter((k) => !k.zusatz).map((k) => KT.num(k.max))))} Punkte` : 'ohne Erwartungshorizont', `Arbeit ${S.examNo}`].filter(Boolean), st = $('#ctxStand');
+    ctx.textContent = parts.join(' · ');
+    ctx.hidden = S.tab === 'setup';
+    st.textContent = OFFEN.t && S.pages.length ? `gesichert ${stWhen(OFFEN.t).replace('heute ', '')}` : '';
+    st.hidden = ctx.hidden || !st.textContent;
   }
   // Schrittfolge zum Abschluss: Hinweise → Bewertung → Rückmeldung → Export. Jeder Schritt wird abgehakt.
   // Durchgang Sprache: Hinweise → Auswertung; Durchgang Inhalt: Hinweise → Bewertung → Rückmeldung → Export
@@ -8159,7 +8235,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
 
   /* ---------- Schritt 3: Seiten ---------- */
+  let ladend = 0;
   async function addPageFiles(files) {
+    ladend++; busy.add('seiten'); // erst sichern, wenn alle Seiten da sind: Eine halbe PDF fiele nach dem Neuladen nicht auf
+    try { await addPageFiles0(files); } finally { if (!--ladend) busy.delete('seiten'); sichernBald(); }
+  }
+  async function addPageFiles0(files) {
     const msg = $('#pageMsg');
     say(msg, '');
     for (const f of files) {
@@ -8434,6 +8515,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) f.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 250, easing: 'cubic-bezier(.23, 1, .32, 1)' });
     }
     $('#pageCount').textContent = S.pages.length ? `${S.pages.length} Seite${S.pages.length > 1 ? 'n' : ''}` : '';
+    $('#neuBox').hidden = !S.pages.length;
     updateNav();
   }
   /* ---------- Großansicht: Zoom mit zwei Fingern, Ziehen mit Schwung, nach unten wischen schließt ----------
@@ -9174,6 +9256,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.correcting = true;
     // misslingt der Lauf oder wird er abgebrochen, gilt die bisherige Korrektur weiter – mit den Zeilen, auf denen sie beruht
     const keep = { marks: S.marks, lines: S.lines, pageLines: S.pageLines, zweitFail: S.zweitFail, ln: new Map(S.pages.map((p) => [p, p.ln])) };
+    S._keep = keep; // für das Zwischenspeichern während des Laufs (snapshot)
     const txt0 = new Map(S.pages.map((p) => [p, p.text])); // Text, auf dem diese Korrektur beruht
     const run = runCorrection0(); // legt die neuen Zeilen gleich zu Beginn an (vor dem ersten Warten)
     // Abschrift geändert: Die bisherigen Markierungen passen bis zum Ende des Laufs nicht zu den neuen Zeilen –
@@ -9182,7 +9265,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     S.relined = S.corrected && S.lines !== keep.lines && sig(S.lines) !== sig(keep.lines);
     if (S.relined && S.tab === 'korrektur') showTab('abschrift');
     try { return await run; } finally {
-      S.correcting = false; S.relined = false;
+      S.correcting = false; S.relined = false; S._keep = null;
       if (S.marks === keep.marks) {
         S.lines = keep.lines; S.pageLines = keep.pageLines; S.zweitFail = keep.zweitFail; S._prevKeep = null;
         S.pages.forEach((p) => { const v = keep.ln.get(p); if (v === undefined) delete p.ln; else p.ln = v; });
@@ -10102,12 +10185,15 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       const p = S.pages[pi];
       const texts = (S.pageLines[lnOf(pi)] || []).map((li) => S.lines[li].display);
       const key = texts.join('\n');
-      if (p.geo && p.geo.key === key && p.prev) continue;
+      const da = !!(p.geo && p.geo.key === key); // auch nach dem Wiederöffnen: schon zugeordnete Wörter bleiben (bezahlt)
+      if (da && p.prev) continue;
       say(msg, `Fotos werden ausgemessen … Seite ${pi + 1} von ${S.pages.length}`, 'info');
       await new Promise((r) => setTimeout(r, 30));
-      let geo = null;
-      try { geo = await KT.LAYOUT.analyze(p.blob, texts); } catch (e) { console.warn('Ausmessen fehlgeschlagen', e); }
-      p.geo = { key, geo };
+      if (!da) {
+        let geo = null;
+        try { geo = await KT.LAYOUT.analyze(p.blob, texts); } catch (e) { console.warn('Ausmessen fehlgeschlagen', e); }
+        p.geo = { key, geo };
+      }
       if (!p.prev) {
         try { const c = await KT.AI.fileToCanvas(p.blob, 2000); p.prev = await KT.AI.canvasToBlob(c, 0.9); KT.AI.free(c); } catch (e) { p.prev = null; }
       }
@@ -10117,7 +10203,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   // je Seite eine KI-Anfrage: nummerierte Wortstücke der Zeilen → genaue Lage jedes Wortes
   // Wörter im Foto per KI zuordnen. Fällt eine Anfrage aus (Zeitlimit, Nutzungslimit, unvollständige Antwort), wird sie
   // einmal wiederholt; scheitert sie erneut, bleiben nur ihre Zeilen bei der lokalen Schätzung – der Rest der Seite gilt.
-  const FATAL = ['unavailable', 'not_granted', 'sampling_disabled', 'images_unavailable', 'bad_key', 'no_credit', 'forbidden', 'bad_model', 'session_expired'];
+  const FATAL = ['unavailable', 'not_granted', 'sampling_disabled', 'images_unavailable', 'bad_key', 'no_credit', 'spend_limit', 'forbidden', 'bad_model', 'session_expired'];
   const pause = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(res, ms); if (signal) signal.addEventListener('abort', () => { clearTimeout(t); rej({ code: 'cancelled' }); }, { once: true }); });
   // only: Menge der Abschriftzeilen (Index in S.lines), deren Wörter gebraucht werden – nur Zeilen mit Markierungen;
   // ohne only: alle Zeilen der Seite (Knopf „Erneut zuordnen“). Schon zugeordnete Zeilen werden nicht noch einmal gefragt.
@@ -11863,7 +11949,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         return;
       }
     }
-    const draft = !!opt.draft;
+    busy.add('export');
+    try { await exportieren(!!opt.draft, msg); } finally { busy.delete('export'); }
+  }
+  async function exportieren(draft, msg) {
     // Fotos: Wörter erst jetzt genau zuordnen lassen (nur Zeilen mit Markierungen, schon zugeordnete nicht noch einmal)
     let mapNote = '';
     if (exportBasis() === 'foto' && mapsOpen()) {
@@ -11930,11 +12019,11 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     say($('#exportMsg'), '');
     setBig(false);
     S.hints = null; S.darstFrei = []; S.korrModus = null; S.korrBau = null; S.stapelId = null; S.exported = false; S.exportSig = null;
+    offenEnde();
   }
   function stapelBack() { const b = $('#backStapelBtn'); if (b) b.hidden = !S.stapelId; }
   async function backToStapel() {
-    const cur = S.stapelId && STAPEL.list.find((x) => x.id === S.stapelId);
-    if (cur) { cur.snap = snapshot(); cur.te = Date.now(); cur.status = S.exported ? 'korrigiert' : 'offen'; try { await stPut(cur); } catch (e) { /* egal */ } }
+    if (!(await ablegen())) say($('#stapelMsg'), KEIN_PLATZ, 'warn');
     renderStapel();
     showTab('stapel');
   }
@@ -12185,29 +12274,49 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     });
     body.append(h('div', { class: 'actions' }, h('button', { class: 'btn small ghost', type: 'button', onclick: () => { S.strenge.k = {}; renderStrenge(); done(true); } }, 'Alle auf „mittel“')));
   }
-  function nextExam(fresh) {
-    const sid0 = S.stapelId;
-    const info = fresh === true && sid0 ? ' Die übrigen Arbeiten im Stapel bleiben erhalten.' : '';
-    const txt = S.exported
-      ? 'Die Word-Datei ist gespeichert, die korrigierte Arbeit bleibt im Korrekturstapel. Hier werden Seiten und Korrektur geleert; Fach, Stufe und Erwartungshorizont bleiben für die nächste Arbeit.'
-      : 'Die Word-Datei ist noch nicht gespeichert. Trotzdem Seiten und Korrektur leeren?';
-    openModal(fresh === true ? 'Neue Arbeit hochladen' : 'Nächste Arbeit korrigieren', h('p', null, txt + info), [
-      { label: S.exported ? (fresh === true ? 'Neue Arbeit beginnen' : 'Nächste Arbeit beginnen') : 'Trotzdem leeren', cls: 'primary', onclick: async () => {
-        const sid = S.stapelId;
-        if (S.exported && S.pages.length) { await keepCorrected(sid); renderStapel(); } // korrigierte Arbeit bleibt im Korrekturstapel
-        clearExam();
-        if (sid) { stapelDone(sid, fresh !== true); return; }
-        S.examNo += 1; S.exported = false;
-        showTab('fotos');
-      } },
-      { label: 'Abbrechen', cls: 'ghost' }
-    ]);
+  // Solange die KI an der offenen Arbeit arbeitet, nicht wechseln: Ihr Ergebnis käme sonst in der nächsten an
+  function laufSperre() {
+    if (!['lauf', 'export', 'seiten'].some((k) => busy.has(k)) && !KT.AI.laufend.size) return false;
+    openModal('Einen Moment noch', h('p', null, 'KI-KA ist mit dieser Arbeit gerade noch beschäftigt. Bitte warten, bis das fertig ist, oder den Lauf abbrechen.'), [{ label: 'OK', cls: 'primary' }]);
+    return true;
   }
+  // läuft der Schritt schon, gilt ein zweiter Tipp nicht
+  const einmal = (f) => { let an = false; return async (...a) => { if (an) return undefined; an = true; try { return await f(...a); } finally { an = false; } }; };
+  /* Weiter zur nächsten Arbeit. Ohne fertige Word-Datei (auch nach einem Entwurf) bleibt die Arbeit im Stapel;
+     gelöscht wird sie nur, wenn die Lehrkraft das ausdrücklich wählt. */
+  function nextExam(fresh) {
+    if (laufSperre()) return;
+    const neu = fresh === true, titel = neu ? 'Neue Arbeit hochladen' : 'Nächste Arbeit korrigieren';
+    const rest = neu && S.stapelId ? ' Die übrigen Arbeiten im Stapel bleiben erhalten.' : '';
+    const ab = { label: 'Abbrechen', cls: 'ghost' };
+    const weiter = (loeschen) => { setTimeout(() => examWeiter(neu, loeschen), 0); };
+    if (S.exported) return openModal(titel, h('p', null, 'Die Word-Datei ist gespeichert, die korrigierte Arbeit bleibt im Korrekturstapel. Hier werden Seiten und Korrektur geleert; Fach, Stufe und Erwartungshorizont bleiben für die nächste Arbeit.' + rest), [
+      { label: neu ? 'Neue Arbeit beginnen' : 'Nächste Arbeit beginnen', cls: 'primary', onclick: () => weiter() }, ab]);
+    openModal(titel, h('p', null, 'Von dieser Arbeit gibt es noch keine fertige Word-Datei. Sie bleibt mit allen Änderungen im Korrekturstapel.' + rest), [
+      { label: 'Im Stapel lassen und weiter', cls: 'primary', onclick: () => weiter() },
+      { label: 'Löschen …', cls: 'ghost', onclick: () => {
+        openModal('Arbeit löschen', h('p', null, 'Seiten, Abschrift und Korrektur dieser Arbeit werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.'), [{ label: 'Endgültig löschen', cls: 'danger', onclick: () => weiter(true) }, ab]);
+        return false;
+      } }, ab]);
+  }
+  const examWeiter = einmal(async (neu, loeschen) => {
+    const sid = S.stapelId, cur = sid && STAPEL.list.find((x) => x.id === sid), nach = cur ? cur.order : 0;
+    if (loeschen) await wegwerfen(); else if (!(await verlassen())) return;
+    clearExam();
+    // im Stapel der Reihe nach weiter; die gerade verlassene steht auf „geöffnet“ und kommt nicht gleich noch einmal
+    const da = (x) => x.status === 'fertig' && x.snap && bereit(x), L = STAPEL.list;
+    const nx = sid && !neu ? L.find((x) => da(x) && x.order > nach) || L.find(da) : null;
+    if (nx && await stapelOpen(nx)) return;
+    S.examNo = nextFreeNo();
+    renderStapel();
+    showTab(sid && !neu && L.some((x) => x.snap && x.status !== 'korrigiert') ? 'stapel' : 'fotos');
+  });
 
   /* ---------- Stapel: je Arbeit eine PDF, nacheinander abschreiben und korrigieren (z. B. über Nacht).
-     Fertige Arbeiten liegen in IndexedDB auf diesem Gerät, bis sie mit „Nächste Arbeit korrigieren“ verlassen werden; höchstens 14 Tage. ---------- */
+     Alle Arbeiten liegen in IndexedDB auf diesem Gerät, bis sie gelöscht werden; höchstens 14 Tage nach der letzten Änderung (siehe fristen). ---------- */
   const ST_DB = 'kika-stapel-deeb', ST_OS = 'arbeiten', ST_TAGE = 14;
-  const STAPEL = { list: [], running: false, stop: false, lock: null };
+  const STAPEL = { list: [], running: false, start: false, stop: false, lock: null, warte: null };
+  const KEIN_PLATZ = 'Dieses Gerät erlaubt hier keinen Speicher – der Stapel geht beim Neuladen verloren.';
   function stDb() {
     return new Promise((res, rej) => {
       const r = indexedDB.open(ST_DB, 1);
@@ -12232,6 +12341,17 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   const stPut = (rec) => stOp('readwrite', (os) => os.put(rec));
   const stDel = (id) => stOp('readwrite', (os) => os.delete(id));
   const stAll = () => stOp('readonly', (os) => os.getAll());
+  const stGet = (id) => stOp('readonly', (os) => os.get(id));
+  const neueId = () => 'st' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  // Safari verliert Dateien, die aus dem Speicher gelesen und so zurückgeschrieben werden (WebKit-Fehler 235687):
+  // vor dem Weiterarbeiten in den Arbeitsspeicher holen
+  const FOTO = ['blob', 'adjBase'];
+  const frisch = async (b) => { const d = await b.arrayBuffer(); return b instanceof File ? new File([d], b.name, { type: b.type }) : new Blob([d], { type: b.type }); };
+  async function fotosFrisch(snap) { // Ergebnis: Zahl der Fotos, die sich nicht mehr lesen lassen
+    let kaputt = 0;
+    for (const p of (snap && snap.pages) || []) for (const f of FOTO) if (p[f] instanceof Blob) try { p[f] = await frisch(p[f]); } catch (e) { kaputt++; console.warn('Foto nicht lesbar', e); }
+    return kaputt;
+  }
   // nur reine Daten speichern (keine Leinwände, Bildobjekte, Funktionen)
   function plain(v, d = 0) {
     if (v === null || typeof v !== 'object') return typeof v === 'function' ? undefined : v;
@@ -12246,14 +12366,17 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   }
   const EXAM_KEYS = ['workId', 'darBasis', 'inhBasis', 'darStr', 'lines', 'pageLines', 'marks', 'unplaced', 'points', 'reasons', 'notAssessed', 'suggested', 'checked', 'chkS', 'lrs', 'zweitFail', 'auffaellig', 'langCache', 'gesamtsatz', 'gsAdj', 'feedback', 'fbAlt', 'fbPick', 'gsAlt', 'gsPick', 'seen', 'roundUp', 'corrected', 'stale', 'exported', 'view', 'korrModus', 'korrBau', 'hints', 'darstFrei', 'pass', 'pg', 'abschn', 'kritOk', 'examNo', 'stellen', 'kiOrig', 'deepChk', 'fbVer', 'vorlage', 'statBasis', 'statAck', 'mkOk'];
   function snapshot() {
-    const o = { pages: S.pages.map((p) => { const q = Object.assign({}, p); delete q.url; delete q.absNum; delete q.prev; return plain(q); }) };
-    for (const k of EXAM_KEYS) if (S[k] !== undefined) o[k] = plain(S[k]);
+    const alt = S._keep && S._keep.marks === S.marks ? S._keep : null; // Korrektur läuft: bis zum Ergebnis gelten die bisherigen Zeilen
+    const o = { pages: S.pages.map((p) => { const q = Object.assign({}, p); delete q.url; delete q.absNum; delete q.prev; if (alt) q.ln = alt.ln.get(p); return plain(q); }) };
+    for (const k of EXAM_KEYS) { const v = alt && k !== 'marks' && k in alt ? alt[k] : S[k]; if (v !== undefined) o[k] = plain(v); }
+    if (!S.corrected) o.lrs = $('#optLrs').checked; // schon vor der Korrektur angehakt
     return o;
   }
   function restore(snap) {
     clearExam();
     S.pages = (snap.pages || []).map((p) => Object.assign(p, { url: URL.createObjectURL(p.blob) }));
     for (const k of EXAM_KEYS) if (snap[k] !== undefined) S[k] = snap[k];
+    PSEQ = Math.max(PSEQ, ...S.pages.map((p) => Number(String(p.id).slice(1)) || 0)); // neue Seiten bekommen keine schon vergebene Kennung
     KT.reserveIds([S.marks, S.unplaced]);
     // ältere Arbeiten ohne Bausteine: aus dem Umfang ableiten
     if (snap.korrBau === undefined) S.korrBau = S.corrected ? (S.korrModus === 'voll' ? { rand: true, gs: !!String(S.gesamtsatz || '').trim() || (S.gsAlt || []).length > 0, rm: !!S.feedback } : { rand: false, gs: false, rm: false }) : null;
@@ -12276,11 +12399,313 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (keepExp) { S.exported = true; S.exportSig = contentSig(); }
     updateNav();
   }
+  /* ---------- Offene Arbeit laufend sichern ----------
+     Ein Neuladen verliert nichts mehr; auf dem iPad lädt Safari Seiten im Hintergrund auch von selbst neu. Eigener Speicher neben
+     dem Stapel: je offener Arbeit ein Stand (stand:<Kennung>) und jedes Foto genau einmal (foto:<Kennung>:<Nr.>), als reine Bytes
+     (siehe frisch). Beim Verlassen kommt die Arbeit in den Stapel, danach wird der Stand gelöscht. */
+  const OF_DB = 'kika-offen-deeb', OF_OS = 'teile', OF_KEY = 'kt-deeb-offen-v1';
+  const ofLeer = () => ({
+    da: false, // Stand liegt im Speicher
+    t: 0, // zuletzt gesichert
+    sig: '', // was zuletzt gesichert wurde
+    inh: '', // Inhalt laut Stapeleintrag, ohne Lagedaten und Reiter
+    fotos: new Map(), n: 0, db: null, // Foto → Schlüssel in dieser Verbindung
+    basis: 0, // letzte Änderung des Stapeleintrags, aus dem die Arbeit stammt
+    partial: null, schritt: '', // bezahlte Antworten eines unfertigen Laufs; laufender Schritt (tr: Abschrift, corr: Korrektur)
+    zu: false, // wird gerade verlassen: nichts mehr sichern
+    fehler: 0, // Zeitpunkt des letzten Fehlschlags
+    los: null // gibt die Sperre gegen andere Tabs frei
+  });
+  const OFFEN = Object.assign({ gen: 0, timer: 0, erst: 0, lauf: Promise.resolve() }, ofLeer());
+  let ofDb = null, kiDa = null;
+  const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Antwortet der Speicher nicht mehr (Safari nach langer Pause im Hintergrund), nicht ewig warten
+  const fristig = (p, ms = 15000) => Promise.race([p, warte(ms).then(() => { throw new Error('Speicher antwortet nicht'); })]);
+  function ofOpen() {
+    if (!ofDb) {
+      const p = ofDb = new Promise((res, rej) => {
+        const r = indexedDB.open(OF_DB, 1);
+        r.onupgradeneeded = () => r.result.createObjectStore(OF_OS, { keyPath: 'k' });
+        r.onsuccess = () => { const db = r.result; db.onclose = db.onversionchange = () => { if (ofDb === p) ofDb = null; db.close(); }; res(db); };
+        r.onerror = () => rej(r.error);
+      });
+      p.catch(() => { if (ofDb === p) ofDb = null; });
+    }
+    return ofDb;
+  }
+  async function ofTx(mode, f) {
+    for (let n = 0; ; n++) {
+      try {
+        return await fristig(ofOpen().then((db) => new Promise((res, rej) => {
+          const tx = db.transaction(OF_OS, mode), r = f(tx.objectStore(OF_OS));
+          tx.oncomplete = () => res(r.result);
+          tx.onerror = tx.onabort = () => rej(tx.error || new Error('Speicher nicht verfügbar'));
+          if (mode === 'readwrite' && tx.commit) tx.commit(); // auch dann zu Ende schreiben, wenn die Seite gerade geschlossen wird
+        })));
+      } catch (e) {
+        // Safari trennt die Verbindung, wenn die App länger im Hintergrund war: einmal neu verbinden
+        const db = ofDb;
+        ofDb = null;
+        if (db) db.then((d) => d.close(), () => {});
+        if (n || (e && e.name === 'QuotaExceededError')) throw e;
+      }
+    }
+  }
+  const ofFotoKeys = (id) => IDBKeyRange.bound(`foto:${id}:`, `foto:${id};`); // „;“ folgt auf „:“
+  const ofWeg = (id) => ofTx('readwrite', (os) => { os.delete('stand:' + id); return os.delete(ofFotoKeys(id)); }).catch((e) => console.warn('Gesicherter Stand ließ sich nicht löschen', e));
+  // alle Stände (ohne Fotos), der jüngste zuerst; belegt: Kennungen, die gerade in einem Tab offen sind
+  async function ofAlle() {
+    const L = await ofTx('readonly', (os) => os.getAll(IDBKeyRange.bound('stand:', 'stand;')));
+    let belegt = new Set();
+    try { belegt = new Set((await navigator.locks.query()).held.map((l) => l.name)); } catch (e) { /* ohne Sperren (Safari vor 15.4) */ }
+    return L.sort((a, b) => b.te - a.te).map((s) => Object.assign(s, { belegt: belegt.has(`${OF_DB}:${s.id}`) }));
+  }
+  async function ofFotos(s) {
+    const teile = await ofTx('readonly', (os) => os.getAll(ofFotoKeys(s.id)));
+    const m = new Map(teile.map((x) => [x.k, new Blob([x.buf], { type: x.typ })]));
+    for (const p of s.snap.pages) for (const f of FOTO) if (typeof p[f] === 'string') { if (!m.has(p[f])) throw Object.assign(new Error('Foto fehlt im Speicher'), { kaputt: true }); p[f] = m.get(p[f]); }
+    s.fotos = new Map([...m].map(([k, b]) => [b, k]));
+    s.n = Math.max(0, ...teile.map((x) => Number(x.k.slice(x.k.lastIndexOf(':') + 1)) || 0));
+    return s;
+  }
+  /* Eine Arbeit ist immer nur in einem Tab offen. Ergebnis: Funktion zum Freigeben oder null (anderswo offen). Gewartet wird kurz,
+     weil beim Neuladen die alte Seite ihre Sperre erst einen Moment später abgibt. */
+  function sperren(id) {
+    if (!navigator.locks) return Promise.resolve(() => {});
+    return new Promise((res) => {
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 1500);
+      navigator.locks.request(`${OF_DB}:${id}`, { signal: ac.signal }, () => { clearTimeout(to); return new Promise((los) => res(los)); })
+        .catch((e) => { clearTimeout(to); res(e && e.name === 'AbortError' ? null : () => {}); });
+    });
+  }
+  // Kennung der offenen Arbeit in diesem Tab: überlebt nur das Neuladen. n zählt Wiederherstellungen, nach denen die Seite gleich wieder abgestürzt ist
+  const merker = () => { try { return JSON.parse(sessionStorage.getItem(OF_KEY)) || {}; } catch (e) { return {}; } };
+  const merken = (id, n = 0) => { try { if (id) sessionStorage.setItem(OF_KEY, JSON.stringify({ id, n })); else sessionStorage.removeItem(OF_KEY); } catch (e) { /* dann eben über den Stapel */ } };
+
+  const offenId = () => S.stapelId || S.workId;
+  const offenDa = () => S.pages.length > 0 || S.corrected;
+  // Zustand der offenen Arbeit, wie er gesichert würde: Fotos stehen darin nur mit ihrem Schlüssel; Lagedaten zählen mit Eckwerten
+  function stand() {
+    const id = offenId(), snap = snapshot(), fotos = new Map(), neu = [], { partial, schritt, basis } = OFFEN;
+    let n = OFFEN.n;
+    for (const p of snap.pages) for (const f of FOTO) {
+      const b = p[f];
+      if (!(b instanceof Blob)) continue;
+      let k = fotos.get(b) || OFFEN.fotos.get(b);
+      if (!k) { k = `foto:${id}:${++n}`; neu.push([b, k]); }
+      fotos.set(b, k); p[f] = k;
+    }
+    const cur = S.stapelId && STAPEL.list.find((x) => x.id === S.stapelId), ort = { tab: S.tab, pane: S.pane, basis: S.basis };
+    const lage = [], inh = JSON.stringify([snap, Object.keys(partial || {}).length], (k, v) => {
+      if (k === 'geo') lage.push(v && v.key !== undefined ? [v.key, v.mapKey, v.mapped, v.mapErr, v.mapStats] : v);
+      return k === 'thumb' || k === 'geo' ? undefined : v;
+    });
+    const sig = inh + JSON.stringify([lage, ort, schritt]);
+    return { sig, inh, fotos, neu, n, rec: { k: 'stand:' + id, id, name: cur ? cur.name : '', basis, neu: inh !== OFFEN.inh, ort, schritt, partial, snap } };
+  }
+  async function sichern0() {
+    if (OFFEN.zu || KT.stapelQuiet || STAPEL.running || busy.has('seiten') || (OFFEN.fehler && Date.now() - OFFEN.fehler < 15000)) return;
+    const gen = OFFEN.gen, id = offenId();
+    try {
+      if (!offenDa()) { // alle Seiten wieder entfernt
+        if (OFFEN.da) { Object.assign(OFFEN, { da: false, t: 0, sig: '', fotos: new Map() }); merken(null); updCtx(); await ofWeg(id); }
+        return;
+      }
+      const db = await fristig(ofOpen()).catch((e) => { ofDb = null; throw e; });
+      if (OFFEN.db !== db) { if (OFFEN.da) Object.assign(OFFEN, { fotos: new Map(), sig: '' }); OFFEN.db = db; } // neue Verbindung: Fotos sicherheitshalber noch einmal schreiben
+      const s = stand();
+      if (s.sig === OFFEN.sig) return;
+      OFFEN.n = s.n;
+      if (!OFFEN.los) {
+        const los = (await sperren(id)) || (() => {});
+        if (gen !== OFFEN.gen) return void los();
+        OFFEN.los = los;
+      }
+      const te = Date.now(), teile = [], bleibt = new Set(s.fotos.values()), weg = [...OFFEN.fotos.values()].filter((k) => !bleibt.has(k));
+      for (const [b, k] of s.neu) teile.push({ k, typ: b.type, buf: await b.arrayBuffer() });
+      if (gen !== OFFEN.gen) return;
+      const erst = !OFFEN.fotos.size; // kein Foto als gesichert bekannt: Reste unter dieser Kennung vorher wegräumen
+      await ofTx('readwrite', (os) => { if (erst) os.delete(ofFotoKeys(id)); for (const x of teile) os.put(x); for (const k of weg) os.delete(k); return os.put(Object.assign(s.rec, { te })); });
+      if (gen !== OFFEN.gen) return;
+      Object.assign(OFFEN, { da: true, t: te, sig: s.sig, fotos: s.fotos });
+      if (merker().id !== id) merken(id);
+      if (OFFEN.fehler) { OFFEN.fehler = 0; say($('#offenMsg'), ''); }
+    } catch (e) {
+      console.warn('Zwischenspeichern fehlgeschlagen', e);
+      if (gen !== OFFEN.gen) return;
+      OFFEN.fehler = Date.now(); OFFEN.t = 0;
+      say($('#offenMsg'), 'Diese Arbeit lässt sich gerade nicht zwischenspeichern (Speicher voll oder gesperrt). Nach einem Neuladen wäre sie weg – bitte bald als Word-Datei speichern.', 'warn');
+    }
+    updCtx();
+  }
+  // gleich sichern; immer nur ein Schreibvorgang zur Zeit
+  function sichern() {
+    clearTimeout(OFFEN.timer); OFFEN.timer = 0;
+    return (OFFEN.lauf = OFFEN.lauf.then(sichern0));
+  }
+  // nach einer Änderung: kurz sammeln, bei Dauerbetrieb spätestens nach vier Sekunden
+  function sichernBald() {
+    if (OFFEN.zu || KT.stapelQuiet || STAPEL.running || (!offenDa() && !OFFEN.da)) return;
+    if (!OFFEN.timer) OFFEN.erst = Date.now(); else if (Date.now() - OFFEN.erst > 4000) return;
+    clearTimeout(OFFEN.timer);
+    OFFEN.timer = setTimeout(sichern, 900);
+  }
+  for (const ev of ['click', 'input', 'change', 'keyup', 'pointerup']) document.addEventListener(ev, sichernBald, true);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sichern(); });
+  window.addEventListener('pagehide', () => { const { id } = merker(); if (id) merken(id); sichern(); }); // ordentlich verlassen: kein Absturz
+  setInterval(() => { if (offenDa() && document.visibilityState === 'visible') sichern(); }, 15000);
+  // die Arbeit ist vom Bildschirm (clearExam)
+  function offenEnde() {
+    clearTimeout(OFFEN.timer);
+    if (OFFEN.los) OFFEN.los();
+    say($('#offenMsg'), '');
+    Object.assign(OFFEN, ofLeer(), { timer: 0, gen: OFFEN.gen + 1 });
+    merken(null);
+  }
+  // Lauf an einer einzelnen Arbeit: bezahlte Antworten sofort sichern. Lädt die Seite mittendrin neu, fragt KI-KA danach nur, was noch fehlt
+  function mitMerker(schritt, fn) {
+    return async (...a) => {
+      if (KT.stapelQuiet) return fn(...a); // der Stapel führt seinen eigenen Zwischenstand
+      const vorher = S.marks;
+      OFFEN.schritt = schritt; OFFEN.partial = OFFEN.partial || {};
+      const save = () => Promise.race([sichern(), warte(3000)]); // ein lahmer Speicher hält den Lauf nicht auf
+      await save();
+      KT.checkpoint = { data: OFFEN.partial, save };
+      try { return await fn(...a); } finally {
+        KT.checkpoint = null; OFFEN.schritt = '';
+        if (schritt === 'tr' ? S.pages.every((p) => p.tr) : S.marks !== vorher) OFFEN.partial = null;
+        sichern();
+      }
+    };
+  }
+
+  // offene Arbeit als Eintrag im Stapel (eine einzelne bekommt ihren eigenen). false: nur im Arbeitsspeicher, nicht gespeichert
+  async function inStapel(status = 'offen') {
+    let r = STAPEL.list.find((x) => x.id === S.stapelId);
+    const gleich = !!r && !OFFEN.da && !OFFEN.fehler && stand().sig === OFFEN.sig; // seit dem Öffnen nichts geändert
+    if (!r) { r = { id: S.workId, name: `Arbeit ${S.examNo}`, order: Date.now(), t: 0, examNo: S.examNo, file: null, err: '' }; STAPEL.list.push(r); S.stapelId = r.id; }
+    r.snap = snapshot(); r.status = S.exported ? 'korrigiert' : status;
+    if (gleich) return true;
+    r.t = r.te = Date.now(); r.stand = OFFEN.t; // dieser Stand ist im Eintrag enthalten (standInStapel)
+    if (OFFEN.partial) r.partial = OFFEN.partial; else delete r.partial;
+    try { await fristig(stPut(r)); } catch (e) { console.warn('Stapel: Speichern fehlgeschlagen', e); return false; }
+    try { const q = await stGet(r.id); if (q && q.snap) r.snap = q.snap; } catch (e) { /* Fotos bleiben im Arbeitsspeicher */ }
+    return true;
+  }
+  // „Zurück zum Stapel“: Eintrag auffrischen, die Arbeit bleibt offen
+  async function ablegen() {
+    OFFEN.zu = true; await OFFEN.lauf;
+    const ok = await inStapel(), t = zuletzt(STAPEL.list.find((x) => x.id === S.stapelId));
+    OFFEN.zu = false;
+    if (ok && t !== OFFEN.basis) { // weitere Änderungen bauen jetzt auf dem neuen Eintrag auf
+      OFFEN.basis = OFFEN.t = t; OFFEN.inh = stand().inh;
+      if (OFFEN.da) { OFFEN.sig = ''; await sichern(); } else OFFEN.sig = stand().sig;
+    }
+    return ok;
+  }
+  // Arbeit verlassen: Sie liegt danach im Stapel. false: doch hier bleiben
+  async function verlassen(status) {
+    if (!offenDa()) { await sichern(); return true; } // räumt den Stand weg, falls alle Seiten entfernt wurden
+    const id = offenId();
+    OFFEN.zu = true; await OFFEN.lauf;
+    const ok = await inStapel(status);
+    if (!ok && !(await askYes('Nicht gespeichert', 'Der Speicher auf diesem Gerät ist voll oder gesperrt. Die Arbeit bliebe nur im Stapel, bis die Seite neu geladen wird. Trotzdem weiter?', 'Trotzdem weiter'))) { OFFEN.zu = false; return false; }
+    if (ok) await ofWeg(id);
+    return true;
+  }
+  // offene Arbeit löschen, auch ihren Eintrag im Stapel
+  async function wegwerfen() {
+    const id = offenId();
+    OFFEN.zu = true; await OFFEN.lauf;
+    STAPEL.list = STAPEL.list.filter((x) => x.id !== id);
+    try { await stDel(id); } catch (e) { /* egal */ }
+    await ofWeg(id);
+  }
+  // gesicherte Arbeit auf den Bildschirm holen; leert vorher alles
+  function zeigen(q) {
+    restore(q.snap);
+    S.stapelId = q.sid || null;
+    Object.assign(OFFEN, { da: !!q.fotos, t: q.t, basis: q.basis || 0, partial: q.partial || null, fotos: q.fotos || new Map(), n: q.n || 0, db: q.db || null, los: q.los });
+    const o = q.ort || {};
+    if (o.basis) { S.basis = o.basis; updExport(); }
+    if (S.corrected && stepsOf(S.pass).some(([v]) => v === o.pane)) { setPane(o.pane); if (o.pane === 'export' && !isLight()) renderBegrEd(); }
+    if (o.tab) showTab(o.tab);
+    const id = offenId(), { sig, inh } = stand();
+    Object.assign(OFFEN, { sig, inh: q.neu ? '' : inh });
+    merken(id, q.versuch || 0);
+    if (q.versuch) setTimeout(() => { if (merker().id === id) merken(id); }, 8000); // läuft stabil
+    renderStapel();
+  }
+  /* Stand in den Stapel übernehmen. Gelöscht wird er erst, wenn der Eintrag gespeichert ist. Hat sich der Eintrag inzwischen anderswo
+     geändert (etwa in einer älteren Fassung der Seite), bleiben beide – außer hier wurde die Arbeit nur angesehen. */
+  async function standInStapel(s) {
+    const alt = STAPEL.list.find((x) => x.id === s.id), fremd = !!alt && zuletzt(alt) !== s.basis;
+    if (alt && (alt.stand === s.te || (fremd && !s.neu))) { await ofWeg(s.id); return alt; } // im Eintrag steht schon alles, nur nicht mehr aufgeräumt
+    await ofFotos(s);
+    const kopf = alt && !fremd ? alt : { id: fremd ? neueId() : s.id, name: (s.name || `Arbeit ${s.snap.examNo}`) + (fremd ? ` (Stand ${stWhen(s.te)})` : ''), order: fremd ? alt.order + 0.5 : s.te, examNo: s.snap.examNo, file: null, err: '' };
+    const r = Object.assign({}, kopf, { snap: s.snap, t: s.te, te: s.te, status: s.snap.exported ? 'korrigiert' : 'fertig' });
+    if (s.partial) r.partial = s.partial; else delete r.partial;
+    await stPut(r);
+    if (kopf !== alt) { STAPEL.list.push(r); STAPEL.list.sort((a, b) => a.order - b.order); }
+    await ofWeg(s.id);
+    return kopf === alt ? Object.assign(alt, r) : r;
+  }
+  /* Beim Start: Die Arbeit, die in diesem Tab offen war, kommt gleich wieder auf den Bildschirm, an dieselbe Stelle. Alle anderen Stände
+     (Tab oder Safari geschlossen) kommen in den Stapel; an der letzten geht es unter „Einrichten“ mit einem Tipp weiter.
+     Ergebnis: Kennungen, die in einem anderen Tab offen sind. */
+  async function offenLaden() {
+    const ich = merker(), anderswo = new Set(), meine = STAPEL.list.find((x) => x.id === ich.id), nochmal = !!ich.id && !(ich.n >= 2);
+    let hier = null, letzte = null, auf = nochmal && !!meine && !!meine.snap;
+    for (const s of await ofAlle()) {
+      if (s.id === ich.id) { if (nochmal && (meine ? zuletzt(meine) === s.basis : !s.basis)) { hier = s; continue; } auf = false; } // Konflikt oder Absturz: nur in den Stapel
+      else if (s.belegt) { anderswo.add(s.id); continue; }
+      try { const r = await standInStapel(s); if (!letzte && r.status === 'fertig') letzte = [r, s.ort]; }
+      catch (e) {
+        console.warn('Ein gesicherter Stand ließ sich nicht übernehmen', e);
+        if (!e.kaputt) say($('#offenMsg'), 'Eine gesicherte Arbeit passt gerade nicht in den Korrekturstapel (Speicher voll). Sie bleibt gesichert. Bitte im Stapel Platz schaffen und die Seite neu laden.', 'warn');
+        else if (s.te < Date.now() - ST_TAGE * 864e5) await ofWeg(s.id);
+      }
+    }
+    if (hier || auf) {
+      const los = await sperren(ich.id);
+      await Promise.race([kiDa, new Promise((r) => setTimeout(r, 2000))]); // manche Knöpfe hängen von der Verbindung ab
+      if (!los) {
+        merken(null); anderswo.add(ich.id);
+        say($('#offenMsg'), 'Die Arbeit, die hier offen war, ist in einem anderen Tab geöffnet.', 'info');
+      } else if (!hier) { los(); await stapelOpen(meine, null, (ich.n || 0) + 1); } else {
+        try {
+          await ofFotos(hier);
+          if (offenDa() || busy.size) { los(); letzte = [await standInStapel(hier), hier.ort]; } // inzwischen schon etwas Neues begonnen
+          else {
+            zeigen({ snap: hier.snap, sid: meine && meine.id, t: hier.te, basis: hier.basis, neu: hier.neu, partial: hier.partial, fotos: hier.fotos, n: hier.n, db: await ofOpen(), los, ort: hier.ort, versuch: (ich.n || 0) + 1 });
+            if (meine) { meine.status = 'offen'; renderStapel(); }
+            if (hier.schritt && !(S.corrected && !S.stale)) say($(S.tab === 'fotos' ? '#pageMsg' : '#corrMsg'), `${hier.schritt === 'tr' ? 'Das Abschreiben' : 'Die Korrektur'} wurde durch das Neuladen unterbrochen. Bitte noch einmal starten – was schon fertig war, wird nicht noch einmal berechnet.`, 'warn');
+          }
+        } catch (e) {
+          console.error('Offene Arbeit ließ sich nicht wiederherstellen', e);
+          los(); clearExam();
+          const r = await ofTx('readonly', (os) => os.get(hier.k)).then(standInStapel).catch(() => null);
+          say($('#offenMsg'), r ? `„${r.name}“ ließ sich nicht wieder öffnen. Die Arbeit liegt im Korrekturstapel.` : 'Die zuletzt offene Arbeit ließ sich nicht wiederherstellen.', 'err');
+        }
+      }
+    }
+    if (letzte && letzte[0].status === 'fertig') {
+      const [r, ort] = letzte, b = $('#offenBar');
+      b._r = r;
+      b.replaceChildren(h('span', null, 'Zuletzt offen: ', h('strong', null, r.name), ` · ${stWhen(r.te)}`), h('button', { class: 'btn small', type: 'button', onclick: () => stapelOpen(r, ort) }, 'Weiter'));
+      b.hidden = false;
+    }
+    return anderswo;
+  }
   const ST_TXT = { wartet: 'wartet', 'läuft': 'läuft', fertig: 'bereit', fehler: 'Fehler', offen: 'geöffnet', korrigiert: 'korrigiert' };
   // „heute 14:32“, „gestern 9:05“, sonst „9.12. 14:32“
   const stWhen = (ts) => { if (!ts) return ''; const d = new Date(ts), now = new Date(), hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); const diff = Math.round((day(now) - day(d)) / 864e5); return diff === 0 ? `heute ${hm}` : diff === 1 ? `gestern ${hm}` : `${d.getDate()}.${d.getMonth() + 1}. ${hm}`; };
+  const zuletzt = (r) => Math.max(r.t || 0, r.te || 0); // letzte Änderung
+  const bereit = (r) => (r.status === 'fertig' || r.status === 'offen') && (!r.snap || r.snap.corrected); // sonst: angefangen, noch nicht korrigiert
   function renderStapel() {
     stapelBack();
+    const ob = $('#offenBar');
+    if (ob._r) ob.hidden = STAPEL.running || ob._r.status !== 'fertig' || !STAPEL.list.includes(ob._r);
     const ul = $('#stapelList');
     if (!ul) return;
     ul.innerHTML = '';
@@ -12289,16 +12714,16 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     const shown = L.filter((r) => r.status !== 'korrigiert').concat(L.filter((r) => r.status === 'korrigiert'));
     for (const r of shown) {
       const ready = r.status === 'fertig' || r.status === 'offen' || r.status === 'korrigiert';
-      ul.append(h('li', { 'data-st': r.status, class: S.stapelId === r.id ? 'cur' : null },
+      ul.append(h('li', { 'data-st': r.status === 'fertig' && !bereit(r) ? 'offen' : r.status, class: S.stapelId === r.id ? 'cur' : null },
         h('span', { class: 'sn' }, String(r.examNo)),
         h('span', { class: 'st-ok', 'aria-label': r.status === 'korrigiert' ? 'korrigiert' : null }, r.status === 'korrigiert' ? ic('check') : null),
         h('span', { class: 'st-n', title: r.name }, r.name, h('span', { class: 'st-t' }, stWhen(r.te || r.t))),
-        h('span', { class: 'st-s' }, r.status === 'läuft' && r.step ? r.step : r.status === 'fehler' && r.err ? `Fehler: ${r.err}` : ST_TXT[r.status] || r.status),
+        h('span', { class: 'st-s' }, r.status === 'läuft' && STAPEL.warte ? 'pausiert' : r.status === 'läuft' && r.step ? r.step : r.status === 'fehler' && r.err ? `Fehler: ${r.err}` : r.snap && r.status !== 'korrigiert' && !bereit(r) ? 'angefangen' : ST_TXT[r.status] || r.status),
         ready && S.stapelId !== r.id ? h('button', { class: 'btn small', type: 'button', disabled: STAPEL.running, onclick: () => stapelOpen(r) }, 'Öffnen') : null,
         !STAPEL.running && S.stapelId !== r.id ? h('button', { class: 'btn small ghost', type: 'button', 'aria-label': `${r.name} entfernen`, onclick: () => stapelRemove(r) }, '×') : null));
     }
     const n = (st) => L.filter((r) => r.status === st).length;
-    const done = n('fertig') + n('offen'), korr = n('korrigiert'), act = L.length - korr;
+    const done = L.filter(bereit).length, korr = n('korrigiert'), act = L.length - korr;
     $('#stapelMeta').textContent = L.length ? [act ? `${done} von ${act} bereit` : '', korr ? `${korr} korrigiert` : '', n('fehler') ? `${n('fehler')} Fehler` : ''].filter(Boolean).join(' · ') : 'noch leer';
     const todo = n('wartet') + n('fehler');
     $('#stapelRun').hidden = STAPEL.running;
@@ -12317,19 +12742,24 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
     if (pdfs.length < files.length) say(msg, 'Nur PDF-Dateien: je Arbeit eine PDF.', 'warn');
     let no = STAPEL.list.length ? nextFreeNo() : (S.pages.length || S.corrected ? S.examNo + 1 : S.examNo);
     for (const f of pdfs) {
-      const r = { id: 'st' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: f.name || 'Arbeit.pdf', order: Date.now() + STAPEL.list.length, t: Date.now(), status: 'wartet', examNo: no++, file: f, snap: null, err: '' };
+      const r = { id: neueId(), name: f.name || 'Arbeit.pdf', order: Date.now() + STAPEL.list.length, t: Date.now(), status: 'wartet', examNo: no++, file: f, snap: null, err: '' };
       STAPEL.list.push(r);
-      try { await stPut(r); } catch (e) { say(msg, 'Dieses Gerät erlaubt hier keinen Speicher – der Stapel geht beim Neuladen verloren.', 'warn'); }
+      try { await stPut(r); } catch (e) { say(msg, KEIN_PLATZ, 'warn'); }
     }
     renderStapel();
   }
   async function stapelRemove(r) {
+    // ohne fertige Word-Datei nicht mit einem Tipp neben „Öffnen“ verlieren
+    if (r.snap && r.status !== 'korrigiert' && !(await askYes('Arbeit löschen', `Von „${r.name}“ gibt es noch keine fertige Word-Datei. Trotzdem von diesem Gerät löschen?`, 'Löschen'))) return;
+    const los = await sperren(r.id);
+    if (!los) return say($('#stapelMsg'), `„${r.name}“ ist gerade in einem anderen Tab geöffnet.`, 'warn');
+    await ofWeg(r.id); los();
     STAPEL.list = STAPEL.list.filter((x) => x !== r);
     try { await stDel(r.id); } catch (e) { /* egal */ }
     renderStapel();
   }
   async function wake(on) { awake(on); } // Stapel: dieselbe gezählte Sperre wie jeder andere Lauf
-  const askYes = (title, text, okLabel) => new Promise((res) => openModal(title, h('p', null, text), [{ label: okLabel, cls: 'primary', onclick: () => res(true) }, { label: 'Abbrechen', cls: 'ghost', onclick: () => res(false) }]));
+  const askYes = (title, text, okLabel) => new Promise((res) => openModal(title, h('p', null, text), [{ label: okLabel, cls: 'primary', onclick: () => res(true) }, { label: 'Abbrechen', cls: 'ghost', onclick: () => res(false) }], { zu: () => res(false) }));
   // Gegenlesen im Stapel: gefundene stillschweigende Verbesserungen gleich zurücknehmen (die Lehrkraft sieht sie später als „übernommen“)
   function uniqueHint(line, hint) {
     const word = hint.abschrift, at = line.indexOf(word);
@@ -12349,25 +12779,37 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
       p.text = arr.join('\n');
     }
   }
+  // Störung im Stapellauf: sagen, worauf KI-KA wartet
+  function stoerZeigen() {
+    const w = [...KT.AI.STOER.wartend].sort((x, y) => x.bis - y.bis)[0] || null, war = STAPEL.warte;
+    STAPEL.warte = w;
+    if (w) say($('#stapelMsg'), `${w.code === 'network' ? 'Keine Verbindung zum KI-Anbieter.' : w.code === 'rate_limited' ? 'Das Nutzungslimit beim KI-Anbieter ist erreicht.' : 'Der KI-Anbieter ist überlastet.'} KI-KA wartet und versucht es ${w.bis - Date.now() < 60e3 ? 'gleich' : `um ${stWhen(w.bis).replace(/^.* /, '')} Uhr`} noch einmal.`, 'info');
+    else if (war) say($('#stapelMsg'), '');
+    if (!w !== !war) renderStapel();
+  }
+  const pauseGrund = (e) => (e.halt ? '' : e.mid ? 'Die Verbindung zum KI-Anbieter reißt immer wieder ab.' : e.code === 'network' ? 'Seit Stunden keine Verbindung zum KI-Anbieter.' : e.code === 'overloaded' ? 'Der KI-Anbieter ist seit Stunden überlastet.' : e.code === 'rate_limited' ? 'Das Nutzungslimit beim KI-Anbieter ist seit Stunden erreicht.' : KT.AI.errText(e));
   async function stapelRun() {
-    if (STAPEL.running) return;
+    if (STAPEL.running || STAPEL.start || laufSperre()) return;
     const msg = $('#stapelMsg');
     say(msg, '');
     if (needStufe(msg)) return;
     if (KT.AI.AI.state !== 'ready') return say(msg, KT.AI.AI.state === 'noimages' ? KT.AI.errText({ code: 'images_unavailable' }) : KT.AI.errText({ code: 'unavailable' }), 'err');
-    if ((S.pages.length || S.corrected) && !S.exported && !S.stapelId && !(await askYes('Stapel starten', 'Die Arbeit, die gerade offen ist, wird dafür geleert. Trotzdem starten?', 'Starten'))) return;
-    if (S.stapelId) { const cur = STAPEL.list.find((x) => x.id === S.stapelId); if (cur) { cur.snap = snapshot(); cur.te = Date.now(); cur.status = S.exported ? 'korrigiert' : 'fertig'; try { await stPut(cur); } catch (e) { /* egal */ } } }
+    STAPEL.start = true;
+    try { if (!(await verlassen('fertig'))) return; } finally { STAPEL.start = false; } // die offene Arbeit kommt in den Stapel
     STAPEL.running = true; STAPEL.stop = false;
     await wake(true);
     renderStapel();
+    let pause = null; // Lauf angehalten, weil es gerade nicht weitergeht – die übrigen Arbeiten bleiben auf „wartet“
+    Object.assign(KT.AI.STOER, { seit: 0, halt: () => STAPEL.stop, zeigen: stoerZeigen });
     try {
       for (const r of STAPEL.list.filter((x) => x.status === 'wartet' || x.status === 'fehler')) {
         if (STAPEL.stop) break;
         if (!r.file) { r.status = 'fehler'; r.err = 'PDF fehlt'; continue; }
         r.status = 'läuft'; r.err = ''; r.step = 'Seiten lesen'; renderStapel();
-        KT.stapelQuiet = true;
+        KT.stapelQuiet = true; laufFehler = null;
         try {
           clearExam();
+          try { r.file = await frisch(r.file); } catch (e) { throw new Error('PDF nicht mehr lesbar – bitte neu hinzufügen'); }
           S.examNo = r.examNo;
           S.workId = r.id;
           const cp = {data: r.partial || {}, pending: Promise.resolve()};
@@ -12385,7 +12827,12 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
           if (!S.corrected || S.stale) throw new Error($('#corrMsg').textContent || 'Korrektur fehlgeschlagen');
           r.snap = snapshot(); r.status = 'fertig'; const source = r.file, saved = r.partial; r.file = null; delete r.partial; r.te = Date.now();
           try { await stPut(r); } catch (e) { r.file = source; r.partial = saved; throw new Error('Speicher voll'); }
-        } catch (e) { r.status = 'fehler'; r.err = String((e && e.message) || e).slice(0, 140); }
+        } catch (e) {
+          const c = laufFehler && laufFehler.code;
+          // Störung, Schlüssel, Guthaben, „Anhalten“: liegt nicht an der Arbeit
+          if (laufFehler && (laufFehler.halt || KT.AI.STOERUNG.includes(c) || FATAL.includes(c))) { pause = laufFehler; r.status = 'wartet'; }
+          else { r.status = 'fehler'; r.err = String((e && e.message) || e).slice(0, 140); }
+        }
         const checkpoint = KT.checkpoint;
         KT.checkpoint = null;
         if (checkpoint) await checkpoint.pending;
@@ -12393,62 +12840,88 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
         r.step = '';
         try { if (r.status !== 'fertig') await stPut(r); } catch (e) { r.err += ' · Speichern fehlgeschlagen'; }
         renderStapel();
+        if (pause) break;
       }
     } finally {
-      KT.stapelQuiet = false;
+      KT.stapelQuiet = false; STAPEL.warte = null;
+      Object.assign(KT.AI.STOER, { halt: null, zeigen: null });
       clearExam();
       S.examNo = nextFreeNo();
       STAPEL.running = false;
       await wake(false);
       renderStapel();
       updateNav();
-      const n = STAPEL.list.filter((x) => x.status === 'fertig').length;
-      say(msg, n ? `${n} ${n === 1 ? 'Arbeit ist' : 'Arbeiten sind'} vorbereitet. „Öffnen“ zeigt sie zum Prüfen.` : 'Keine Arbeit fertig geworden.', n ? 'ok' : 'warn');
-      showTab('fotos');
+      const n = STAPEL.list.filter((x) => x.status === 'fertig' && bereit(x)).length, w = STAPEL.list.filter((x) => x.status === 'wartet').length;
+      say(msg, [pause ? ['Angehalten.', pauseGrund(pause), `${w} ${w === 1 ? 'Arbeit wartet' : 'Arbeiten warten'} noch.`].filter(Boolean).join(' ') : '',
+        n ? `${n} ${n === 1 ? 'Arbeit ist' : 'Arbeiten sind'} vorbereitet. „Öffnen“ zeigt sie zum Prüfen.` : pause ? '' : 'Keine Arbeit fertig geworden.'].filter(Boolean).join(' '), n && !pause ? 'ok' : 'warn');
+      showTab('stapel');
     }
   }
-  async function stapelOpen(r) {
-    if (STAPEL.running || !r.snap) return;
-    if (S.stapelId) { const cur = STAPEL.list.find((x) => x.id === S.stapelId); if (cur) { cur.snap = snapshot(); cur.te = Date.now(); cur.status = S.exported ? 'korrigiert' : 'offen'; try { await stPut(cur); } catch (e) { /* egal */ } } }
-    else if ((S.pages.length || S.corrected) && !S.exported && !(await askYes('Arbeit öffnen', 'Die Arbeit, die gerade offen ist, wird geleert. Trotzdem öffnen?', 'Öffnen'))) return;
-    restore(r.snap);
-    S.stapelId = r.id; r.status = 'offen';
-    try { await stPut(r); } catch (e) { /* egal */ }
-    renderStapel();
-  }
-  // nach „Nächste Klausur“: Arbeit aus dem Stapel löschen und die nächste fertige öffnen
-  // korrigierte Arbeit (Word-Datei erstellt) im Korrekturstapel ablegen – mit Häkchen, ganz unten
-  async function keepCorrected(sid) {
-    let r = sid && STAPEL.list.find((x) => x.id === sid);
-    if (!r) {
-      r = { id: 'st' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: `Arbeit ${S.examNo}`, order: Date.now(), t: Date.now(), examNo: S.examNo, file: null };
-      STAPEL.list.push(r);
+  // Arbeit aus dem Stapel öffnen; die gerade offene kommt vorher dorthin zurück. ort: Reiter und Schritt, an dem es weitergehen soll
+  const stapelOpen = einmal(async (r, ort, versuch) => {
+    if (STAPEL.running || !r.snap || S.stapelId === r.id || laufSperre()) return false;
+    const msg = $('#stapelMsg'), los = await sperren(r.id);
+    let weg = false;
+    say(msg, '');
+    if (!los) { say(msg, `„${r.name}“ ist schon in einem anderen Tab geöffnet.`, 'warn'); return false; }
+    try {
+      // jüngste Fassung nehmen: in einem anderen Tab gespeichert oder dort beim Schließen liegen geblieben
+      const q = await stGet(r.id).catch(() => null), s = await ofTx('readonly', (os) => os.get('stand:' + r.id)).catch(() => null);
+      if (q && q.snap && zuletzt(q) > zuletzt(r)) Object.assign(r, q);
+      if (s) try { await standInStapel(s); } catch (e) { if (!e.kaputt) throw e; }
+      const kaputt = await fotosFrisch(r.snap);
+      if (!(await verlassen())) { los(); return false; }
+      weg = true;
+      zeigen({ snap: r.snap, sid: r.id, t: zuletzt(r), basis: zuletzt(r), partial: r.partial, los, ort, versuch });
+      r.status = 'offen';
+      renderStapel();
+      if (kaputt) say($('#offenMsg'), 'Nicht alle Fotos dieser Arbeit lassen sich noch lesen.', 'warn');
+      return true;
+    } catch (e) {
+      console.error('Arbeit ließ sich nicht öffnen', e);
+      los();
+      if (weg) { clearExam(); showTab('stapel'); }
+      say(msg, `„${r.name}“ ließ sich nicht öffnen.`, 'err');
+      renderStapel();
+      return false;
     }
-    r.snap = snapshot(); r.status = 'korrigiert'; r.te = Date.now(); r.t = Date.now();
-    try { await stPut(r); } catch (e) { /* egal */ }
-  }
-  async function stapelDone(id, openNext = true) {
-    const kept = STAPEL.list.find((x) => x.id === id && x.status === 'korrigiert');
-    if (!kept) {
-      STAPEL.list = STAPEL.list.filter((x) => x.id !== id);
-      try { await stDel(id); } catch (e) { /* egal */ }
-    }
-    const nx = openNext ? STAPEL.list.find((x) => x.status === 'fertig' && x.snap) : null;
-    if (nx) { await stapelOpen(nx); return; }
-    S.examNo = nextFreeNo();
-    renderStapel();
-    showTab('fotos');
+  });
+  /* 14 Tage nach der letzten Änderung: Korrigierte Arbeiten werden gelöscht (die Word-Datei ist gespeichert). Alles andere geht nie
+     ohne Nachfrage verloren; wer den Dialog wegtippt, wird beim nächsten Start wieder gefragt. */
+  async function fristen(anderswo) {
+    const grenze = Date.now() - ST_TAGE * 864e5, alt = STAPEL.list.filter((r) => zuletzt(r) < grenze && r.id !== S.stapelId && !anderswo.has(r.id));
+    const korr = alt.filter((r) => r.status === 'korrigiert'), rest = alt.filter((r) => r.status !== 'korrigiert');
+    const loeschen = async (L) => {
+      STAPEL.list = STAPEL.list.filter((x) => !L.includes(x));
+      for (const r of L) { try { await stDel(r.id); } catch (e) { /* egal */ } }
+      renderStapel();
+    };
+    if (korr.length) { await loeschen(korr); say($('#stapelMsg'), `${korr.length === 1 ? 'Eine korrigierte Arbeit wurde' : `${korr.length} korrigierte Arbeiten wurden`} gelöscht: seit über 14 Tagen nicht geändert.`, 'info'); }
+    if (!rest.length) return;
+    const eins = rest.length === 1, namen = rest.slice(0, 4).map((r) => `„${r.name}“`).join(', ') + (rest.length > 4 ? ` und ${rest.length - 4} weitere` : '');
+    openModal(eins ? 'Alte Arbeit im Stapel' : 'Alte Arbeiten im Stapel', h('p', null, `${namen}: seit über 14 Tagen nicht geändert, noch ohne fertige Word-Datei.`), [
+      { label: 'Noch 14 Tage behalten', cls: 'primary', onclick: async () => {
+        for (const r of rest) {
+          r.t = Date.now();
+          try { const q = await stGet(r.id); await fotosFrisch(q.snap); if (q.file) q.file = await frisch(q.file); await stPut(Object.assign(q, { t: r.t })); } catch (e) { console.warn('Frist ließ sich nicht verlängern', e); }
+        }
+      } },
+      { label: eins ? 'Löschen' : 'Alle löschen', cls: 'danger', onclick: () => loeschen(rest) }]);
   }
   async function stapelLoad() {
+    let anderswo = new Set();
     try {
-      const all = await stAll(), old = Date.now() - ST_TAGE * 864e5;
-      for (const r of all) if (r.t < old) await stDel(r.id);
-      STAPEL.list = all.filter((r) => r.t >= old).sort((a, b) => a.order - b.order);
-      for (const r of STAPEL.list) if (r.status === 'läuft') r.status = 'wartet';
-      for (const r of STAPEL.list) if (r.status === 'offen') r.status = 'fertig';
-      if (STAPEL.list.length && !S.pages.length) S.examNo = Math.max(S.examNo, nextFreeNo());
+      STAPEL.list = (await stAll()).sort((a, b) => a.order - b.order);
+      for (const r of STAPEL.list) {
+        if (r.status === 'läuft') r.status = 'wartet';
+        if (r.status === 'offen') r.status = r.snap && r.snap.exported ? 'korrigiert' : 'fertig';
+      }
     } catch (e) { STAPEL.list = []; }
     renderStapel();
+    try { anderswo = await offenLaden(); } catch (e) { console.warn('Gesicherte Arbeiten nicht lesbar', e); }
+    if (STAPEL.list.length && !offenDa()) S.examNo = Math.max(S.examNo, nextFreeNo());
+    renderStapel();
+    await fristen(anderswo);
   }
   $('#stapelInput').addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; stapelAdd(fs); });
   $('#stapelRun').addEventListener('click', stapelRun);
@@ -12456,8 +12929,10 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   $('#stapelClear').addEventListener('click', async () => {
     if (!(await askYes('Stapel leeren', 'Alle Arbeiten im Stapel werden von diesem Gerät gelöscht, auch fertig vorbereitete.', 'Löschen'))) return;
     for (const r of STAPEL.list) { try { await stDel(r.id); } catch (e) { /* egal */ } }
+    const weg = STAPEL.list, belegt = new Set((await ofAlle().catch(() => [])).filter((s) => s.belegt).map((s) => s.id));
     STAPEL.list = [];
-    if (S.stapelId) S.stapelId = null;
+    for (const r of weg) if (r.id !== S.stapelId && !belegt.has(r.id)) await ofWeg(r.id); // auch liegen gebliebene Stände dieser Arbeiten
+    if (S.stapelId) { OFFEN.zu = true; await OFFEN.lauf; const id = offenId(); S.stapelId = null; offenEnde(); await ofWeg(id); sichernBald(); } // die geöffnete bleibt offen, jetzt ohne Stapel
     renderStapel();
   });
   /* ---------- Gerät wechseln: ein Senden (drei Größen), ein Laden (erkennt die Datei selbst) ----------
@@ -12575,7 +13050,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   $('label[for="moveImport"]').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#moveImport').click(); } });
   $('#deviceMove').addEventListener('toggle', () => { if ($('#deviceMove').open) mvPaint(); });
   stapelLoad();
-  KT._stapel = { STAPEL, snapshot, restore, stapelRun, stapelOpen, stAll, nextFreeNo };
+  KT._stapel = { STAPEL, OFFEN, snapshot, restore, stapelRun, stapelOpen, stAll, nextFreeNo, sichern, ofTx };
   Object.assign(KT._t, { lnOf, photoOf, rowsOf, backupData, applySetup, clearExam, retryMap: (pi) => retryMap(pi, document.createElement('button')), mapStatus, mapAll: (b) => mapAll(b || document.createElement('div')), exportOpen, vorlageDiff, templateDrift, statShift, renderDrift, buildDocx, logStats, logExam, ewhSig2, updExport, doExport });
 
   /* ---------- Drag & Drop, Eingaben ---------- */
@@ -12604,8 +13079,8 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   $('#pageInput').addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; addPageFiles(fs); });
 
   const RUN_BTNS = '#trRun, #corrRun, #recorrect, #qualitySeg button, #stufeSel';
-  RUN.tr = exclusive('lauf', RUN_BTNS, runTranscription);
-  RUN.corr = exclusive('lauf', RUN_BTNS, runCorrection);
+  RUN.tr = exclusive('lauf', RUN_BTNS, mitMerker('tr', runTranscription));
+  RUN.corr = exclusive('lauf', RUN_BTNS, mitMerker('corr', runCorrection));
   $('#ewhRun').addEventListener('click', exclusive('ewh', '#ewhRun', runEwh));
   $('#trRun').addEventListener('click', () => RUN.tr());
   $('#corrRun').addEventListener('click', () => RUN.corr());
@@ -12634,8 +13109,13 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   $('#toFotos').addEventListener('click', () => { if (needStufe($('#setupMsg'))) return; say($('#setupMsg'), ''); showTab('fotos'); });
   $('#nextBtn').addEventListener('click', () => nextExam());
   $('#newBtn').addEventListener('click', () => nextExam(true));
+  $('#neuBtn').addEventListener('click', () => nextExam(true));
   $('#backStapelBtn').addEventListener('click', backToStapel);
-  window.addEventListener('beforeunload', (e) => { if (S.pages.length) { e.preventDefault(); e.returnValue = ''; } });
+  // nur warnen, wenn wirklich etwas verloren ginge: ein Lauf der KI oder ein Stand, der sich nicht sichern ließ
+  window.addEventListener('beforeunload', (e) => {
+    sichern();
+    if (STAPEL.running || busy.size || (S.pages.length && (OFFEN.fehler || !OFFEN.t))) { e.preventDefault(); e.returnValue = ''; }
+  });
 
   loadSigns();
   loadFix();
@@ -12652,7 +13132,7 @@ Je Eintrag in "w": [Wortnummer, erster Abschnitt, letzter Abschnitt].`;
   setPane('hinweise');
   if (window.KT_ALL) document.body.dataset.all = '1'; // Tests: alle Bereiche gleichzeitig sichtbar
   showTab('setup'); // immer auf Einrichten starten
-  initAI();
+  kiDa = initAI();
   // Hinweise vor der ersten Nutzung: einmal je Gerät bestätigen
   (() => {
     const KEY = 'kt-hinweis-v1', d = $('#hinweisDlg');

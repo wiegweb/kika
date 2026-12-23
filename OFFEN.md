@@ -1,6 +1,6 @@
 # KI-KA – offene Punkte und Ideen
 
-Stand: 22.12.2026 (Version 10.9.8)
+Stand: 23.12.2026 (Version 10.9.9)
 
 ## Geplant
 
@@ -19,16 +19,26 @@ Stand: 22.12.2026 (Version 10.9.8)
 - 3–5 schon korrigierte Arbeiten in beiden Versionen vergleichen: übersehene und falsch markierte Fehler, Punkte, Lesefehler.
 - Besteht 10.9.5 den Vergleich, ersetzt es den Stand 9.0 in `stabil.html`.
 
+## Sichern, Stapel und Nachtlauf 10.9.9 (auch in `deeb/`, 10.9.7-deeb.5) – noch zu prüfen
+
+- **Laufend sichern:** Die offene Arbeit wird nach jeder Änderung auf dem Gerät gesichert (iPad und Mac: „gesichert 14:32“ in der Kopfzeile) und ist nach dem Neuladen an derselben Stelle wieder da. War Safari zu, liegt sie im Korrekturstapel; „Einrichten“ bietet „Zuletzt offen … Weiter“ an. Bricht ein Lauf durch das Neuladen ab, werden bezahlte Antworten wiederverwendet.
+- **Nächste Arbeit:** Ohne fertige Word-Datei bleibt die Arbeit im Stapel, gelöscht wird nur nach eigener Bestätigung.
+- **Frist:** 14 Tage nach der letzten Änderung statt nach dem Hochladen. Korrigierte Arbeiten werden dann gelöscht, bei allen anderen fragt KI-KA vorher.
+- **Nachtlauf:** Bei Überlastung, Nutzungslimit oder ohne Netz wartet KI-KA bis zu 6 Stunden und fragt in wachsenden Abständen neu. Bei falschem Schlüssel, leerem Guthaben oder Ausgabenlimit hält der Lauf an, die übrigen Arbeiten bleiben auf „wartet“.
+- Getestet in Chromium mit simulierter KI. Auf dem iPad mit einer echten Arbeit ausprobieren: neu laden, Safari schließen, Gerät während des Stapels kurz sperren.
+- Nicht zu beheben: Safari kann Webseiten leeren, die sieben Tage nicht benutzt wurden.
+- Technik: eigener Speicher `kika-offen` (in `deeb/`: `kika-offen-deeb`). Der Stapel bleibt so, dass ältere Fassungen ihn lesen können. KI-Aufträge, Zeichen, Punkte und Word-Export sind gegenüber 10.9.8 unverändert.
+
 ## Prüfleiste 10.9.8 – noch zu prüfen
 
 - Randzeichen beim Durchgehen abhaken (Entfernen, Ändern, Passt), übernommen aus `deeb/` mit demselben Code. Behoben ist damit auch die Reihenfolge beim Blättern (Kommas und Einfügungen standen in ihrer Zeile immer zuerst).
 - KI-Aufträge, Zeichen, Punkte und Word-Export sind gegenüber 10.9.7 unverändert. Der Stand davor liegt in `version-10.9.7.html`. Arbeiten lassen sich in beiden Fassungen öffnen.
 - Auf dem iPad mit einer echten Arbeit ausprobieren.
 
-## Erdkunde und Biologie (`deeb/`, Version 10.9.7-deeb.4) – noch zu prüfen
+## Erdkunde und Biologie (`deeb/`, Version 10.9.7-deeb.5) – noch zu prüfen
 
 - Eigene Seite für **D**eutsch, **E**nglisch, **E**rdkunde, **B**iologie; Grundlage ist 10.9.7 mit der Prüfleiste, die seit 10.9.8 auch auf der Hauptseite steht. Aufträge an die KI, Zeichen und Zählung für Deutsch und Englisch sind auf beiden Seiten gleich.
-- `deeb/` nutzt Schrift, pdf.js und wasm der Hauptseite mit. Einstellungen, Stapel und Kostenübersicht sind getrennt gespeichert (`kt-deeb-…`, `kika-stapel-deeb`), nur der API-Schlüssel und der bestätigte Hinweis sind gemeinsam. Beim ersten Start gelten Korrekturzeichen, Profil, Positivkorrektur und Word-Vorgaben der Hauptseite.
+- `deeb/` nutzt Schrift, pdf.js und wasm der Hauptseite mit. Einstellungen, Stapel und Kostenübersicht sind getrennt gespeichert (`kt-deeb-…`, `kika-stapel-deeb`, `kika-offen-deeb`), nur der API-Schlüssel und der bestätigte Hinweis sind gemeinsam. Beim ersten Start gelten Korrekturzeichen, Profil, Positivkorrektur und Word-Vorgaben der Hauptseite.
 - Dateien aus „Gerät wechseln“ der Hauptseite lassen sich in `deeb/` laden, umgekehrt nicht.
 - Erdkunde: Zeichen wie Deutsch. Biologie zusätzlich Sa, D, Fa, Bg, Th; Fa = falscher, FS = fehlender Fachausdruck.
 - Die Korrekturprofile beider Fächer sind Entwürfe aus den Vorgaben: an 2–3 eigenen, von Hand korrigierten Arbeiten je Fach prüfen und anpassen.
